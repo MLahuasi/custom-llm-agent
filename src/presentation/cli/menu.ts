@@ -3,6 +3,11 @@ import {
   type Interface as ReadlineInterface,
 } from 'node:readline/promises';
 import type { Readable, Writable } from 'node:stream';
+import type {
+  GuardrailsService,
+  LlmUsageLimiterService,
+  LlmUsageTrackerService,
+} from '../../application/index.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -29,6 +34,9 @@ export interface MenuDependencies {
   readonly input?: Readable;
   readonly output?: Writable;
   readonly readline?: ReadlineInterface;
+  readonly guardrails?: GuardrailsService;
+  readonly limiter?: LlmUsageLimiterService;
+  readonly tracker?: LlmUsageTrackerService;
 }
 
 /** Runs the provisional interactive menu using one shared readline interface.
