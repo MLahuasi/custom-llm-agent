@@ -159,6 +159,52 @@ describe('AnthropicClient', () => {
     expect(result.usage.providerRequests).toBe(1);
   });
 
+  it('executes tools across streaming iterations and accumulates usage', async () => {
+    const sdk = createSdkMock();
+    let streamNumber = 0;
+    sdk.messages.stream.mockImplementation((request) => {
+      const listeners = new Map<string, (delta: string) => void>();
+      const current = streamNumber;
+      streamNumber += 1;
+      return {
+        on: vi.fn((event: string, listener: (delta: string) => void) => {
+          listeners.set(event, listener);
+          return undefined;
+        }),
+        finalMessage: vi.fn(async () => {
+          if (current === 0) {
+            listeners.get('text')?.('Checking');
+            return response([
+              { type: 'text', text: 'Checking' },
+              { type: 'tool_use', id: 'call_1', name: 'weather', input: { city: 'Madrid' } },
+            ], 5, 6);
+          }
+
+          listeners.get('text')?.('Done');
+          return response([{ type: 'text', text: 'Done' }], 8, 2);
+        }),
+      };
+    });
+    const execute = vi.fn().mockResolvedValue('sunny');
+    const chunks: string[] = [];
+    const client = new AnthropicClient(sdk, 'claude-test');
+
+    const result = await client.stream({
+      prompt: 'Weather?',
+      tools: [{ name: 'weather', inputSchema: { type: 'object' } }],
+      toolExecutor: { execute },
+      maxIterations: 2,
+      maxTokens: 100,
+      maxTokensTools: 50,
+      onChunk: (chunk) => chunks.push(chunk),
+    });
+
+    expect(chunks).toEqual(['Checking', 'Done']);
+    expect(result.usage).toMatchObject({ providerRequests: 2, inputTokens: 13, outputTokens: 8 });
+    expect(sdk.messages.stream.mock.calls.every(([request]) => request.max_tokens === 50)).toBe(true);
+    expect(execute).toHaveBeenCalledOnce();
+  });
+
   it('converts provider failures and empty responses into AppError', async () => {
     const sdk = createSdkMock();
     sdk.messages.create.mockRejectedValue(new Error('secret payload')); 

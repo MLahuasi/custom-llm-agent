@@ -229,6 +229,51 @@ describe('OpenAiClient', () => {
     });
   });
 
+  it('continues streamed Responses function calls and replays output items', async () => {
+    const sdk = createSdkMock();
+    let streamNumber = 0;
+    sdk.responses.create.mockImplementation(() => {
+      const current = streamNumber;
+      streamNumber += 1;
+      if (current === 0) {
+        return streamEvents([
+          { type: 'response.output_text.delta', delta: 'Checking' },
+          {
+            type: 'response.output_item.added',
+            output_index: 0,
+            item: functionCall('call_1', 'weather', ''),
+          },
+          { type: 'response.function_call_arguments.delta', output_index: 0, delta: '{"city":"Madrid"}' },
+          {
+            type: 'response.completed',
+            response: response([functionCall('call_1', 'weather', '{"city":"Madrid"}')], 'Checking', 5, 6),
+          },
+        ]);
+      }
+
+      return streamEvents([
+        { type: 'response.output_text.delta', delta: 'Done' },
+        { type: 'response.completed', response: response([], 'Done', 8, 2) },
+      ]);
+    });
+    const execute = vi.fn().mockResolvedValue('sunny');
+    const client = new OpenAiClient(sdk, 'gpt-test', 'text-embedding-test');
+
+    const result = await client.stream({
+      prompt: 'Weather?',
+      tools: [{ name: 'weather', inputSchema: { type: 'object' } }],
+      toolExecutor: { execute },
+      maxIterations: 2,
+      maxTokens: 100,
+      maxTokensTools: 50,
+    });
+
+    expect(result).toMatchObject({ text: 'Checking Done', toolCallCount: 1 });
+    expect(result.usage).toMatchObject({ providerRequests: 2, inputTokens: 13, outputTokens: 8 });
+    expect(sdk.responses.create.mock.calls.every(([request]) => request.max_output_tokens === 50)).toBe(true);
+    expect(execute).toHaveBeenCalledOnce();
+  });
+
   it('rejects invalid embedding input and provider failures safely', async () => {
     const sdk = createSdkMock();
     const client = new OpenAiClient(sdk, 'gpt-test', 'text-embedding-test');
