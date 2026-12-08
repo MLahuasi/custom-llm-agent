@@ -1,4 +1,5 @@
-import { mkdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 import type {
@@ -14,8 +15,12 @@ import {
   AppError,
   SUPPORTED_LLM_PROVIDERS,
 } from "../../../../shared/index.js";
+import { parseLlmCatalogCsv } from "./csv-reader.js";
 
 const SCHEMA_VERSION = 1;
+
+/** Default versioned CSV used to initialize a brand-new catalog database. */
+export const DEFAULT_LLM_CATALOG_SEED_PATH = "data/llm-model-catalog.csv";
 
 interface CatalogModelRow {
   provider: string;
@@ -25,6 +30,11 @@ interface CatalogModelRow {
   output_price_per_million: number | null;
   is_active: number;
   updated_at: string;
+}
+
+interface SeedSnapshot {
+  rows: readonly LlmCatalogSnapshotEntry[];
+  metadata: LlmCatalogSnapshotMetadata;
 }
 
 /** Persists and queries the LLM catalog in a versioned SQLite database. */
@@ -54,8 +64,17 @@ export class SqliteLlmCatalogAdapter implements LlmCatalogPort {
   /** Opens the database, creates its parent directory and migrates its schema.
    *
    * @param databasePath SQLite file path.
+   * @param seedPath Versioned CSV used only when the database does not exist.
    */
-  public constructor(databasePath: string) {
+  public constructor(
+    databasePath: string,
+    seedPath = DEFAULT_LLM_CATALOG_SEED_PATH,
+  ) {
+    const databaseDidNotExist = !existsSync(databasePath);
+    const seed = databaseDidNotExist
+      ? readSeedSnapshot(seedPath)
+      : undefined;
+
     // Ensure a configurable nested database path can be opened on first use.
     mkdirSync(dirname(databasePath), { recursive: true });
     this.database = new Database(databasePath);
@@ -92,6 +111,11 @@ export class SqliteLlmCatalogAdapter implements LlmCatalogPort {
     this.upsertStateStatement = this.database.prepare(
       "INSERT INTO llm_catalog_state (id, snapshot_version, imported_at, source_path, content_hash) VALUES (1, @version, @importedAt, @sourcePath, @contentHash) ON CONFLICT(id) DO UPDATE SET snapshot_version = excluded.snapshot_version, imported_at = excluded.imported_at, source_path = excluded.source_path, content_hash = excluded.content_hash",
     );
+
+    // Seed only a database that was absent before this adapter was opened.
+    if (seed) {
+      this.applySnapshot(this.planSnapshot(seed.rows, seed.metadata));
+    }
   }
 
   /** Lists active catalog models using optional filters.
@@ -386,4 +410,40 @@ function validatePrice(value: number | null): void {
   if (value !== null && (!Number.isFinite(value) || value < 0)) {
     throw new AppError("The LLM catalog snapshot contains an invalid price.", "LLM_CATALOG_INVALID_PRICE");
   }
+}
+
+/** Reads the versioned seed and prepares its import metadata before database creation.
+ *
+ * @param seedPath Versioned CSV seed path.
+ * @returns Parsed seed rows and metadata.
+ */
+function readSeedSnapshot(seedPath: string): SeedSnapshot {
+  let content: string;
+  try {
+    content = readFileSync(seedPath, "utf8");
+  } catch (error) {
+    throw new AppError(
+      "The LLM catalog seed could not be read.",
+      "LLM_CATALOG_SEED_READ_FAILED",
+      { cause: error, context: { seedPath } },
+    );
+  }
+
+  const rows = parseLlmCatalogCsv(content).map((row) => ({
+    provider: row.provider,
+    model: row.model,
+    type: row.type,
+    inputPricePerMillion: row.inputPricePerMillion,
+    outputPricePerMillion: row.outputPricePerMillion,
+  }));
+
+  return {
+    rows,
+    metadata: {
+      version: 1,
+      importedAt: new Date().toISOString(),
+      sourcePath: seedPath,
+      contentHash: createHash("sha256").update(content, "utf8").digest("hex"),
+    },
+  };
 }

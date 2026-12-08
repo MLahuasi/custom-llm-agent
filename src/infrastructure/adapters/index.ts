@@ -5,4 +5,7 @@ export {
   OllamaClient,
   OpenAiClient,
 } from './llm/index.js';
-export { SqliteLlmCatalogAdapter } from './persistence/index.js';
+export {
+  DEFAULT_LLM_CATALOG_SEED_PATH,
+  SqliteLlmCatalogAdapter,
+} from './persistence/index.js';

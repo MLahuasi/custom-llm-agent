@@ -4,4 +4,7 @@ export {
   readLlmCatalogCsv,
   type LlmCatalogCsvRow,
 } from "./csv-reader.js";
-export { SqliteLlmCatalogAdapter } from "./sqlite-adapter.js";
+export {
+  DEFAULT_LLM_CATALOG_SEED_PATH,
+  SqliteLlmCatalogAdapter,
+} from "./sqlite-adapter.js";
