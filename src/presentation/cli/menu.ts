@@ -1,0 +1,187 @@
+import {
+  createInterface,
+  type Interface as ReadlineInterface,
+} from 'node:readline/promises';
+import type { Readable, Writable } from 'node:stream';
+import type {
+  GuardrailsService,
+  LlmUsageLimiterService,
+  LlmUsageTrackerService,
+} from '../../application/index.js';
+import { printLlmUsage } from './usage-utils.js';
+
+/** A selectable entry in the provisional application menu. */
+export interface MenuOption {
+  readonly value: string;
+  readonly label: string;
+}
+
+/** The immutable list of provisional LLM examples shown by the CLI. */
+export const MENU_OPTIONS: readonly MenuOption[] = Object.freeze([
+  { value: '1', label: 'Simple Call' },
+  { value: '2', label: 'System Prompt' },
+  { value: '3', label: 'Streaming Response' },
+  { value: '4', label: 'Chat' },
+  { value: '5', label: 'Read file and call LLM' },
+  { value: '6', label: 'Agentic Loop with tools' },
+  { value: '7', label: 'Agentic Loop with RAG' },
+  { value: '8', label: 'Agentic Loop' },
+  { value: '9', label: 'Orchestrate Llms' },
+  { value: '10', label: 'Security - Guardrails' },
+]);
+
+/** Dependencies used to create and render one menu session. */
+export interface MenuDependencies {
+  readonly input?: Readable;
+  readonly output?: Writable;
+  readonly readline?: ReadlineInterface;
+  readonly guardrails?: GuardrailsService;
+  readonly limiter?: LlmUsageLimiterService;
+  readonly tracker?: LlmUsageTrackerService;
+}
+
+/** Runs the provisional interactive menu using one shared readline interface.
+ *
+ * @param dependencies Optional input, output, or readline dependencies.
+ * @returns A promise resolved when the menu session finishes.
+ */
+export async function runMenu(
+  dependencies: MenuDependencies = {},
+): Promise<void> {
+  const output = dependencies.output ?? process.stdout;
+  const readline = dependencies.readline ?? createInterface({
+    input: dependencies.input ?? process.stdin,
+    output,
+  });
+  let closed = false;
+  let resolveClosed: (() => void) | undefined;
+  const closedPromise = new Promise<void>((resolve) => {
+    resolveClosed = resolve;
+  });
+
+  const handleClose = (): void => {
+    closed = true;
+    resolveClosed?.();
+  };
+  const handleSigint = (): void => {
+    // Closing the interface resolves any pending question without leaving stdin active.
+    readline.close();
+  };
+
+  readline.once('close', handleClose);
+  readline.on('SIGINT', handleSigint);
+
+  try {
+    // Keep the main menu and every provisional sub-menu on the same interface.
+    while (true) {
+      writeMainMenu(output);
+      let selection: string | null;
+
+      try {
+        selection = await askQuestion(
+          readline,
+          closedPromise,
+          'Selecciona una opción: ',
+        );
+      } catch {
+        // Keep recoverable input failures inside the menu session.
+        output.write('No se pudo leer la opción. Inténtalo nuevamente.\n');
+        continue;
+      }
+
+      if (selection === null || closed) {
+        return;
+      }
+
+      if (selection === '0') {
+        return;
+      }
+
+      const option = MENU_OPTIONS.find(({ value }) => value === selection);
+      if (!option) {
+        output.write('Opción inválida. Inténtalo nuevamente.\n');
+        continue;
+      }
+
+      // The selected use cases remain provisional until their future specs.
+      output.write(`\nCaso seleccionado: ${option.label}\n`);
+
+      try {
+        const returnToMenu = await askQuestion(
+          readline,
+          closedPromise,
+          'Presiona Enter para regresar al menú principal.',
+        );
+
+        if (returnToMenu === null || closed) {
+          return;
+        }
+
+        // Show the shared in-memory usage state after returning from the option.
+        printSessionUsage(dependencies, output);
+      } catch {
+        // Keep recoverable sub-menu failures from terminating the main menu.
+        output.write('No se pudo leer la confirmación. Inténtalo nuevamente.\n');
+      }
+    }
+  } finally {
+    readline.removeListener('SIGINT', handleSigint);
+    readline.close();
+  }
+}
+
+/** Prints usage when the application supplied the shared session services.
+ *
+ * @param dependencies Services shared by the current menu session.
+ * @param output Stream receiving the formatted usage summary.
+ */
+function printSessionUsage(
+  dependencies: MenuDependencies,
+  output: Writable,
+): void {
+  const { limiter, tracker } = dependencies;
+
+  // Keep the menu independently testable when no application services are needed.
+  if (!limiter || !tracker) {
+    return;
+  }
+
+  printLlmUsage(limiter, tracker, (line) => output.write(`${line}\n`));
+}
+
+/** Reads one answer while also observing interface closure.
+ *
+ * @param readline Shared readline interface used by the menu.
+ * @param closedPromise Promise resolved when readline closes.
+ * @param prompt Text displayed before waiting for input.
+ * @returns The answer, or null when the interface closed before an answer arrived.
+ */
+async function askQuestion(
+  readline: ReadlineInterface,
+  closedPromise: Promise<void>,
+  prompt: string,
+): Promise<string | null> {
+  return Promise.race([
+    readline.question(prompt),
+    closedPromise.then(
+      () =>
+        new Promise<null>((resolve) => {
+          // Let a line already received resolve before treating EOF as the answer.
+          setImmediate(() => resolve(null));
+        }),
+    ),
+  ]);
+}
+
+/** Writes the complete main menu to the configured output stream.
+ *
+ * @param output Stream receiving the rendered menu.
+ */
+function writeMainMenu(output: Writable): void {
+  // Render the exact option names agreed by the specification.
+  output.write('\n=== Custom LLM Agent ===\n');
+  for (const option of MENU_OPTIONS) {
+    output.write(`${option.value}. ${option.label}\n`);
+  }
+  output.write('0. Salir\n');
+}

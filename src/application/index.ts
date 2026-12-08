@@ -13,7 +13,14 @@ export type {
 } from './ports/index.js';
 
 export {
+  DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
+  DEFAULT_GUARDRAIL_MAX_REQUESTS,
+  DEFAULT_GUARDRAIL_WINDOW_MS,
+  DEFAULT_LLM_MAX_REQUESTS,
+  DEFAULT_LLM_USAGE_WINDOW_MS,
   executeToolCalls,
+  getGuardrailsConfig,
+  getLlmUsageConfig,
   GuardrailsService,
   LLM_ERROR_CODES,
   LlmUsageLimiterService,

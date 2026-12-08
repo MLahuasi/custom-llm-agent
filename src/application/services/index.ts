@@ -1,4 +1,10 @@
-export { GuardrailsService } from './security/index.js';
+export {
+  DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
+  DEFAULT_GUARDRAIL_MAX_REQUESTS,
+  DEFAULT_GUARDRAIL_WINDOW_MS,
+  getGuardrailsConfig,
+  GuardrailsService,
+} from './security/index.js';
 export type {
   GuardrailResult,
   GuardrailsConfig,
@@ -21,6 +27,9 @@ export type {
 } from './llm-execution/index.js';
 
 export {
+  DEFAULT_LLM_MAX_REQUESTS,
+  DEFAULT_LLM_USAGE_WINDOW_MS,
+  getLlmUsageConfig,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
   PRICING,

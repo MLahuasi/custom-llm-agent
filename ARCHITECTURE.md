@@ -126,7 +126,7 @@ are not implemented by the current bootstrap.
 
 ## Environment configuration
 
-`.env` is local and ignored by Git. `.env.template` documents the required names without real secrets. `loadEnvironment` uses dotenv without overriding variables already present in the process. `optionalEnv` returns undefined for absent or blank values. `requiredEnv` throws `AppError` for absent or blank values.
+`.env` is local and ignored by Git. `.env.template` documents the required names without real secrets. `loadEnvironment` uses dotenv without overriding variables already present in the process. `optionalEnv` returns undefined for absent or blank values. `requiredEnv` throws `AppError` for absent or blank values. The menu session reads `GUARDRAIL_MAX_INPUT_LENGTH` (characters, default `8000`), `LLM_MAX_REQUESTS` (requests, default `20`) and `LLM_USAGE_WINDOW_MS` (milliseconds, default `600000`) through validated application configuration readers.
 
 OpenCode uses `CONTEXT7_API_KEY` through `{env:CONTEXT7_API_KEY}` in `opencode.json`. OpenCode is not assumed to load the application's `.env` automatically; the variable must be present in the process environment before OpenCode starts.
 
@@ -173,3 +173,5 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
   while provider-specific execution behavior is documented in the LLM adapter
   READMEs.
 - The obsolete infrastructure-level tool executor was removed after all adapters migrated to the application execution policy; provider-specific barrels expose only their clients and mappers.
+- The CLI entrypoint loads the environment, composes one guardrails service, one LLM usage limiter and one LLM usage tracker per process, then injects them into the provisional menu.
+- The provisional CLI uses one shared `readline/promises` interface for the main menu and submenus. `0`, Ctrl+C, EOF and the `close` event terminate the session; usage formatting receives services explicitly to keep the policy testable and avoid hidden singletons.
