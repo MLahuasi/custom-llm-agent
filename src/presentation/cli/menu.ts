@@ -44,12 +44,45 @@ export async function runMenu(
     input: dependencies.input ?? process.stdin,
     output,
   });
+  let closed = false;
+  let resolveClosed: (() => void) | undefined;
+  const closedPromise = new Promise<void>((resolve) => {
+    resolveClosed = resolve;
+  });
+
+  const handleClose = (): void => {
+    closed = true;
+    resolveClosed?.();
+  };
+  const handleSigint = (): void => {
+    // Closing the interface resolves any pending question without leaving stdin active.
+    readline.close();
+  };
+
+  readline.once('close', handleClose);
+  readline.on('SIGINT', handleSigint);
 
   try {
     // Keep the main menu and every provisional sub-menu on the same interface.
     while (true) {
       writeMainMenu(output);
-      const selection = (await readline.question('Selecciona una opción: ')).trim();
+      let selection: string | null;
+
+      try {
+        selection = await askQuestion(
+          readline,
+          closedPromise,
+          'Selecciona una opción: ',
+        );
+      } catch {
+        // Keep recoverable input failures inside the menu session.
+        output.write('No se pudo leer la opción. Inténtalo nuevamente.\n');
+        continue;
+      }
+
+      if (selection === null || closed) {
+        return;
+      }
 
       if (selection === '0') {
         return;
@@ -63,11 +96,44 @@ export async function runMenu(
 
       // The selected use cases remain provisional until their future specs.
       output.write(`\nCaso seleccionado: ${option.label}\n`);
-      await readline.question('Presiona Enter para regresar al menú principal.');
+
+      try {
+        const returnToMenu = await askQuestion(
+          readline,
+          closedPromise,
+          'Presiona Enter para regresar al menú principal.',
+        );
+
+        if (returnToMenu === null || closed) {
+          return;
+        }
+      } catch {
+        // Keep recoverable sub-menu failures from terminating the main menu.
+        output.write('No se pudo leer la confirmación. Inténtalo nuevamente.\n');
+      }
     }
   } finally {
+    readline.removeListener('SIGINT', handleSigint);
     readline.close();
   }
+}
+
+/** Reads one answer while also observing interface closure.
+ *
+ * @param readline Shared readline interface used by the menu.
+ * @param closedPromise Promise resolved when readline closes.
+ * @param prompt Text displayed before waiting for input.
+ * @returns The answer, or null when the interface closed before an answer arrived.
+ */
+async function askQuestion(
+  readline: ReadlineInterface,
+  closedPromise: Promise<void>,
+  prompt: string,
+): Promise<string | null> {
+  return Promise.race([
+    readline.question(prompt),
+    closedPromise.then(() => null),
+  ]);
 }
 
 /** Writes the complete main menu to the configured output stream.
