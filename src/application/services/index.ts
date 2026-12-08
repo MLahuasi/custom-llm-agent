@@ -32,7 +32,6 @@ export {
   getLlmUsageConfig,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
-  PRICING,
 } from './llm-usage/index.js';
 export type {
   LlmUsage,

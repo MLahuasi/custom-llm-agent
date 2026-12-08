@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { LlmUsageTrackerService } from '../../../../src/application/services/llm-usage/llm-usage-tracker.service.js';
 
+const catalog = {
+  getPrice: (provider: string, model: string) =>
+    provider === 'openai' && model === 'gpt-5-mini'
+      ? { inputPricePerMillion: 0.25, outputPricePerMillion: 2 }
+      : undefined,
+};
+
 const knownUsage = {
   provider: 'openai',
   model: 'gpt-5-mini',
@@ -11,7 +18,7 @@ const knownUsage = {
 
 describe('LlmUsageTrackerService', () => {
   it('records and returns defensive copies of session usage', () => {
-    const service = new LlmUsageTrackerService();
+    const service = new LlmUsageTrackerService(catalog);
 
     service.record(knownUsage);
     const usages = service.getAll();
@@ -21,11 +28,13 @@ describe('LlmUsageTrackerService', () => {
   });
 
   it('calculates input, output, and total costs for known models', () => {
-    const service = new LlmUsageTrackerService();
+    const service = new LlmUsageTrackerService(catalog);
     service.record(knownUsage);
 
     expect(service.getAllWithCost()).toEqual([{
       ...knownUsage,
+      inputPricePerMillion: 0.25,
+      outputPricePerMillion: 2,
       inputCost: 0.25,
       outputCost: 1,
       totalCost: 1.25,
@@ -33,7 +42,7 @@ describe('LlmUsageTrackerService', () => {
   });
 
   it('represents unknown model costs as null and propagates that to summaries', () => {
-    const service = new LlmUsageTrackerService();
+    const service = new LlmUsageTrackerService(catalog);
     service.record(knownUsage);
     service.record({
       provider: 'custom',
@@ -57,13 +66,15 @@ describe('LlmUsageTrackerService', () => {
   });
 
   it('groups requests and tokens by provider and model', () => {
-    const service = new LlmUsageTrackerService();
+    const service = new LlmUsageTrackerService(catalog);
     service.record(knownUsage);
     service.record({ ...knownUsage, providerRequests: 3, inputTokens: 10, outputTokens: 20 });
 
     expect(service.getSummaryByModel()).toHaveLength(1);
     expect(service.getSummaryByModel()[0]).toMatchObject({
       ...knownUsage,
+      inputPricePerMillion: 0.25,
+      outputPricePerMillion: 2,
       providerRequests: 5,
       inputTokens: 1_000_010,
       outputTokens: 500_020,

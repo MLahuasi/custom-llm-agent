@@ -47,7 +47,6 @@ export {
   LlmUsageTrackerService,
   LlmUsageAccumulator,
   normalizeLlmLimit,
-  PRICING,
 } from './services/index.js';
 export type {
   ExecuteToolCallsOptions,

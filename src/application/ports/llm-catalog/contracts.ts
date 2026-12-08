@@ -84,7 +84,7 @@ export interface LlmCatalogReader {
   getPrice(
     provider: string,
     model: string,
-    type: LlmCatalogModelType,
+    type?: LlmCatalogModelType,
   ): Pick<LlmCatalogModel, "inputPricePerMillion" | "outputPricePerMillion"> | undefined;
 }
 

@@ -53,6 +53,8 @@ export class SqliteLlmCatalogAdapter implements LlmCatalogPort {
 
   private readonly getPriceStatement: Database.Statement;
 
+  private readonly getPriceByModelStatement: Database.Statement;
+
   private readonly listAllStatement: Database.Statement;
 
   private readonly upsertModelStatement: Database.Statement;
@@ -98,6 +100,9 @@ export class SqliteLlmCatalogAdapter implements LlmCatalogPort {
     );
     this.getPriceStatement = this.database.prepare(
       "SELECT input_price_per_million, output_price_per_million FROM llm_models WHERE provider = ? AND model = ? AND type = ? AND is_active = 1",
+    );
+    this.getPriceByModelStatement = this.database.prepare(
+      "SELECT input_price_per_million, output_price_per_million FROM llm_models WHERE provider = ? AND model = ? AND is_active = 1 ORDER BY type LIMIT 1",
     );
     this.listAllStatement = this.database.prepare(
       "SELECT provider, model, type, input_price_per_million, output_price_per_million, is_active, updated_at FROM llm_models",
@@ -172,9 +177,11 @@ export class SqliteLlmCatalogAdapter implements LlmCatalogPort {
   public getPrice(
     provider: string,
     model: string,
-    type: LlmCatalogModelType,
+    type?: LlmCatalogModelType,
   ): Pick<LlmCatalogModel, "inputPricePerMillion" | "outputPricePerMillion"> | undefined {
-    const row = this.getPriceStatement.get(provider, model, type) as
+    const row = (type
+      ? this.getPriceStatement.get(provider, model, type)
+      : this.getPriceByModelStatement.get(provider, model)) as
       | Pick<
           CatalogModelRow,
           "input_price_per_million" | "output_price_per_million"
