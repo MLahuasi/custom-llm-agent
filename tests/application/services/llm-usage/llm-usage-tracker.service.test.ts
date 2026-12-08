@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { LlmCatalogReader } from '../../../../src/application/ports/index.js';
 import { LlmUsageTrackerService } from '../../../../src/application/services/llm-usage/llm-usage-tracker.service.js';
 
-const catalog = {
+const catalog: LlmCatalogReader = {
+  listActiveModels: () => [],
+  findActiveModel: () => undefined,
   getPrice: (provider: string, model: string) =>
     provider === 'openai' && model === 'gpt-5-mini'
       ? { inputPricePerMillion: 0.25, outputPricePerMillion: 2 }
