@@ -1,6 +1,7 @@
 export type {
   EmbeddingClient,
   LlmClient,
+  LlmClientFactory,
   LlmMessage,
   LlmMessageRole,
   LlmRequest,
@@ -10,6 +11,7 @@ export type {
   LlmToolExecutor,
   LlmToolInputSchema,
   LlmUsage,
+  LlmSelection,
 } from './llm/index.js';
 export type {
   LlmCatalogChange,

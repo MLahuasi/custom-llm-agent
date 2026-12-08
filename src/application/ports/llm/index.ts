@@ -11,3 +11,4 @@ export type {
   LlmToolInputSchema,
   LlmUsage,
 } from './contracts.js';
+export type { LlmClientFactory, LlmSelection } from './client-factory.js';
