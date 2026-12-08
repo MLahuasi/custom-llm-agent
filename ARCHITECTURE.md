@@ -117,8 +117,15 @@ must not cross into the domain.
 ## Persistence boundaries
 
 See [`src/infrastructure/adapters/persistence/README.md`](src/infrastructure/adapters/persistence/README.md)
-for persistence technologies and module rules. RAG and functional persistence
-are not implemented by the current bootstrap.
+for persistence technologies and module rules. The LLM catalog is the current
+functional persistence exception; RAG persistence remains out of scope.
+
+The catalog source of truth is the versioned CSV under `data/`. The SQLite adapter
+creates `llm_models` and `llm_catalog_state`, tracks schema compatibility through
+`PRAGMA user_version`, and applies complete snapshots in one synchronous
+transaction. The configurable path is `LLM_CATALOG_DB_PATH`; the default is
+`data/llm-catalog.sqlite`. A new database loads the seed once, while omitted rows
+are deactivated without physical deletion.
 
 ## Errors
 
@@ -126,7 +133,7 @@ are not implemented by the current bootstrap.
 
 ## Environment configuration
 
-`.env` is local and ignored by Git. `.env.template` documents the required names without real secrets. `loadEnvironment` uses dotenv without overriding variables already present in the process. `optionalEnv` returns undefined for absent or blank values. `requiredEnv` throws `AppError` for absent or blank values. The menu session reads `GUARDRAIL_MAX_INPUT_LENGTH` (characters, default `8000`), `LLM_MAX_REQUESTS` (requests, default `20`) and `LLM_USAGE_WINDOW_MS` (milliseconds, default `600000`) through validated application configuration readers.
+`.env` is local and ignored by Git. `.env.template` documents the required names without real secrets. `loadEnvironment` uses dotenv without overriding variables already present in the process. `optionalEnv` returns undefined for absent or blank values. `requiredEnv` throws `AppError` for absent or blank values. The menu session reads `GUARDRAIL_MAX_INPUT_LENGTH` (characters, default `8000`), `LLM_MAX_REQUESTS` (requests, default `20`) and `LLM_USAGE_WINDOW_MS` (milliseconds, default `600000`) through validated application configuration readers. `LLM_CATALOG_DB_PATH` selects the local catalog database and defaults to `data/llm-catalog.sqlite`.
 
 OpenCode uses `CONTEXT7_API_KEY` through `{env:CONTEXT7_API_KEY}` in `opencode.json`. OpenCode is not assumed to load the application's `.env` automatically; the variable must be present in the process environment before OpenCode starts.
 
@@ -175,3 +182,5 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
 - The obsolete infrastructure-level tool executor was removed after all adapters migrated to the application execution policy; provider-specific barrels expose only their clients and mappers.
 - The CLI entrypoint loads the environment, composes one guardrails service, one LLM usage limiter and one LLM usage tracker per process, then injects them into the provisional menu.
 - The provisional CLI uses one shared `readline/promises` interface for the main menu and submenus. `0`, Ctrl+C, EOF and the `close` event terminate the session; usage formatting receives services explicitly to keep the policy testable and avoid hidden singletons.
+- The LLM catalog uses the versioned CSV files as its editable source of truth and SQLite as its local query projection. Interactive and non-interactive imports share the same application use case, preview, validation and atomic transaction.
+- `LlmUsageTrackerService` receives the catalog reader through dependency injection and freezes the input/output prices at record time; missing prices remain `null` and `PRICING` is not maintained as a parallel table.

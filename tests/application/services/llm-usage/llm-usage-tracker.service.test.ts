@@ -86,4 +86,26 @@ describe('LlmUsageTrackerService', () => {
     });
     expect(service.getSummaryByModel()[0]?.totalCost).toBeCloseTo(1.2500425);
   });
+
+  it('freezes prices when usage is recorded', () => {
+    let inputPrice = 0.25;
+    const changingCatalog = {
+      listActiveModels: () => [],
+      findActiveModel: () => undefined,
+      getPrice: () => ({
+        inputPricePerMillion: inputPrice,
+        outputPricePerMillion: 2,
+      }),
+    };
+    const service = new LlmUsageTrackerService(changingCatalog);
+
+    service.record(knownUsage);
+    inputPrice = 1;
+    service.record(knownUsage);
+
+    expect(service.getAllWithCost()).toMatchObject([
+      { inputPricePerMillion: 0.25, inputCost: 0.25 },
+      { inputPricePerMillion: 1, inputCost: 1 },
+    ]);
+  });
 });
