@@ -25,6 +25,12 @@ export type {
   LlmCatalogSnapshotValidator,
   LlmCatalogSnapshotWriter,
 } from './ports/index.js';
+export {
+  ImportLlmCatalogUseCase,
+  type ImportLlmCatalogRequest,
+  type ImportLlmCatalogResult,
+  type LlmCatalogImportSummary,
+} from './use-cases/index.js';
 
 export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
