@@ -1,6 +1,6 @@
 # SPEC 08 — Homologación de clientes LLM
 
-> **Estado:** Borrador
+> **Estado:** Aprovado
 > **Depende de:** SPEC 07
 > **Fecha:** 2026-11-27
 > **Objetivo:** Homologar los clientes LLM de esta aplicación con la lógica funcional de referencia del repositorio `ai-agent-labs`, conservando el contrato neutral, los límites de seguridad y el aislamiento de los SDKs.
@@ -173,15 +173,15 @@ Las llamadas de embeddings registrarán `providerRequests: 1`, tokens de entrada
 
 ## Riesgos
 
-| Riesgo | Mitigación |
-| --- | --- |
-| El streaming de cada SDK representa tools de forma distinta | Mantener mappers y pruebas específicas por proveedor sobre un contrato neutral común. |
+| Riesgo                                                                         | Mitigación                                                                                      |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| El streaming de cada SDK representa tools de forma distinta                    | Mantener mappers y pruebas específicas por proveedor sobre un contrato neutral común.           |
 | Una ejecución con tools puede exceder el límite sin que el llamador lo perciba | Consumir el limiter inmediatamente antes de cada llamada física y probar iteraciones sucesivas. |
-| Las métricas streaming pueden aparecer solo en el chunk final | Acumular la última métrica válida y probar respuestas con y sin métricas parciales. |
-| Cambios en SDKs rompen tipos o eventos | Mantener tipos de SDK dentro de infraestructura y validar con `typecheck` y pruebas simuladas. |
-| Los modelos pueden devolver argumentos inválidos o repetidos | Validar JSON, detectar duplicados y devolver mensajes seguros al modelo. |
-| Los precios o modelos pueden no estar configurados | Mantener costos desconocidos como `null` en el tracker. |
-| La referencia y la arquitectura local tienen contratos distintos | Documentar cada adaptación y no copiar decisiones de composición o credenciales. |
+| Las métricas streaming pueden aparecer solo en el chunk final                  | Acumular la última métrica válida y probar respuestas con y sin métricas parciales.             |
+| Cambios en SDKs rompen tipos o eventos                                         | Mantener tipos de SDK dentro de infraestructura y validar con `typecheck` y pruebas simuladas.  |
+| Los modelos pueden devolver argumentos inválidos o repetidos                   | Validar JSON, detectar duplicados y devolver mensajes seguros al modelo.                        |
+| Los precios o modelos pueden no estar configurados                             | Mantener costos desconocidos como `null` en el tracker.                                         |
+| La referencia y la arquitectura local tienen contratos distintos               | Documentar cada adaptación y no copiar decisiones de composición o credenciales.                |
 
 ## Lo que **no** está incluido en este spec
 
@@ -190,3 +190,18 @@ Las llamadas de embeddings registrarán `providerRequests: 1`, tokens de entrada
 - Persistencia de conversaciones, límites o métricas.
 - Nuevos proveedores o dependencias.
 - Integración de guardrails dentro de los clientes LLM.
+
+---
+
+Plan de implementación
+
+1.  Actualizar LlmRequest y eliminar duplicación de LlmUsage.
+2.  Definir política compartida de ejecución, límites, errores, deduplicación y uso.
+3.  Homologar Anthropic.
+4.  Homologar OpenAI.
+5.  Homologar Gemini.
+6.  Homologar Groq.
+7.  Homologar Ollama.
+8.  Integrar limiter y tracker en clientes y embeddings.
+9.  Actualizar y ampliar pruebas.
+10. Actualizar barrels y documentación.
