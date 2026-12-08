@@ -1,12 +1,21 @@
 import {
+  ImportLlmCatalogUseCase,
   getGuardrailsConfig,
   getLlmUsageConfig,
   GuardrailsService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
 } from "./application/index.js";
-import { SqliteLlmCatalogAdapter } from "./infrastructure/index.js";
-import { runMenu } from "./presentation/index.js";
+import {
+  parseLlmCatalogCsv,
+  SqliteLlmCatalogAdapter,
+} from "./infrastructure/index.js";
+import {
+  runMenu,
+  type LoadedLlmCatalogSnapshot,
+} from "./presentation/index.js";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import {
   ENVIRONMENT_VARIABLES,
   loadEnvironment,
@@ -21,9 +30,36 @@ const catalog = new SqliteLlmCatalogAdapter(
   optionalEnv(ENVIRONMENT_VARIABLES.llmCatalogDbPath) ?? "data/llm-catalog.sqlite",
 );
 const tracker = new LlmUsageTrackerService(catalog);
+const catalogImporter = new ImportLlmCatalogUseCase(catalog);
+
+const loadCatalogSnapshot = async (
+  path: string,
+): Promise<LoadedLlmCatalogSnapshot> => {
+  const content = await readFile(path, "utf8");
+  const csvRows = parseLlmCatalogCsv(content);
+
+  return {
+    rows: csvRows.map((row) => ({
+      provider: row.provider,
+      model: row.model,
+      type: row.type,
+      inputPricePerMillion: row.inputPricePerMillion,
+      outputPricePerMillion: row.outputPricePerMillion,
+    })),
+    contentHash: createHash("sha256").update(content, "utf8").digest("hex"),
+  };
+};
 
 try {
-  await runMenu({ guardrails, limiter, tracker });
+  await runMenu({
+    guardrails,
+    limiter,
+    tracker,
+    catalogMaintenance: {
+      importer: catalogImporter,
+      loadSnapshot: loadCatalogSnapshot,
+    },
+  });
 } finally {
   catalog.close();
 }

@@ -6,5 +6,14 @@ export {
   printLlmUsage,
 } from './cli/index.js';
 export type { UsageOutput } from './cli/index.js';
+export {
+  DEFAULT_LLM_CATALOG_CSV_PATH,
+  runLlmCatalogMaintenance,
+} from './cli/index.js';
+export type {
+  CatalogQuestion,
+  LlmCatalogMaintenanceDependencies,
+  LoadedLlmCatalogSnapshot,
+} from './cli/index.js';
 export { MENU_OPTIONS, runMenu } from './cli/index.js';
 export type { MenuDependencies, MenuOption } from './cli/index.js';
