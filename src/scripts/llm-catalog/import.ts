@@ -25,9 +25,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const database = new SqliteLlmCatalogAdapter(
-    optionalEnv(ENVIRONMENT_VARIABLES.llmCatalogDbPath) ?? "data/llm-catalog.sqlite",
-  );
+  let database: SqliteLlmCatalogAdapter | undefined;
 
   try {
     // Read and validate the complete CSV before planning any database changes.
@@ -46,6 +44,11 @@ async function main(): Promise<void> {
       sourcePath,
       contentHash: createHash("sha256").update(content, "utf8").digest("hex"),
     };
+
+    // Do not create or seed a catalog database until the source snapshot is valid.
+    database = new SqliteLlmCatalogAdapter(
+      optionalEnv(ENVIRONMENT_VARIABLES.llmCatalogDbPath) ?? "data/llm-catalog.sqlite",
+    );
     const importer = new ImportLlmCatalogUseCase(database);
 
     // Use the same preview and confirmed execution path as the interactive menu.
@@ -66,7 +69,7 @@ async function main(): Promise<void> {
     handleError(error);
     process.exitCode = 1;
   } finally {
-    database.close();
+    database?.close();
   }
 }
 
