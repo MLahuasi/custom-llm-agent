@@ -2,6 +2,7 @@ import type { GoogleGenAI } from '@google/genai';
 import { describe, expect, it, vi } from 'vitest';
 import { GeminiClient } from '../../../../../src/infrastructure/adapters/llm/gemini/client.js';
 
+/** Creates an isolated Gemini SDK mock for adapter tests. */
 function createSdkMock() {
   return {
     models: {
@@ -16,6 +17,7 @@ function createSdkMock() {
   };
 }
 
+/** Builds a minimal Gemini response fixture. */
 function response(
   text: string,
   inputTokens = 2,
@@ -35,6 +37,7 @@ function response(
   };
 }
 
+/** Yields mocked Gemini streaming chunks in order. */
 async function* streamChunks(chunks: unknown[]) {
   for (const chunk of chunks) {
     yield chunk;
@@ -157,6 +160,48 @@ describe('GeminiClient', () => {
       toolsUsed: [],
       toolCallCount: 0,
     });
+  });
+
+  it('deduplicates streamed function calls and accumulates iteration usage', async () => {
+    const sdk = createSdkMock();
+    let streamNumber = 0;
+    sdk.models.generateContentStream.mockImplementation(() => {
+      const current = streamNumber;
+      streamNumber += 1;
+      if (current === 0) {
+        return streamChunks([
+          {
+            text: 'Checking',
+            functionCalls: [{ id: 'call_1', name: 'weather', args: { city: 'Madrid' } }],
+            candidates: [{ content: { role: 'model', parts: [{ functionCall: { id: 'call_1', name: 'weather', args: { city: 'Madrid' } } }] } }],
+            usageMetadata: { promptTokenCount: 2, candidatesTokenCount: 3 },
+          },
+          {
+            functionCalls: [{ id: 'call_1', name: 'weather', args: { city: 'Madrid' } }],
+            usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 6 },
+          },
+        ]);
+      }
+
+      return streamChunks([
+        { text: 'Done', usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 2 } },
+      ]);
+    });
+    const execute = vi.fn().mockResolvedValue('sunny');
+    const client = new GeminiClient(sdk, 'gemini-test');
+
+    const result = await client.stream({
+      prompt: 'Weather?',
+      tools: [{ name: 'weather', inputSchema: { type: 'object' } }],
+      toolExecutor: { execute },
+      maxIterations: 2,
+      maxTokens: 100,
+      maxTokensTools: 50,
+    });
+
+    expect(result).toMatchObject({ text: 'CheckingDone', toolCallCount: 1 });
+    expect(result.usage).toMatchObject({ providerRequests: 2, inputTokens: 13, outputTokens: 8 });
+    expect(execute).toHaveBeenCalledOnce();
   });
 
   it('converts provider failures, empty responses, and invalid usage safely', async () => {

@@ -11,23 +11,43 @@ import type {
   LlmResponse,
 } from '../../../../application/index.js';
 import {
+  executeToolCalls,
+  type LlmExecutionDependencies,
+  LlmUsageAccumulator,
+  normalizeLlmLimit,
+} from '../../../../application/services/llm-execution/index.js';
+import {
   mapMessages,
   mapToolCalls,
   mapToolResult,
   mapTools,
 } from './mappers.js';
-import { executeToolCalls } from '../tool-executor.js';
 
 const PROVIDER_ERROR_CODE = 'LLM_PROVIDER_ERROR';
 
+/** Implements Groq Chat Completions through the neutral LLM contract. */
 export class GroqClient implements LlmClient {
+  /**
+   * Creates a Groq adapter with injected client and execution policies.
+   * @param client Groq SDK client.
+   * @param model Groq model name.
+   * @param defaultMaxTokens Default output-token limit.
+   * @param dependencies Optional limiter and usage tracker.
+   */
   public constructor(
     private readonly client: Groq,
     private readonly model: string,
     private readonly defaultMaxTokens = 1024,
+    private readonly dependencies: LlmExecutionDependencies = {},
   ) {}
 
+  /**
+   * Executes chat completions and iterative tool calls.
+   * @param request Neutral prompt, history, tools, and limits.
+   * @returns Normalized response with aggregated usage.
+   */
   public async ask(request: LlmRequest): Promise<LlmResponse> {
+    // Map the neutral conversation before entering the Groq tool loop.
     const mappedMessages = mapMessages(
       request.history,
       request.prompt,
@@ -35,38 +55,38 @@ export class GroqClient implements LlmClient {
     );
     const tools = mapTools(request.tools);
     const messages: ChatCompletionMessageParam[] = [...mappedMessages.messages];
-    const maxTokens = normalizeOptionalLimit(request.maxTokens, 'maxTokens');
+    normalizeOptionalLimit(request.maxTokens, 'maxTokens');
+    normalizeOptionalLimit(request.maxTokensTools, 'maxTokensTools');
     const defaults = getLlmDefaults();
-    const maxIterations = normalizeLimit(
+    const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       defaults.maxIterations,
       'maxIterations',
     );
-    const maxToolCalls = normalizeLimit(
+    const maxToolCalls = normalizeLlmLimit(
       request.maxToolCalls,
       defaults.maxToolCalls,
       'maxToolCalls',
     );
+    // Accumulate text, tool names, deduplication state, and physical-call usage.
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
     const seenToolCalls = new Set<string>();
-    let providerRequests = 0;
-    let inputTokens = 0;
-    let outputTokens = 0;
+    const usageAccumulator = new LlmUsageAccumulator();
     let toolCallCount = 0;
 
     try {
+      // Repeat completions while the model requests more tool results.
       for (let iteration = 0; iteration < maxIterations; iteration += 1) {
+        // Send one physical completion using the limit for this iteration.
         const response = await this.createCompletion(
           messages,
           tools,
-          maxTokens,
+          this.maxTokensForIteration(request, tools.length > 0),
         );
         validateCompletion(response);
-        providerRequests += 1;
         const usage = normalizeUsage(response.usage);
-        inputTokens += usage.inputTokens;
-        outputTokens += usage.outputTokens;
+        usageAccumulator.addRequest(usage.inputTokens, usage.outputTokens);
 
         const choice = response.choices[0];
         if (choice === undefined) {
@@ -76,6 +96,7 @@ export class GroqClient implements LlmClient {
           );
         }
 
+        // Read assistant text and convert provider tool calls to neutral calls.
         const responseText = choice.message.content ?? '';
         if (responseText.length > 0) {
           textParts.push(responseText);
@@ -87,15 +108,19 @@ export class GroqClient implements LlmClient {
         mappedCalls.forEach((call) => toolsUsed.add(call.name));
 
         if (mappedCalls.length === 0) {
-          return createResponse(
+          // Finish when the assistant returned no further tool calls.
+          const usage = usageAccumulator.snapshot();
+          const result = createResponse(
             textParts,
-            providerRequests,
-            inputTokens,
-            outputTokens,
+            usage.providerRequests,
+            usage.inputTokens,
+            usage.outputTokens,
             toolsUsed,
             toolCallCount,
             this.model,
           );
+          this.dependencies.tracker?.record(result.usage);
+          return result;
         }
 
         if (toolCallCount > maxToolCalls) {
@@ -112,6 +137,7 @@ export class GroqClient implements LlmClient {
           );
         }
 
+        // Replay the assistant call, execute tools, and append tool messages.
         messages.push({
           role: 'assistant',
           content: choice.message.content,
@@ -119,9 +145,11 @@ export class GroqClient implements LlmClient {
         });
         const results = await executeToolCalls(
           mappedCalls,
-          request.tools ?? [],
-          request.toolExecutor,
-          seenToolCalls,
+          {
+            definitions: request.tools ?? [],
+            executor: request.toolExecutor,
+            seenCalls: seenToolCalls,
+          },
         );
         messages.push(...results.map(mapToolResult));
       }
@@ -142,7 +170,13 @@ export class GroqClient implements LlmClient {
     }
   }
 
+  /**
+   * Streams text and reconstructs fragmented tool calls.
+   * @param request Neutral prompt, history, tools, limits, and callback.
+   * @returns Normalized streamed response with aggregated usage.
+   */
   public async stream(request: LlmRequest): Promise<LlmResponse> {
+    // Map the neutral conversation before opening the first Groq stream.
     const mappedMessages = mapMessages(
       request.history,
       request.prompt,
@@ -150,55 +184,58 @@ export class GroqClient implements LlmClient {
     );
     const tools = mapTools(request.tools);
     const messages: ChatCompletionMessageParam[] = [...mappedMessages.messages];
-    const maxTokens = normalizeOptionalLimit(request.maxTokens, 'maxTokens');
+    normalizeOptionalLimit(request.maxTokens, 'maxTokens');
+    normalizeOptionalLimit(request.maxTokensTools, 'maxTokensTools');
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
     const seenToolCalls = new Set<string>();
     const defaults = getLlmDefaults();
-    const maxIterations = normalizeLimit(
+    const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       defaults.maxIterations,
       'maxIterations',
     );
-    const maxToolCalls = normalizeLimit(
+    const maxToolCalls = normalizeLlmLimit(
       request.maxToolCalls,
       defaults.maxToolCalls,
       'maxToolCalls',
     );
-    let providerRequests = 0;
+    const usageAccumulator = new LlmUsageAccumulator();
     let toolCallCount = 0;
-    let inputTokens = 0;
-    let outputTokens = 0;
 
     try {
+      // Repeat streams while fragmented tool calls require another completion.
       for (let iteration = 0; iteration < maxIterations; iteration += 1) {
+        // Consume one physical stream and reconstruct fragmented tool calls.
         const streamed = await this.consumeStream(
           messages,
           tools,
-          maxTokens,
+          this.maxTokensForIteration(request, tools.length > 0),
           request.onChunk,
         );
-        providerRequests += 1;
-        inputTokens += streamed.inputTokens;
-        outputTokens += streamed.outputTokens;
+        usageAccumulator.addRequest(streamed.inputTokens, streamed.outputTokens);
         if (streamed.text.length > 0) {
           textParts.push(streamed.text);
         }
 
+        // Convert reconstructed calls and update usage and tool statistics.
         const mappedCalls = mapToolCalls(streamed.toolCalls);
         toolCallCount += mappedCalls.length;
         mappedCalls.forEach((call) => toolsUsed.add(call.name));
 
         if (mappedCalls.length === 0) {
-          return createResponse(
+          const usage = usageAccumulator.snapshot();
+          const result = createResponse(
             textParts,
-            providerRequests,
-            inputTokens,
-            outputTokens,
+            usage.providerRequests,
+            usage.inputTokens,
+            usage.outputTokens,
             toolsUsed,
             toolCallCount,
             this.model,
           );
+          this.dependencies.tracker?.record(result.usage);
+          return result;
         }
 
         if (toolCallCount > maxToolCalls) {
@@ -215,6 +252,7 @@ export class GroqClient implements LlmClient {
           );
         }
 
+        // Replay the streamed assistant call, execute tools, and append results.
         messages.push({
           role: 'assistant',
           content: streamed.text.length > 0 ? streamed.text : null,
@@ -222,9 +260,11 @@ export class GroqClient implements LlmClient {
         });
         const results = await executeToolCalls(
           mappedCalls,
-          request.tools ?? [],
-          request.toolExecutor,
-          seenToolCalls,
+          {
+            definitions: request.tools ?? [],
+            executor: request.toolExecutor,
+            seenCalls: seenToolCalls,
+          },
         );
         messages.push(...results.map(mapToolResult));
       }
@@ -245,16 +285,25 @@ export class GroqClient implements LlmClient {
     }
   }
 
+  /**
+   * Sends one non-streaming Groq completion after consuming the limiter.
+   * @param messages Groq chat messages.
+   * @param tools Groq function tools.
+   * @param maxTokens Output-token limit.
+   * @returns Groq chat completion.
+   */
   private async createCompletion(
     messages: ChatCompletionMessageParam[],
     tools: ReturnType<typeof mapTools>,
     maxTokens: number | undefined,
   ): Promise<ChatCompletion> {
     try {
+      // Consume one limiter unit immediately before the physical completion call.
+      this.dependencies.limiter?.consume();
       return await this.client.chat.completions.create({
         model: this.model,
         messages,
-        max_tokens: maxTokens ?? this.defaultMaxTokens,
+        max_completion_tokens: maxTokens ?? this.defaultMaxTokens,
         ...(tools.length > 0 ? { tools } : {}),
       });
     } catch {
@@ -265,6 +314,14 @@ export class GroqClient implements LlmClient {
     }
   }
 
+  /**
+   * Consumes one Groq stream and reconstructs tool-call fragments.
+   * @param messages Groq chat messages.
+   * @param tools Groq function tools.
+   * @param maxTokens Output-token limit.
+   * @param request Original neutral request.
+   * @returns Reconstructed stream result.
+   */
   private async consumeStream(
     messages: ChatCompletionMessageParam[],
     tools: ReturnType<typeof mapTools>,
@@ -278,14 +335,17 @@ export class GroqClient implements LlmClient {
     let outputTokens = 0;
 
     try {
+      // Consume one limiter unit immediately before opening the physical stream.
+      this.dependencies.limiter?.consume();
       const stream = await this.client.chat.completions.create({
         model: this.model,
         messages,
-        max_tokens: maxTokens ?? this.defaultMaxTokens,
+        max_completion_tokens: maxTokens ?? this.defaultMaxTokens,
         stream: true,
         ...(tools.length > 0 ? { tools } : {}),
       });
 
+      // Reconstruct text, fragmented tool arguments, and the latest usage metadata.
       for await (const chunk of stream) {
         const choice = chunk.choices[0];
         if (choice === undefined) {
@@ -340,8 +400,30 @@ export class GroqClient implements LlmClient {
       );
     }
   }
+
+  /**
+   * Selects the completion-token limit for a direct or tool iteration.
+   * @param request Neutral request containing optional limits.
+   * @param hasTools Whether tools are available.
+   * @returns Completion-token limit.
+   */
+  private maxTokensForIteration(request: LlmRequest, hasTools: boolean): number {
+    if (hasTools) {
+      return request.maxTokensTools ?? request.maxTokens ?? this.defaultMaxTokens;
+    }
+
+    return request.maxTokens ?? this.defaultMaxTokens;
+  }
 }
 
+/**
+ * Builds and validates one normalized Groq response.
+ * @param response Provider completion to normalize.
+ * @param usage Accumulated usage for the logical execution.
+ * @param toolsUsed Names of tools used during execution.
+ * @param toolCalls Tool calls returned by the provider.
+ * @returns Neutral LLM response.
+ */
 function createResponse(
   textParts: readonly string[],
   providerRequests: number,
@@ -370,10 +452,20 @@ function createResponse(
   };
 }
 
+/**
+ * Normalizes Groq text for the neutral response contract.
+ * @param text Provider text to normalize.
+ * @returns Trimmed text with collapsed whitespace.
+ */
 function normalizeText(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Validates a reconstructed Groq tool call before mapping it.
+ * @param call Reconstructed tool call.
+ * @returns Validated tool-call accumulator.
+ */
 function completeToolCall(
   call: ToolCallAccumulator,
 ): ChatCompletionMessageToolCall {
@@ -397,12 +489,14 @@ function completeToolCall(
   };
 }
 
+/** Stores fragments belonging to one streamed Groq tool call. */
 interface ToolCallAccumulator {
   id?: string;
   name?: string;
   arguments: string;
 }
 
+/** Contains one consumed Groq stream and its reconstructed usage. */
 interface StreamResult {
   text: string;
   toolCalls: ChatCompletionMessageToolCall[];
@@ -410,15 +504,11 @@ interface StreamResult {
   outputTokens: number;
 }
 
-function normalizeLimit(value: number | undefined, fallback: number, name: string): number {
-  const limit = value ?? fallback;
-  if (!Number.isInteger(limit) || limit < 1) {
-    throw new AppError(`The ${name} limit is invalid.`, 'LLM_INVALID_LIMIT');
-  }
-
-  return limit;
-}
-
+/**
+ * Reads regular or x_groq streaming usage metadata.
+ * @param chunk Streaming chunk that may contain usage.
+ * @returns Input and output token counts.
+ */
 function readUsage(
   chunk: unknown,
 ): { inputTokens: number; outputTokens: number } | undefined {
@@ -426,11 +516,11 @@ function readUsage(
     return undefined;
   }
 
-  if (!('usage' in chunk)) {
-    return undefined;
-  }
-
-  const usage = (chunk as { usage?: unknown }).usage;
+  const record = chunk as {
+    usage?: unknown;
+    x_groq?: { usage?: unknown };
+  };
+  const usage = record.x_groq?.usage ?? record.usage;
   if (usage === undefined || usage === null) {
     return undefined;
   }
@@ -450,6 +540,10 @@ function readUsage(
   };
 }
 
+/**
+ * Validates the safe completion fields consumed by the adapter.
+ * @param response Groq completion to validate.
+ */
 function validateCompletion(response: ChatCompletion): void {
   if (response === null || typeof response !== 'object' || !Array.isArray(response.choices)) {
     throw new AppError(
@@ -482,6 +576,11 @@ function validateCompletion(response: ChatCompletion): void {
   }
 }
 
+/**
+ * Converts Groq completion usage into neutral token counters.
+ * @param usage Provider usage metadata.
+ * @returns Neutral input and output token counts.
+ */
 function normalizeUsage(
   usage: ChatCompletion['usage'],
 ): { inputTokens: number; outputTokens: number } {
@@ -495,6 +594,12 @@ function normalizeUsage(
   };
 }
 
+/**
+ * Validates and normalizes one Groq token counter.
+ * @param value Counter reported by Groq.
+ * @param name Counter name used in errors.
+ * @returns Non-negative token count.
+ */
 function normalizeTokenCount(value: unknown, name: string): number {
   if (value === undefined) {
     return 0;
@@ -510,6 +615,12 @@ function normalizeTokenCount(value: unknown, name: string): number {
   );
 }
 
+/**
+ * Validates an optional positive output-token limit.
+ * @param value Optional output-token limit.
+ * @param name Limit name used in errors.
+ * @returns Validated limit or undefined.
+ */
 function normalizeOptionalLimit(value: number | undefined, name: string): number | undefined {
   if (value === undefined) {
     return undefined;

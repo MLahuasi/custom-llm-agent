@@ -11,13 +11,15 @@ const client = new OllamaClient(
 );
 ```
 
-El tercer argumento contiene opciones de generación de Ollama. `maxTokens` de
-cada request se traduce a `options.num_predict`. El cuarto argumento permite
-inyectar `fetch` en pruebas; normalmente se usa el `fetch` global de Node.js.
+El tercer argumento contiene opciones de generación de Ollama. `maxTokens` y
+`maxTokensTools` se traducen a `options.num_predict` según la iteración. El cuarto
+argumento permite inyectar `fetch` en pruebas; el quinto permite inyectar limiter
+y tracker.
 
 ## Comportamiento
 
 - `ask` y `stream` usan `ollama.chat`.
+- Ambos métodos repiten chats hasta obtener una respuesta sin tool calls.
 - El historial neutral se convierte a mensajes `system`, `user`, `assistant` y
   `tool`.
 - Las tools se declaran con el formato de funciones de Ollama.
@@ -29,6 +31,8 @@ inyectar `fetch` en pruebas; normalmente se usa el `fetch` global de Node.js.
   `getLlmDefaults()`.
 - `prompt_eval_count` y `eval_count` se normalizan a tokens de entrada y salida;
   si faltan, el valor es `0`.
+- Cada llamada física consume el limiter y cada ejecución finalizada registra el
+  uso agregado en el tracker, si fue configurado.
 
 El servidor Ollama debe estar iniciado y el modelo debe existir en el host
 configurado. Las pruebas inyectan un `fetch` simulado y no requieren un servidor

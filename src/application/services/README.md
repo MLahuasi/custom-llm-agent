@@ -1,0 +1,18 @@
+# Servicios de aplicación
+
+Esta carpeta contiene políticas neutrales que pueden ser reutilizadas por los
+casos de uso y por los adaptadores sin depender de SDKs de proveedores.
+
+## Ejecución LLM
+
+`llm-execution/` centraliza las reglas comunes de los clientes LLM:
+
+- valida límites positivos de iteraciones y llamadas a tools;
+- ejecuta llamadas independientes en paralelo y conserva el orden original;
+- rechaza tools desconocidas, argumentos inválidos y llamadas duplicadas;
+- convierte errores de ejecución en resultados seguros para el modelo;
+- serializa resultados sin filtrar excepciones internas;
+- acumula requests físicos y tokens de una ejecución lógica.
+
+Los clientes de Anthropic, Gemini, Groq, Ollama y OpenAI reutilizan esta política.
+Los SDKs permanecen aislados en `src/infrastructure/adapters/llm/`.

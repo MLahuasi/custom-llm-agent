@@ -2,16 +2,19 @@ import type { Fetch } from 'ollama';
 import { describe, expect, it, vi } from 'vitest';
 import { OllamaClient } from '../../../../../src/infrastructure/adapters/llm/ollama/client.js';
 
+/** Creates an isolated fetch mock for Ollama adapter tests. */
 function createFetchMock(): ReturnType<typeof vi.fn<Fetch>> {
   return vi.fn<Fetch>();
 }
 
+/** Builds a JSON HTTP response for the injected Ollama fetch. */
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), {
     headers: { 'content-type': 'application/json' },
   });
 }
 
+/** Builds a minimal Ollama chat response fixture. */
 function chatResponse(
   content: string,
   toolCalls: unknown[] = [],
@@ -37,12 +40,14 @@ function chatResponse(
   };
 }
 
+/** Builds an Ollama tool-call fixture. */
 function toolCall(name: string, argumentsValue: Record<string, unknown>) {
   return {
     function: { name, arguments: argumentsValue },
   };
 }
 
+/** Builds an NDJSON HTTP response for Ollama streaming tests. */
 function streamResponse(chunks: readonly unknown[]): Response {
   const body = `${chunks.map((chunk) => JSON.stringify(chunk)).join('\n')}\n`;
   return new Response(body, {
@@ -57,7 +62,7 @@ describe('OllamaClient', () => {
     const client = new OllamaClient(
       'http://ollama.test',
       'llama-test',
-      { temperature: 0.2 },
+      { temperature: 0.2, think: 'high', keep_alive: '5m' },
       fetchMock,
     );
 
@@ -82,8 +87,12 @@ describe('OllamaClient', () => {
       model: string;
       messages: unknown[];
       options: Record<string, unknown>;
+      think: string;
+      keep_alive: string;
     };
     expect(request.model).toBe('llama-test');
+    expect(request.think).toBe('high');
+    expect(request.keep_alive).toBe('5m');
     expect(request.messages).toEqual([
       { role: 'system', content: 'Historical system\n\nCurrent system' },
       { role: 'user', content: 'Previous question' },

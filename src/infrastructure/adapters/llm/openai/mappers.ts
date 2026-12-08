@@ -10,14 +10,21 @@ import type {
   LlmToolDefinition,
 } from '../../../../application/index.js';
 import { AppError } from '../../../../shared/index.js';
-import type { ToolExecutionResult } from '../tool-executor.js';
+import type { ToolExecutionResult } from '../../../../application/services/llm-execution/index.js';
 
+/** Contains input items and instructions mapped for OpenAI Responses. */
 export interface OpenAiMappedMessages {
   input: ResponseInput;
   instructions?: string;
 }
 
-/** Maps neutral history and the current prompt into Responses API input items. */
+/**
+ * Maps neutral history and prompt into Responses API input items.
+ * @param history Previous neutral messages.
+ * @param prompt Current user prompt, when provided.
+ * @param systemPrompt Additional system instruction, when provided.
+ * @returns OpenAI input items and optional instructions.
+ */
 export function mapMessages(
   history: readonly LlmMessage[] = [],
   prompt?: string,
@@ -51,6 +58,11 @@ export function mapMessages(
   };
 }
 
+/**
+ * Maps one neutral message into a Responses input item.
+ * @param message Neutral message to map.
+ * @returns OpenAI Responses input item.
+ */
 export function mapMessage(message: LlmMessage): ResponseInputItem {
   if (message.role === 'tool' && message.toolCallId !== undefined) {
     return {
@@ -66,7 +78,11 @@ export function mapMessage(message: LlmMessage): ResponseInputItem {
   };
 }
 
-/** Maps a neutral tool definition to an OpenAI Responses function tool. */
+/**
+ * Maps one neutral tool definition into an OpenAI function tool.
+ * @param tool Neutral tool definition.
+ * @returns OpenAI function tool.
+ */
 export function mapTool(tool: LlmToolDefinition): FunctionTool {
   return {
     type: 'function',
@@ -77,14 +93,22 @@ export function mapTool(tool: LlmToolDefinition): FunctionTool {
   };
 }
 
-/** Maps all neutral tool definitions while preserving their declaration order. */
+/**
+ * Maps all neutral tools while preserving declaration order.
+ * @param tools Neutral tool definitions.
+ * @returns OpenAI function tools.
+ */
 export function mapTools(
   tools: readonly LlmToolDefinition[] = [],
 ): FunctionTool[] {
   return tools.map(mapTool);
 }
 
-/** Maps an OpenAI function call into the neutral tool-call contract. */
+/**
+ * Maps one Responses function call and parses its JSON arguments.
+ * @param call OpenAI function call to map.
+ * @returns Neutral tool call.
+ */
 export function mapToolCall(call: ResponseFunctionToolCall): LlmToolCall {
   return {
     id: call.call_id,
@@ -93,7 +117,11 @@ export function mapToolCall(call: ResponseFunctionToolCall): LlmToolCall {
   };
 }
 
-/** Maps a shared tool execution result to a Responses API function output. */
+/**
+ * Maps one safe execution result into a Responses function output.
+ * @param result Safe result returned by the shared tool policy.
+ * @returns OpenAI function-call output item.
+ */
 export function mapToolResult(
   result: ToolExecutionResult,
 ): ResponseInputItem.FunctionCallOutput {
@@ -104,6 +132,11 @@ export function mapToolResult(
   };
 }
 
+/**
+ * Parses provider arguments and rejects non-object JSON values.
+ * @param value JSON arguments returned by OpenAI.
+ * @returns Parsed argument object.
+ */
 function parseArguments(value: string): Record<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(value);

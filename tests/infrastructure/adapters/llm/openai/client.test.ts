@@ -2,6 +2,7 @@ import type OpenAI from 'openai';
 import { describe, expect, it, vi } from 'vitest';
 import { OpenAiClient } from '../../../../../src/infrastructure/adapters/llm/openai/client.js';
 
+/** Creates an isolated OpenAI SDK mock for adapter tests. */
 function createSdkMock() {
   return {
     responses: {
@@ -16,6 +17,7 @@ function createSdkMock() {
   };
 }
 
+/** Builds a minimal Responses API response fixture. */
 function response(
   output: unknown[],
   outputText: string,
@@ -34,6 +36,7 @@ function response(
   };
 }
 
+/** Builds an OpenAI function-call output fixture. */
 function functionCall(
   callId: string,
   name: string,
@@ -49,6 +52,7 @@ function functionCall(
   };
 }
 
+/** Yields mocked Responses API streaming events in order. */
 async function* streamEvents(events: unknown[]) {
   for (const event of events) {
     yield event;
@@ -181,6 +185,97 @@ describe('OpenAiClient', () => {
       model: 'text-embedding-test',
       input: ['first', 'second'],
     });
+  });
+
+  it('consumes the limiter per physical call and tracks chat and embedding usage', async () => {
+    const sdk = createSdkMock();
+    sdk.responses.create
+      .mockResolvedValueOnce(response([
+        functionCall('call_1', 'weather', '{"city":"Madrid"}'),
+      ], '', 5, 6))
+      .mockResolvedValueOnce(response([], 'Done', 8, 2));
+    sdk.embeddings.create.mockResolvedValue({
+      data: [{ object: 'embedding', index: 0, embedding: [1, 2] }],
+      usage: { prompt_tokens: 4, total_tokens: 4 },
+    });
+    const limiter = { consume: vi.fn() };
+    const tracker = { record: vi.fn() };
+    const client = new OpenAiClient(
+      sdk,
+      'gpt-test',
+      'text-embedding-test',
+      1024,
+      { limiter, tracker },
+    );
+
+    await client.ask({
+      prompt: 'Weather?',
+      tools: [{ name: 'weather', inputSchema: { type: 'object' } }],
+      toolExecutor: { execute: vi.fn().mockResolvedValue('sunny') },
+      maxIterations: 2,
+    });
+    await client.generateEmbedding('hello');
+
+    expect(limiter.consume).toHaveBeenCalledTimes(3);
+    expect(tracker.record).toHaveBeenNthCalledWith(1, {
+      provider: 'openai',
+      model: 'gpt-test',
+      providerRequests: 2,
+      inputTokens: 13,
+      outputTokens: 8,
+    });
+    expect(tracker.record).toHaveBeenNthCalledWith(2, {
+      provider: 'openai',
+      model: 'text-embedding-test',
+      providerRequests: 1,
+      inputTokens: 4,
+      outputTokens: 0,
+    });
+  });
+
+  it('continues streamed Responses function calls and replays output items', async () => {
+    const sdk = createSdkMock();
+    let streamNumber = 0;
+    sdk.responses.create.mockImplementation(() => {
+      const current = streamNumber;
+      streamNumber += 1;
+      if (current === 0) {
+        return streamEvents([
+          { type: 'response.output_text.delta', delta: 'Checking' },
+          {
+            type: 'response.output_item.added',
+            output_index: 0,
+            item: functionCall('call_1', 'weather', ''),
+          },
+          { type: 'response.function_call_arguments.delta', output_index: 0, delta: '{"city":"Madrid"}' },
+          {
+            type: 'response.completed',
+            response: response([functionCall('call_1', 'weather', '{"city":"Madrid"}')], 'Checking', 5, 6),
+          },
+        ]);
+      }
+
+      return streamEvents([
+        { type: 'response.output_text.delta', delta: 'Done' },
+        { type: 'response.completed', response: response([], 'Done', 8, 2) },
+      ]);
+    });
+    const execute = vi.fn().mockResolvedValue('sunny');
+    const client = new OpenAiClient(sdk, 'gpt-test', 'text-embedding-test');
+
+    const result = await client.stream({
+      prompt: 'Weather?',
+      tools: [{ name: 'weather', inputSchema: { type: 'object' } }],
+      toolExecutor: { execute },
+      maxIterations: 2,
+      maxTokens: 100,
+      maxTokensTools: 50,
+    });
+
+    expect(result).toMatchObject({ text: 'Checking Done', toolCallCount: 1 });
+    expect(result.usage).toMatchObject({ providerRequests: 2, inputTokens: 13, outputTokens: 8 });
+    expect(sdk.responses.create.mock.calls.every(([request]) => request.max_output_tokens === 50)).toBe(true);
+    expect(execute).toHaveBeenCalledOnce();
   });
 
   it('rejects invalid embedding input and provider failures safely', async () => {

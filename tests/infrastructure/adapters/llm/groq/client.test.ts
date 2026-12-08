@@ -2,6 +2,7 @@ import type Groq from 'groq-sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { GroqClient } from '../../../../../src/infrastructure/adapters/llm/groq/client.js';
 
+/** Creates an isolated Groq SDK mock for adapter tests. */
 function createSdkMock() {
   return {
     chat: {
@@ -18,6 +19,7 @@ function createSdkMock() {
   };
 }
 
+/** Builds a minimal Groq chat completion fixture. */
 function response(
   content: string | null,
   toolCalls: unknown[] = [],
@@ -41,6 +43,7 @@ function response(
   };
 }
 
+/** Builds a Groq tool-call fixture. */
 function toolCall(
   id: string,
   name: string,
@@ -53,6 +56,7 @@ function toolCall(
   };
 }
 
+/** Yields mocked Groq streaming chunks in order. */
 async function* streamChunks(chunks: unknown[]) {
   for (const chunk of chunks) {
     yield chunk;
@@ -92,7 +96,7 @@ describe('GroqClient', () => {
         { role: 'user', content: 'Previous question' },
         { role: 'user', content: 'Current question' },
       ],
-      max_tokens: 512,
+       max_completion_tokens: 512,
       tools: [{
         type: 'function',
         function: {
@@ -175,13 +179,13 @@ describe('GroqClient', () => {
             },
             finish_reason: 'tool_calls',
           }],
-          usage: { prompt_tokens: 5, completion_tokens: 6 },
+          x_groq: { usage: { prompt_tokens: 5, completion_tokens: 6 } },
         },
       ]))
       .mockResolvedValueOnce(streamChunks([
         {
           choices: [{ delta: { content: 'It is sunny.' }, finish_reason: 'stop' }],
-          usage: { prompt_tokens: 8, completion_tokens: 2 },
+           x_groq: { usage: { prompt_tokens: 8, completion_tokens: 2 } },
         },
       ]));
     const execute = vi.fn().mockResolvedValue('24 degrees');

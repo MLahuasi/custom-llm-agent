@@ -14,17 +14,22 @@ const client = new OpenAiClient(
 
 Los argumentos son, en orden, el SDK, el modelo de chat, el modelo de embeddings
 y el límite predeterminado de tokens de salida. `LlmRequest.maxTokens` puede
-sobrescribir el límite de chat por operación.
+sobrescribir el límite de chat por operación y `maxTokensTools` controla las
+iteraciones con function calls. El quinto argumento permite inyectar limiter y
+tracker.
 
 ## Chat
 
 - `ask` y `stream` usan Responses API.
+- Ambos métodos repiten solicitudes mientras existan function calls pendientes.
 - El historial neutral se convierte a `ResponseInput`.
 - Los mensajes de sistema se envían como `instructions`.
 - Las function tools se ejecutan en un bucle manual y sus resultados se asocian
   mediante `call_id`.
 - `stream` entrega los eventos `response.output_text.delta` mediante `onChunk`.
 - Los items de output se conservan para continuar el bucle de tools.
+- Cada llamada física consume el limiter y cada ejecución finalizada registra una
+  métrica agregada en el tracker.
 
 ## Embeddings
 
@@ -34,6 +39,8 @@ sobrescribir el límite de chat por operación.
 - Textos vacíos, elementos vacíos y listas vacías producen `AppError`.
 - El puerto de embeddings devuelve únicamente `number[]` y `number[][]`; no expone
   métricas ni tipos del SDK.
+- Las embeddings también consumen el limiter y registran una request, sus tokens
+  de entrada y cero tokens de salida; los métodos públicos devuelven solo vectores.
 
 Los límites compartidos de iteraciones y tools se leen mediante
 `getLlmDefaults()`, usando `LLM_MAX_ITERATIONS` y `LLM_MAX_TOOL_CALLS`.

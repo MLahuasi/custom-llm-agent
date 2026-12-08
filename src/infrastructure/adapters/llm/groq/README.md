@@ -8,11 +8,14 @@ const client = new GroqClient(groq, 'llama-3.3-70b-versatile', 1024);
 ```
 
 El tercer argumento es el límite predeterminado de tokens de salida. Cada
-operación puede sobrescribirlo con `LlmRequest.maxTokens`.
+operación puede sobrescribirlo con `LlmRequest.maxTokens`; `maxTokensTools`
+controla las iteraciones con tools. El cuarto argumento permite inyectar limiter
+y tracker.
 
 ## Comportamiento
 
 - `ask` y `stream` usan Chat Completions de `groq-sdk`.
+- Ambos métodos repiten completions hasta obtener una respuesta sin tool calls.
 - El historial neutral se convierte a mensajes `system`, `user`, `assistant` y
   `tool`.
 - Las tools se declaran como funciones con JSON Schema compatible con Groq.
@@ -23,6 +26,9 @@ operación puede sobrescribirlo con `LlmRequest.maxTokens`.
 - Las tools se ejecutan mediante el ejecutor compartido, respetando límites y
   detección de duplicados.
 - `onChunk` recibe cada delta textual del stream.
+- Cada llamada física consume el limiter y el tracker recibe el uso agregado de
+  la operación, incluyendo el uso de `x_groq.usage` durante streaming cuando está
+  disponible.
 
 Usage, respuestas vacías, límites y errores del SDK se normalizan mediante el
 contrato común y `AppError`, sin exponer payloads, credenciales ni detalles

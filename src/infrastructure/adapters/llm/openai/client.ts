@@ -13,7 +13,12 @@ import type {
   LlmRequest,
   LlmResponse,
 } from '../../../../application/index.js';
-import { executeToolCalls } from '../tool-executor.js';
+import {
+  executeToolCalls,
+  type LlmExecutionDependencies,
+  LlmUsageAccumulator,
+  normalizeLlmLimit,
+} from '../../../../application/services/llm-execution/index.js';
 import {
   mapMessages,
   mapToolCall,
@@ -23,25 +28,48 @@ import {
 
 const PROVIDER_ERROR_CODE = 'LLM_PROVIDER_ERROR';
 
+/** Implements chat and embeddings through the OpenAI Responses API. */
 export class OpenAiClient implements LlmClient, EmbeddingClient {
+  /**
+   * Creates an OpenAI adapter with injected client and execution policies.
+   * @param client OpenAI SDK client.
+   * @param model OpenAI model name.
+   * @param embeddingModel OpenAI embedding model name.
+   * @param defaultMaxTokens Default output-token limit.
+   * @param dependencies Optional limiter and usage tracker.
+   */
   public constructor(
     private readonly client: OpenAI,
     private readonly model: string,
     private readonly embeddingModel: string,
     private readonly defaultMaxTokens = 1024,
+    private readonly dependencies: LlmExecutionDependencies = {},
   ) {}
 
+  /**
+   * Generates one embedding through the batch embedding path.
+   * @param text Text to vectorize.
+   * @returns Embedding vector in provider order.
+   */
   public async generateEmbedding(text: string): Promise<number[]> {
     const embeddings = await this.generateEmbeddings([text]);
     return embeddings[0];
   }
 
+  /**
+   * Generates and validates embeddings while recording one provider request.
+   * @param texts Texts to vectorize.
+   * @returns Vectors ordered like the input texts.
+   */
   public async generateEmbeddings(
     texts: readonly string[],
   ): Promise<number[][]> {
+    // Validate the complete batch before consuming a limiter unit or calling OpenAI.
     validateEmbeddingInputs(texts);
 
     try {
+      // Consume one limiter unit immediately before the physical embedding request.
+      this.dependencies.limiter?.consume();
       const response = await this.client.embeddings.create({
         model: this.embeddingModel,
         input: [...texts],
@@ -61,7 +89,8 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         );
       }
 
-      return data.map((item) => {
+      // Validate every vector and preserve the input order established by indexes.
+      const vectors = data.map((item) => {
         if (!isNumberVector(item.embedding)) {
           throw new AppError(
             'The embedding provider returned an invalid vector.',
@@ -71,6 +100,14 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
 
         return item.embedding;
       });
+      this.dependencies.tracker?.record({
+        provider: 'openai',
+        model: this.embeddingModel,
+        providerRequests: 1,
+        inputTokens: normalizeEmbeddingUsage(response.usage?.prompt_tokens),
+        outputTokens: 0,
+      });
+      return vectors;
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
@@ -83,7 +120,13 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     }
   }
 
+  /**
+   * Executes a Responses API request and its iterative function calls.
+   * @param request Neutral prompt, history, tools, and limits.
+   * @returns Normalized response with aggregated usage.
+   */
   public async ask(request: LlmRequest): Promise<LlmResponse> {
+    // Convert the neutral request into Responses input items and function tools.
     const mappedMessages = mapMessages(
       request.history,
       request.prompt,
@@ -92,37 +135,36 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     const tools = mapTools(request.tools);
     const input: ResponseInput = [...mappedMessages.input];
     const llmDefaults = getLlmDefaults();
-    const maxIterations = normalizeLimit(
+    const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       llmDefaults.maxIterations,
       'maxIterations',
     );
-    const maxToolCalls = normalizeLimit(
+    const maxToolCalls = normalizeLlmLimit(
       request.maxToolCalls,
       llmDefaults.maxToolCalls,
       'maxToolCalls',
     );
-    let providerRequests = 0;
-    let inputTokens = 0;
-    let outputTokens = 0;
+    const usageAccumulator = new LlmUsageAccumulator();
     let toolCallCount = 0;
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
     const seenToolCalls = new Set<string>();
 
+    // Repeat Responses calls while the model requests client-side functions.
     for (let iteration = 0; iteration < maxIterations; iteration += 1) {
+      // Send one physical Responses request for the current conversation state.
       const response = await this.createResponse(
         input,
         mappedMessages.instructions,
         tools,
-        request.maxTokens,
+        this.maxTokensForIteration(request, tools.length > 0),
       );
       validateResponse(response);
-      providerRequests += 1;
       const usage = normalizeUsage(response);
-      inputTokens += usage.inputTokens;
-      outputTokens += usage.outputTokens;
+      usageAccumulator.addRequest(usage.inputTokens, usage.outputTokens);
 
+      // Collect text and identify function calls before deciding whether to loop.
       const responseText = normalizeText(response.output_text);
       if (responseText.length > 0) {
         textParts.push(responseText);
@@ -138,18 +180,18 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
           throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
         }
 
-        return {
+        const result: LlmResponse = {
           text,
           usage: {
             provider: 'openai',
             model: this.model,
-            providerRequests,
-            inputTokens,
-            outputTokens,
+            ...usageAccumulator.snapshot(),
           },
           toolsUsed: [...toolsUsed],
           toolCallCount,
         };
+        this.dependencies.tracker?.record(result.usage);
+        return result;
       }
 
       if (toolCallCount > maxToolCalls) {
@@ -166,12 +208,16 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         );
       }
 
+      // Replay every output item so function-call context survives the next call.
+      // Replay all model output items, execute functions, and append their outputs.
       input.push(...toResponseInputItems(response.output));
       const results = await executeToolCalls(
         toolCalls.map(mapToolCall),
-        request.tools ?? [],
-        request.toolExecutor,
-        seenToolCalls,
+        {
+          definitions: request.tools ?? [],
+          executor: request.toolExecutor,
+          seenCalls: seenToolCalls,
+        },
       );
       input.push(...results.map(mapToolResult));
     }
@@ -182,7 +228,13 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     );
   }
 
+  /**
+   * Streams text and function-call arguments across all tool iterations.
+   * @param request Neutral prompt, history, tools, limits, and callback.
+   * @returns Normalized streamed response with aggregated usage.
+   */
   public async stream(request: LlmRequest): Promise<LlmResponse> {
+    // Convert the neutral request before opening the first Responses stream.
     const mappedMessages = mapMessages(
       request.history,
       request.prompt,
@@ -191,39 +243,38 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     const tools = mapTools(request.tools);
     const input: ResponseInput = [...mappedMessages.input];
     const llmDefaults = getLlmDefaults();
-    const maxIterations = normalizeLimit(
+    const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       llmDefaults.maxIterations,
       'maxIterations',
     );
-    const maxToolCalls = normalizeLimit(
+    const maxToolCalls = normalizeLlmLimit(
       request.maxToolCalls,
       llmDefaults.maxToolCalls,
       'maxToolCalls',
     );
-    let providerRequests = 0;
-    let inputTokens = 0;
-    let outputTokens = 0;
+    const usageAccumulator = new LlmUsageAccumulator();
     let toolCallCount = 0;
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
     const seenToolCalls = new Set<string>();
 
+    // Repeat streamed Responses calls while function calls remain unresolved.
     for (let iteration = 0; iteration < maxIterations; iteration += 1) {
+      // Consume one physical stream and reconstruct text and function calls.
       const streamed = await this.consumeStream(
         input,
         mappedMessages.instructions,
         tools,
-        request.maxTokens,
+        this.maxTokensForIteration(request, tools.length > 0),
         request.onChunk,
       );
       const response = streamed.response;
       validateResponse(response);
-      providerRequests += 1;
       const usage = normalizeUsage(response);
-      inputTokens += usage.inputTokens;
-      outputTokens += usage.outputTokens;
+      usageAccumulator.addRequest(usage.inputTokens, usage.outputTokens);
 
+      // Prefer streamed text while retaining the completed response as fallback.
       const responseText = normalizeText(
         streamed.text.length > 0 ? streamed.text : response.output_text,
       );
@@ -244,18 +295,18 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
           throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
         }
 
-        return {
+        const result: LlmResponse = {
           text,
           usage: {
             provider: 'openai',
             model: this.model,
-            providerRequests,
-            inputTokens,
-            outputTokens,
+            ...usageAccumulator.snapshot(),
           },
           toolsUsed: [...toolsUsed],
           toolCallCount,
         };
+        this.dependencies.tracker?.record(result.usage);
+        return result;
       }
 
       if (toolCallCount > maxToolCalls) {
@@ -272,12 +323,15 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         );
       }
 
+      // Replay completed output items, execute functions, and append their outputs.
       input.push(...toResponseInputItems(response.output));
       const results = await executeToolCalls(
         resolvedToolCalls.map(mapToolCall),
-        request.tools ?? [],
-        request.toolExecutor,
-        seenToolCalls,
+        {
+          definitions: request.tools ?? [],
+          executor: request.toolExecutor,
+          seenCalls: seenToolCalls,
+        },
       );
       input.push(...results.map(mapToolResult));
     }
@@ -288,6 +342,14 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     );
   }
 
+  /**
+   * Sends one non-streaming Responses API request.
+   * @param input Responses input items.
+   * @param instructions Optional system instructions.
+   * @param tools OpenAI function tools.
+   * @param maxTokens Output-token limit.
+   * @returns OpenAI response.
+   */
   private async createResponse(
     input: ResponseInput,
     instructions: string | undefined,
@@ -295,6 +357,8 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     maxTokens: number | undefined,
   ): Promise<Response> {
     try {
+      // Consume one limiter unit immediately before the physical Responses request.
+      this.dependencies.limiter?.consume();
       return await this.client.responses.create({
         model: this.model,
         input,
@@ -310,6 +374,15 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     }
   }
 
+  /**
+   * Consumes one Responses stream and reconstructs its output items.
+   * @param input Responses input items.
+   * @param instructions Optional system instructions.
+   * @param tools OpenAI function tools.
+   * @param maxTokens Output-token limit.
+   * @param request Original neutral request.
+   * @returns Reconstructed stream result.
+   */
   private async consumeStream(
     input: ResponseInput,
     instructions: string | undefined,
@@ -318,6 +391,8 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     onChunk: LlmRequest['onChunk'],
   ): Promise<StreamResult> {
     try {
+      // Consume one limiter unit immediately before opening the physical stream.
+      this.dependencies.limiter?.consume();
       const stream = await this.client.responses.create({
         model: this.model,
         input,
@@ -331,6 +406,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       let text = '';
       let response: Response | undefined;
 
+      // Reconstruct text, function-call arguments, and the completed response event.
       for await (const event of stream) {
         if (event.type === 'response.output_text.delta') {
           text += event.delta;
@@ -396,27 +472,42 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       );
     }
   }
+
+  /**
+   * Selects the output-token limit for a direct or tool iteration.
+   * @param request Neutral request containing optional limits.
+   * @param hasTools Whether tools are available.
+   * @returns Output-token limit.
+   */
+  private maxTokensForIteration(request: LlmRequest, hasTools: boolean): number {
+    if (hasTools) {
+      return request.maxTokensTools ?? request.maxTokens ?? this.defaultMaxTokens;
+    }
+
+    return request.maxTokens ?? this.defaultMaxTokens;
+  }
 }
 
+/** Contains one consumed Responses stream and its reconstructed calls. */
 interface StreamResult {
   response: Response;
   text: string;
   toolCalls: ResponseFunctionToolCall[];
 }
 
-function normalizeLimit(value: number | undefined, fallback: number, name: string): number {
-  const limit = value ?? fallback;
-  if (!Number.isInteger(limit) || limit < 1) {
-    throw new AppError(`The ${name} limit is invalid.`, 'LLM_INVALID_LIMIT');
-  }
-
-  return limit;
-}
-
+/**
+ * Normalizes OpenAI text for the neutral response contract.
+ * @param text Provider text to normalize.
+ * @returns Trimmed text with collapsed whitespace.
+ */
 function normalizeText(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Validates the safe Responses fields consumed by the adapter.
+ * @param response OpenAI response to validate.
+ */
 function validateResponse(response: Response): void {
   if (response.status !== undefined && response.status !== 'completed') {
     throw new AppError(
@@ -433,6 +524,11 @@ function validateResponse(response: Response): void {
   }
 }
 
+/**
+ * Converts OpenAI response usage into neutral token counters.
+ * @param response OpenAI response containing usage metadata.
+ * @returns Neutral input and output token counts.
+ */
 function normalizeUsage(response: Response): {
   inputTokens: number;
   outputTokens: number;
@@ -455,10 +551,37 @@ function normalizeUsage(response: Response): {
   };
 }
 
+/**
+ * Validates the input-token count reported by OpenAI embeddings.
+ * @param value Provider token count.
+ * @returns Non-negative input-token count.
+ */
+function normalizeEmbeddingUsage(value: unknown): number {
+  if (value === undefined) {
+    return 0;
+  }
+  if (isNonNegativeInteger(value)) {
+    return value;
+  }
+  throw new AppError(
+    'The embedding provider returned invalid usage metrics.',
+    'EMBEDDING_INVALID_RESPONSE',
+  );
+}
+
+/**
+ * Checks whether a value is a valid non-negative integer counter.
+ * @param value Candidate counter.
+ * @returns True when value is a non-negative integer.
+ */
 function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 
+/**
+ * Rejects empty embedding batches and blank input texts.
+ * @param texts Texts that will be embedded.
+ */
 function validateEmbeddingInputs(texts: readonly string[]): void {
   if (texts.length === 0) {
     throw new AppError(
@@ -475,10 +598,20 @@ function validateEmbeddingInputs(texts: readonly string[]): void {
   }
 }
 
+/**
+ * Checks whether a provider embedding contains only numbers.
+ * @param value Candidate embedding vector.
+ * @returns True when value is a numeric vector.
+ */
 function isNumberVector(value: unknown): value is number[] {
   return Array.isArray(value) && value.every((entry) => typeof entry === 'number');
 }
 
+/**
+ * Identifies OpenAI Responses function-call output items.
+ * @param item Response output item to inspect.
+ * @returns True when the item is a function call.
+ */
 function isFunctionToolCall(
   item: Response['output'][number],
 ): item is ResponseFunctionToolCall {

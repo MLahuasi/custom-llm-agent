@@ -29,9 +29,11 @@ opcional se conserva en `history`, con mensajes de rol `system`, `user`, `assist
 o `tool`. `systemPrompt`, cuando existe, se añade después de los mensajes `system`
 del historial.
 
-Los límites `maxTokens`, `maxIterations` y `maxToolCalls` son opcionales y los
-adaptadores deben aplicar valores seguros cuando no se proporcionen. `onChunk`
-puede ser síncrono o asíncrono; cualquier valor que devuelva se ignora.
+Los límites `maxTokens`, `maxTokensTools`, `maxIterations` y `maxToolCalls` son
+opcionales. `maxTokens` limita respuestas directas y `maxTokensTools` limita cada
+iteración que expone tools; los adaptadores aplican valores seguros cuando no se
+proporcionan. `onChunk` puede ser síncrono o asíncrono; cualquier valor que
+devuelva se ignora.
 
 ### Tools
 
@@ -60,3 +62,9 @@ ejecución, sin filtrar credenciales, payloads sensibles ni detalles internos.
   los tipos nativos del proveedor permanecen dentro de infraestructura.
 - La composición de clientes y ejecutores se realiza mediante inyección por
   constructor o composición manual, no mediante un contenedor obligatorio.
+
+## Embeddings
+
+`EmbeddingClient` es un puerto separado de `LlmClient`. Permite generar un vector
+individual o un lote de vectores sin exponer SDKs, respuestas del proveedor ni
+métricas internas al consumidor.

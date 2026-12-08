@@ -9,11 +9,17 @@ módulo y no debe filtrar tipos del SDK hacia la aplicación.
 - Inyectar el cliente del proveedor mediante el constructor.
 - Convertir requests, mensajes, tools, respuestas y errores en el contrato neutral.
 - Usar `getLlmDefaults()` para los límites compartidos de iteraciones y tools.
+- Usar `maxTokensTools` para separar el límite de una respuesta directa del límite
+  de las iteraciones que ejecutan tools.
+- Consumir el limiter inmediatamente antes de cada llamada física y registrar una
+  métrica agregada por ejecución mediante el tracker opcional.
 - Mantener las pruebas sin red ni credenciales reales.
 - Añadir un barrel `index.ts` con exports nombrados explícitos.
 
-El ejecutor seguro y neutral de tools está en `tool-executor.ts` y es reutilizado
-por todos los proveedores.
+La política segura y neutral de ejecución de tools está en
+`src/application/services/llm-execution/`. Todos los proveedores reutilizan esa
+política para validar argumentos, deduplicar llamadas, ocultar errores internos,
+ejecutar llamadas independientes en paralelo y conservar el orden de resultados.
 
 Consulta los README locales:
 
@@ -22,3 +28,6 @@ Consulta los README locales:
 - `groq/README.md` para el adaptador Groq.
 - `ollama/README.md` para el adaptador Ollama.
 - `openai/README.md` para el adaptador OpenAI y embeddings.
+
+Cada README de proveedor documenta el flujo de `ask`, streaming, historial,
+tools, límites, métricas y errores específicos de su cliente.
