@@ -48,6 +48,7 @@ export interface LlmRequest {
   tools?: readonly LlmToolDefinition[];
   toolExecutor?: LlmToolExecutor;
   maxTokens?: number;
+  maxTokensTools?: number;
   maxIterations?: number;
   maxToolCalls?: number;
   /** Return value is ignored; expression-bodied callbacks may return any value. */
