@@ -1,5 +1,12 @@
 import { Ollama } from 'ollama';
-import type { ChatResponse, Fetch, Message, Options, ToolCall } from 'ollama';
+import type {
+  ChatRequest,
+  ChatResponse,
+  Fetch,
+  Message,
+  Options,
+  ToolCall,
+} from 'ollama';
 import { AppError, getLlmDefaults } from '../../../../shared/index.js';
 import type {
   LlmClient,
@@ -7,14 +14,23 @@ import type {
   LlmResponse,
 } from '../../../../application/index.js';
 import {
+  executeToolCalls,
+  LlmUsageAccumulator,
+  normalizeLlmLimit,
+} from '../../../../application/services/llm-execution/index.js';
+import {
   mapMessages,
   mapToolCalls,
   mapToolResult,
   mapTools,
 } from './mappers.js';
-import { executeToolCalls } from '../tool-executor.js';
 
 const PROVIDER_ERROR_CODE = 'LLM_PROVIDER_ERROR';
+
+export interface OllamaChatOptions extends Partial<Options> {
+  think?: boolean | 'high' | 'medium' | 'low';
+  keep_alive?: string | number;
+}
 
 export class OllamaClient implements LlmClient {
   private readonly client: Ollama;
@@ -22,7 +38,7 @@ export class OllamaClient implements LlmClient {
   public constructor(
     host: string,
     private readonly model: string,
-    private readonly defaultOptions: Partial<Options> = {},
+    private readonly defaultOptions: OllamaChatOptions = {},
     fetchImplementation: Fetch = fetch,
   ) {
     if (host.trim().length === 0) {
@@ -42,33 +58,32 @@ export class OllamaClient implements LlmClient {
       request.systemPrompt,
     );
     const tools = mapTools(request.tools);
-    const maxTokens = normalizeOptionalLimit(request.maxTokens, 'maxTokens');
+    normalizeOptionalLimit(request.maxTokens, 'maxTokens');
+    normalizeOptionalLimit(request.maxTokensTools, 'maxTokensTools');
     const defaults = getLlmDefaults();
-    const maxIterations = normalizeLimit(request.maxIterations, defaults.maxIterations, 'maxIterations');
-    const maxToolCalls = normalizeLimit(request.maxToolCalls, defaults.maxToolCalls, 'maxToolCalls');
+    const maxIterations = normalizeLlmLimit(request.maxIterations, defaults.maxIterations, 'maxIterations');
+    const maxToolCalls = normalizeLlmLimit(request.maxToolCalls, defaults.maxToolCalls, 'maxToolCalls');
     const messages: Message[] = [...mappedMessages.messages];
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
     const seenToolCalls = new Set<string>();
-    let providerRequests = 0;
-    let inputTokens = 0;
-    let outputTokens = 0;
+    const usageAccumulator = new LlmUsageAccumulator();
     let toolCallCount = 0;
 
     try {
       for (let iteration = 0; iteration < maxIterations; iteration += 1) {
-        const response = await this.client.chat({
-          model: this.model,
+        const response = await this.client.chat(this.buildChatRequest(
           messages,
-          stream: false,
-          ...(tools.length > 0 ? { tools } : {}),
-          options: this.buildOptions(maxTokens),
-        });
+          tools,
+          false,
+          this.maxTokensForIteration(request, tools.length > 0),
+        ));
 
         validateResponse(response);
-        providerRequests += 1;
-        inputTokens += normalizeTokenCount(response.prompt_eval_count, 'prompt_eval_count');
-        outputTokens += normalizeTokenCount(response.eval_count, 'eval_count');
+        usageAccumulator.addRequest(
+          normalizeTokenCount(response.prompt_eval_count, 'prompt_eval_count'),
+          normalizeTokenCount(response.eval_count, 'eval_count'),
+        );
 
         if (response.message.content.length > 0) {
           textParts.push(response.message.content);
@@ -80,11 +95,12 @@ export class OllamaClient implements LlmClient {
         mappedCalls.forEach((call) => toolsUsed.add(call.name));
 
         if (mappedCalls.length === 0) {
+          const usage = usageAccumulator.snapshot();
           return createResponse(
             textParts,
-            providerRequests,
-            inputTokens,
-            outputTokens,
+            usage.providerRequests,
+            usage.inputTokens,
+            usage.outputTokens,
             toolsUsed,
             toolCallCount,
             this.model,
@@ -111,9 +127,11 @@ export class OllamaClient implements LlmClient {
         });
         const results = await executeToolCalls(
           mappedCalls,
-          request.tools ?? [],
-          request.toolExecutor,
-          seenToolCalls,
+          {
+            definitions: request.tools ?? [],
+            executor: request.toolExecutor,
+            seenCalls: seenToolCalls,
+          },
         );
         messages.push(...results.map(mapToolResult));
       }
@@ -138,17 +156,16 @@ export class OllamaClient implements LlmClient {
       request.systemPrompt,
     );
     const tools = mapTools(request.tools);
-    const maxTokens = normalizeOptionalLimit(request.maxTokens, 'maxTokens');
+    normalizeOptionalLimit(request.maxTokens, 'maxTokens');
+    normalizeOptionalLimit(request.maxTokensTools, 'maxTokensTools');
     const defaults = getLlmDefaults();
-    const maxIterations = normalizeLimit(request.maxIterations, defaults.maxIterations, 'maxIterations');
-    const maxToolCalls = normalizeLimit(request.maxToolCalls, defaults.maxToolCalls, 'maxToolCalls');
+    const maxIterations = normalizeLlmLimit(request.maxIterations, defaults.maxIterations, 'maxIterations');
+    const maxToolCalls = normalizeLlmLimit(request.maxToolCalls, defaults.maxToolCalls, 'maxToolCalls');
     const messages: Message[] = [...mappedMessages.messages];
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
     const seenToolCalls = new Set<string>();
-    let providerRequests = 0;
-    let inputTokens = 0;
-    let outputTokens = 0;
+    const usageAccumulator = new LlmUsageAccumulator();
     let toolCallCount = 0;
 
     try {
@@ -156,12 +173,10 @@ export class OllamaClient implements LlmClient {
         const streamed = await this.consumeStream(
           messages,
           tools,
-          maxTokens,
+          this.maxTokensForIteration(request, tools.length > 0),
           request.onChunk,
         );
-        providerRequests += 1;
-        inputTokens += streamed.inputTokens;
-        outputTokens += streamed.outputTokens;
+        usageAccumulator.addRequest(streamed.inputTokens, streamed.outputTokens);
         if (streamed.text.length > 0) {
           textParts.push(streamed.text);
         }
@@ -171,11 +186,12 @@ export class OllamaClient implements LlmClient {
         mappedCalls.forEach((call) => toolsUsed.add(call.name));
 
         if (mappedCalls.length === 0) {
+          const usage = usageAccumulator.snapshot();
           return createResponse(
             textParts,
-            providerRequests,
-            inputTokens,
-            outputTokens,
+            usage.providerRequests,
+            usage.inputTokens,
+            usage.outputTokens,
             toolsUsed,
             toolCallCount,
             this.model,
@@ -202,9 +218,11 @@ export class OllamaClient implements LlmClient {
         });
         const results = await executeToolCalls(
           mappedCalls,
-          request.tools ?? [],
-          request.toolExecutor,
-          seenToolCalls,
+          {
+            definitions: request.tools ?? [],
+            executor: request.toolExecutor,
+            seenCalls: seenToolCalls,
+          },
         );
         messages.push(...results.map(mapToolResult));
       }
@@ -235,13 +253,12 @@ export class OllamaClient implements LlmClient {
     let outputTokens = 0;
 
     try {
-      const response = await this.client.chat({
-        model: this.model,
+      const response = await this.client.chat(this.buildChatRequest(
         messages,
-        stream: true,
-        ...(tools.length > 0 ? { tools } : {}),
-        options: this.buildOptions(maxTokens),
-      });
+        tools,
+        true,
+        maxTokens,
+      ));
 
       for await (const chunk of response) {
         validateResponse(chunk);
@@ -280,10 +297,50 @@ export class OllamaClient implements LlmClient {
   }
 
   private buildOptions(maxTokens: number | undefined): Partial<Options> {
+    const { think: _think, keep_alive: _keepAlive, ...options } = this.defaultOptions;
     return {
-      ...this.defaultOptions,
+      ...options,
       ...(maxTokens !== undefined ? { num_predict: maxTokens } : {}),
     };
+  }
+
+  private buildChatRequest(
+    messages: Message[],
+    tools: ReturnType<typeof mapTools>,
+    stream: false,
+    maxTokens: number | undefined,
+  ): ChatRequest & { stream?: false };
+  private buildChatRequest(
+    messages: Message[],
+    tools: ReturnType<typeof mapTools>,
+    stream: true,
+    maxTokens: number | undefined,
+  ): ChatRequest & { stream: true };
+  private buildChatRequest(
+    messages: Message[],
+    tools: ReturnType<typeof mapTools>,
+    stream: boolean,
+    maxTokens: number | undefined,
+  ): ChatRequest {
+    return {
+      model: this.model,
+      messages,
+      stream,
+      ...(this.defaultOptions.think !== undefined ? { think: this.defaultOptions.think } : {}),
+      ...(this.defaultOptions.keep_alive !== undefined
+        ? { keep_alive: this.defaultOptions.keep_alive }
+        : {}),
+      ...(tools.length > 0 ? { tools } : {}),
+      options: this.buildOptions(maxTokens),
+    };
+  }
+
+  private maxTokensForIteration(request: LlmRequest, hasTools: boolean): number | undefined {
+    if (hasTools) {
+      return request.maxTokensTools ?? request.maxTokens ?? this.defaultOptions.num_predict;
+    }
+
+    return request.maxTokens ?? this.defaultOptions.num_predict;
   }
 }
 
@@ -377,15 +434,6 @@ function normalizeTokenCount(value: unknown, name: string): number {
     `The LLM provider returned invalid ${name}.`,
     'LLM_INVALID_RESPONSE',
   );
-}
-
-function normalizeLimit(value: number | undefined, fallback: number, name: string): number {
-  const limit = value ?? fallback;
-  if (!Number.isInteger(limit) || limit < 1) {
-    throw new AppError(`The ${name} limit is invalid.`, 'LLM_INVALID_LIMIT');
-  }
-
-  return limit;
 }
 
 function normalizeOptionalLimit(value: number | undefined, name: string): number | undefined {

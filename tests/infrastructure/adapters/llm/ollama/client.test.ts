@@ -57,7 +57,7 @@ describe('OllamaClient', () => {
     const client = new OllamaClient(
       'http://ollama.test',
       'llama-test',
-      { temperature: 0.2 },
+      { temperature: 0.2, think: 'high', keep_alive: '5m' },
       fetchMock,
     );
 
@@ -82,8 +82,12 @@ describe('OllamaClient', () => {
       model: string;
       messages: unknown[];
       options: Record<string, unknown>;
+      think: string;
+      keep_alive: string;
     };
     expect(request.model).toBe('llama-test');
+    expect(request.think).toBe('high');
+    expect(request.keep_alive).toBe('5m');
     expect(request.messages).toEqual([
       { role: 'system', content: 'Historical system\n\nCurrent system' },
       { role: 'user', content: 'Previous question' },

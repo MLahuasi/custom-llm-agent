@@ -4,7 +4,7 @@ import type {
   LlmToolCall,
   LlmToolDefinition,
 } from '../../../../application/index.js';
-import type { ToolExecutionResult } from '../tool-executor.js';
+import type { ToolExecutionResult } from '../../../../application/services/llm-execution/index.js';
 
 export interface OllamaMappedMessages {
   messages: Message[];
