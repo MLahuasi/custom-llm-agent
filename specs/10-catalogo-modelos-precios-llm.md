@@ -1,6 +1,6 @@
 # SPEC 10 — Catálogo de modelos y precios LLM
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 09
 > **Fecha:** 2026-12-08
 > **Objetivo:** Incorporar un catálogo CSV versionado de modelos LLM y embeddings, persistirlo de forma atómica en SQLite y utilizarlo como fuente única de disponibilidad y precios.
@@ -155,13 +155,13 @@ El costo congelado de un consumo incluirá los valores de precio usados, además
 
 ## Riesgos
 
-| Riesgo | Mitigación |
-| --- | --- |
+| Riesgo                                                       | Mitigación                                                                                |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
 | El CSV contiene un identificador que el adaptador no soporta | Validar proveedor y formato; la existencia operativa se verifica en la spec del selector. |
-| Una importación interrumpida deja datos parciales | Aplicar todas las escrituras dentro de una transacción SQLite. |
-| Se pierde el precio usado por consumos previos | Guardar el precio aplicado junto al registro de consumo en memoria. |
-| La plantilla se interpreta de forma distinta por usuarios | Documentar columnas, unidades y ejemplos en la plantilla y README. |
-| La base local se incluye accidentalmente en Git | Ignorar `data/llm-catalog.sqlite` y probar que solo los CSV versionados se rastrean. |
+| Una importación interrumpida deja datos parciales            | Aplicar todas las escrituras dentro de una transacción SQLite.                            |
+| Se pierde el precio usado por consumos previos               | Guardar el precio aplicado junto al registro de consumo en memoria.                       |
+| La plantilla se interpreta de forma distinta por usuarios    | Documentar columnas, unidades y ejemplos en la plantilla y README.                        |
+| La base local se incluye accidentalmente en Git              | Ignorar `data/llm-catalog.sqlite` y probar que solo los CSV versionados se rastrean.      |
 
 ## Lo que **no** está incluido en este spec
 
@@ -170,3 +170,20 @@ El costo congelado de un consumo incluirá los valores de precio usados, además
 - Borrado físico de modelos.
 - Selección de clientes LLM.
 - Casos de uso funcionales que ejecuten llamadas LLM.
+
+---
+
+Plan:
+
+1.  Crear los catálogos CSV iniciales.
+2.  Añadir LLM_CATALOG_DB_PATH.
+3.  Crear lector y validador CSV.
+4.  Crear contratos de catálogo y barrels.
+5.  Crear adaptador SQLite.
+6.  Crear caso de uso de importación.
+7.  Implementar seed inicial.
+8.  Integrar catálogo con LlmUsageTrackerService.
+9.  Añadir mantenimiento al menú.
+10. Añadir catalog:import.
+11. Añadir pruebas.
+12. Actualizar documentación y ejecutar validaciones.
