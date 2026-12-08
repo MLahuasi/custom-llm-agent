@@ -11,6 +11,20 @@ export type {
   LlmToolInputSchema,
   LlmUsage,
 } from './ports/index.js';
+export type {
+  LlmCatalogChange,
+  LlmCatalogChangeType,
+  LlmCatalogImportPlan,
+  LlmCatalogModel,
+  LlmCatalogModelType,
+  LlmCatalogPort,
+  LlmCatalogReader,
+  LlmCatalogSnapshotEntry,
+  LlmCatalogSnapshotMetadata,
+  LlmCatalogSnapshotPlanner,
+  LlmCatalogSnapshotValidator,
+  LlmCatalogSnapshotWriter,
+} from './ports/index.js';
 
 export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,

@@ -11,3 +11,17 @@ export type {
   LlmToolInputSchema,
   LlmUsage,
 } from './llm/index.js';
+export type {
+  LlmCatalogChange,
+  LlmCatalogChangeType,
+  LlmCatalogImportPlan,
+  LlmCatalogModel,
+  LlmCatalogModelType,
+  LlmCatalogPort,
+  LlmCatalogReader,
+  LlmCatalogSnapshotEntry,
+  LlmCatalogSnapshotMetadata,
+  LlmCatalogSnapshotPlanner,
+  LlmCatalogSnapshotValidator,
+  LlmCatalogSnapshotWriter,
+} from './llm-catalog/index.js';
