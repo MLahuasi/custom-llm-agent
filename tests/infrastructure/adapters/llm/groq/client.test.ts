@@ -92,7 +92,7 @@ describe('GroqClient', () => {
         { role: 'user', content: 'Previous question' },
         { role: 'user', content: 'Current question' },
       ],
-      max_tokens: 512,
+       max_completion_tokens: 512,
       tools: [{
         type: 'function',
         function: {
@@ -175,13 +175,13 @@ describe('GroqClient', () => {
             },
             finish_reason: 'tool_calls',
           }],
-          usage: { prompt_tokens: 5, completion_tokens: 6 },
+          x_groq: { usage: { prompt_tokens: 5, completion_tokens: 6 } },
         },
       ]))
       .mockResolvedValueOnce(streamChunks([
         {
           choices: [{ delta: { content: 'It is sunny.' }, finish_reason: 'stop' }],
-          usage: { prompt_tokens: 8, completion_tokens: 2 },
+           x_groq: { usage: { prompt_tokens: 8, completion_tokens: 2 } },
         },
       ]));
     const execute = vi.fn().mockResolvedValue('24 degrees');

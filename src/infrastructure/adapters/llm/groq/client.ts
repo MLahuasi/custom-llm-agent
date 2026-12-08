@@ -11,12 +11,16 @@ import type {
   LlmResponse,
 } from '../../../../application/index.js';
 import {
+  executeToolCalls,
+  LlmUsageAccumulator,
+  normalizeLlmLimit,
+} from '../../../../application/services/llm-execution/index.js';
+import {
   mapMessages,
   mapToolCalls,
   mapToolResult,
   mapTools,
 } from './mappers.js';
-import { executeToolCalls } from '../tool-executor.js';
 
 const PROVIDER_ERROR_CODE = 'LLM_PROVIDER_ERROR';
 
@@ -35,14 +39,15 @@ export class GroqClient implements LlmClient {
     );
     const tools = mapTools(request.tools);
     const messages: ChatCompletionMessageParam[] = [...mappedMessages.messages];
-    const maxTokens = normalizeOptionalLimit(request.maxTokens, 'maxTokens');
+    normalizeOptionalLimit(request.maxTokens, 'maxTokens');
+    normalizeOptionalLimit(request.maxTokensTools, 'maxTokensTools');
     const defaults = getLlmDefaults();
-    const maxIterations = normalizeLimit(
+    const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       defaults.maxIterations,
       'maxIterations',
     );
-    const maxToolCalls = normalizeLimit(
+    const maxToolCalls = normalizeLlmLimit(
       request.maxToolCalls,
       defaults.maxToolCalls,
       'maxToolCalls',
@@ -50,9 +55,7 @@ export class GroqClient implements LlmClient {
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
     const seenToolCalls = new Set<string>();
-    let providerRequests = 0;
-    let inputTokens = 0;
-    let outputTokens = 0;
+    const usageAccumulator = new LlmUsageAccumulator();
     let toolCallCount = 0;
 
     try {
@@ -60,13 +63,11 @@ export class GroqClient implements LlmClient {
         const response = await this.createCompletion(
           messages,
           tools,
-          maxTokens,
+          this.maxTokensForIteration(request, tools.length > 0),
         );
         validateCompletion(response);
-        providerRequests += 1;
         const usage = normalizeUsage(response.usage);
-        inputTokens += usage.inputTokens;
-        outputTokens += usage.outputTokens;
+        usageAccumulator.addRequest(usage.inputTokens, usage.outputTokens);
 
         const choice = response.choices[0];
         if (choice === undefined) {
@@ -87,11 +88,12 @@ export class GroqClient implements LlmClient {
         mappedCalls.forEach((call) => toolsUsed.add(call.name));
 
         if (mappedCalls.length === 0) {
+          const usage = usageAccumulator.snapshot();
           return createResponse(
             textParts,
-            providerRequests,
-            inputTokens,
-            outputTokens,
+            usage.providerRequests,
+            usage.inputTokens,
+            usage.outputTokens,
             toolsUsed,
             toolCallCount,
             this.model,
@@ -119,9 +121,11 @@ export class GroqClient implements LlmClient {
         });
         const results = await executeToolCalls(
           mappedCalls,
-          request.tools ?? [],
-          request.toolExecutor,
-          seenToolCalls,
+          {
+            definitions: request.tools ?? [],
+            executor: request.toolExecutor,
+            seenCalls: seenToolCalls,
+          },
         );
         messages.push(...results.map(mapToolResult));
       }
@@ -150,37 +154,34 @@ export class GroqClient implements LlmClient {
     );
     const tools = mapTools(request.tools);
     const messages: ChatCompletionMessageParam[] = [...mappedMessages.messages];
-    const maxTokens = normalizeOptionalLimit(request.maxTokens, 'maxTokens');
+    normalizeOptionalLimit(request.maxTokens, 'maxTokens');
+    normalizeOptionalLimit(request.maxTokensTools, 'maxTokensTools');
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
     const seenToolCalls = new Set<string>();
     const defaults = getLlmDefaults();
-    const maxIterations = normalizeLimit(
+    const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       defaults.maxIterations,
       'maxIterations',
     );
-    const maxToolCalls = normalizeLimit(
+    const maxToolCalls = normalizeLlmLimit(
       request.maxToolCalls,
       defaults.maxToolCalls,
       'maxToolCalls',
     );
-    let providerRequests = 0;
+    const usageAccumulator = new LlmUsageAccumulator();
     let toolCallCount = 0;
-    let inputTokens = 0;
-    let outputTokens = 0;
 
     try {
       for (let iteration = 0; iteration < maxIterations; iteration += 1) {
         const streamed = await this.consumeStream(
           messages,
           tools,
-          maxTokens,
+          this.maxTokensForIteration(request, tools.length > 0),
           request.onChunk,
         );
-        providerRequests += 1;
-        inputTokens += streamed.inputTokens;
-        outputTokens += streamed.outputTokens;
+        usageAccumulator.addRequest(streamed.inputTokens, streamed.outputTokens);
         if (streamed.text.length > 0) {
           textParts.push(streamed.text);
         }
@@ -190,11 +191,12 @@ export class GroqClient implements LlmClient {
         mappedCalls.forEach((call) => toolsUsed.add(call.name));
 
         if (mappedCalls.length === 0) {
+          const usage = usageAccumulator.snapshot();
           return createResponse(
             textParts,
-            providerRequests,
-            inputTokens,
-            outputTokens,
+            usage.providerRequests,
+            usage.inputTokens,
+            usage.outputTokens,
             toolsUsed,
             toolCallCount,
             this.model,
@@ -222,9 +224,11 @@ export class GroqClient implements LlmClient {
         });
         const results = await executeToolCalls(
           mappedCalls,
-          request.tools ?? [],
-          request.toolExecutor,
-          seenToolCalls,
+          {
+            definitions: request.tools ?? [],
+            executor: request.toolExecutor,
+            seenCalls: seenToolCalls,
+          },
         );
         messages.push(...results.map(mapToolResult));
       }
@@ -254,7 +258,7 @@ export class GroqClient implements LlmClient {
       return await this.client.chat.completions.create({
         model: this.model,
         messages,
-        max_tokens: maxTokens ?? this.defaultMaxTokens,
+        max_completion_tokens: maxTokens ?? this.defaultMaxTokens,
         ...(tools.length > 0 ? { tools } : {}),
       });
     } catch {
@@ -281,7 +285,7 @@ export class GroqClient implements LlmClient {
       const stream = await this.client.chat.completions.create({
         model: this.model,
         messages,
-        max_tokens: maxTokens ?? this.defaultMaxTokens,
+        max_completion_tokens: maxTokens ?? this.defaultMaxTokens,
         stream: true,
         ...(tools.length > 0 ? { tools } : {}),
       });
@@ -339,6 +343,14 @@ export class GroqClient implements LlmClient {
         'LLM_STREAM_PROVIDER_ERROR',
       );
     }
+  }
+
+  private maxTokensForIteration(request: LlmRequest, hasTools: boolean): number {
+    if (hasTools) {
+      return request.maxTokensTools ?? request.maxTokens ?? this.defaultMaxTokens;
+    }
+
+    return request.maxTokens ?? this.defaultMaxTokens;
   }
 }
 
@@ -410,15 +422,6 @@ interface StreamResult {
   outputTokens: number;
 }
 
-function normalizeLimit(value: number | undefined, fallback: number, name: string): number {
-  const limit = value ?? fallback;
-  if (!Number.isInteger(limit) || limit < 1) {
-    throw new AppError(`The ${name} limit is invalid.`, 'LLM_INVALID_LIMIT');
-  }
-
-  return limit;
-}
-
 function readUsage(
   chunk: unknown,
 ): { inputTokens: number; outputTokens: number } | undefined {
@@ -426,11 +429,11 @@ function readUsage(
     return undefined;
   }
 
-  if (!('usage' in chunk)) {
-    return undefined;
-  }
-
-  const usage = (chunk as { usage?: unknown }).usage;
+  const record = chunk as {
+    usage?: unknown;
+    x_groq?: { usage?: unknown };
+  };
+  const usage = record.x_groq?.usage ?? record.usage;
   if (usage === undefined || usage === null) {
     return undefined;
   }
