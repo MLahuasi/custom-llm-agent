@@ -92,7 +92,9 @@ export class LlmClientFactory implements LlmClientFactoryPort {
       'openai',
       ENVIRONMENT_VARIABLES.openAiApiKey,
     );
-    return new OpenAiClient(new OpenAI({ apiKey }), model, '');
+    // Embedding configuration is optional and does not affect chat client creation.
+    const embeddingModel = optionalEnv(ENVIRONMENT_VARIABLES.openAiEmbeddingModel);
+    return new OpenAiClient(new OpenAI({ apiKey }), model, embeddingModel);
   }
 
   /** Creates a Gemini adapter using the current API key.
