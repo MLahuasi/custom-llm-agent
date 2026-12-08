@@ -24,6 +24,7 @@ export class LlmSelectorService {
     // Read only active chat models and keep providers with usable configuration.
     const models = this.catalog
       .listActiveModels({ type: 'chat' })
+      .filter((model) => model.isActive && model.type === 'chat')
       .filter((model) => this.isProviderEnabled(model.provider))
       .sort(compareCatalogModels);
 
