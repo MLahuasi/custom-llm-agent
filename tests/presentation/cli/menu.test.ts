@@ -8,6 +8,8 @@ import {
 } from '../../../src/application/index.js';
 import { runMenu } from '../../../src/presentation/index.js';
 
+const emptyCatalog = { getPrice: () => undefined };
+
 describe('CLI menu', () => {
   it('navigates to a provisional option and returns with Enter', async () => {
     const input = new PassThrough();
@@ -44,7 +46,7 @@ describe('CLI menu', () => {
       output,
       guardrails: new GuardrailsService(getGuardrailsConfig()),
       limiter: new LlmUsageLimiterService({ maxRequests: 20, windowMs: 600_000 }),
-      tracker: new LlmUsageTrackerService(),
+      tracker: new LlmUsageTrackerService(emptyCatalog),
     });
 
     input.write('1\n');

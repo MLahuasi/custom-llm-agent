@@ -7,6 +7,22 @@ Esta carpeta contiene las implementaciones de persistencia para datos de la apli
 - SQLite mediante `better-sqlite3`.
 - Vectores mediante `sqlite-vec` para casos de uso RAG futuros.
 
+## Catálogo LLM
+
+`llm-catalog/` implementa el catálogo de modelos y precios definido por los
+puertos de aplicación. `data/llm-model-catalog.csv` es la fuente versionada y
+`data/llm-model-catalog.template.csv` documenta la cabecera mínima:
+
+```text
+provider,model,type,input_price_per_million,output_price_per_million
+```
+
+La base `data/llm-catalog.sqlite` (o la ruta de `LLM_CATALOG_DB_PATH`) contiene
+`llm_models` y `llm_catalog_state`. Las importaciones validan todo el snapshot,
+permiten previsualización y aplican altas, cambios y desactivaciones en una única
+transacción. Si falla una fila o el parsing, SQLite revierte la operación completa.
+Los modelos omitidos se conservan como inactivos para mantener trazabilidad.
+
 ## Reglas
 
 - La infraestructura implementa puertos definidos fuera de esta carpeta.

@@ -17,7 +17,8 @@ Esta capa contiene la interfaz de consola de la aplicación.
 
 - No contiene reglas de negocio.
 - No accede directamente a SDKs LLM ni a bases de datos.
-- El menú muestra diez casos provisionales; Enter vuelve al menú y `0`, Ctrl+C,
-  EOF o el cierre de `readline` terminan la sesión limpiamente.
+- El menú muestra diez casos provisionales y una opción separada de mantenimiento
+  del catálogo; Enter vuelve al menú y `0`, Ctrl+C, EOF o el cierre de `readline`
+  terminan la sesión limpiamente.
 - Los casos de uso reales y las llamadas LLM desde el menú no pertenecen aún a
   esta capa.

@@ -11,6 +11,8 @@ import {
   printLlmUsage,
 } from '../../../src/presentation/index.js';
 
+const emptyCatalog = { getPrice: () => undefined };
+
 describe('CLI usage utilities', () => {
   it('formats durations and windows', () => {
     expect(formatDuration(0)).toBe('0ms');
@@ -19,7 +21,7 @@ describe('CLI usage utilities', () => {
   });
 
   it('reads session usage and request availability explicitly', () => {
-    const tracker = new LlmUsageTrackerService();
+    const tracker = new LlmUsageTrackerService(emptyCatalog);
     const limiter = new LlmUsageLimiterService({ maxRequests: 2, windowMs: 1000 });
 
     expect(getSessionUsage(tracker)).toEqual({
@@ -36,7 +38,7 @@ describe('CLI usage utilities', () => {
   });
 
   it('prints unknown costs as unavailable', () => {
-    const tracker = new LlmUsageTrackerService();
+    const tracker = new LlmUsageTrackerService(emptyCatalog);
     const limiter = new LlmUsageLimiterService({ maxRequests: 2, windowMs: 1000 });
     const lines: string[] = [];
 

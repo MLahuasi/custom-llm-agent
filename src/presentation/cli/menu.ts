@@ -8,6 +8,10 @@ import type {
   LlmUsageLimiterService,
   LlmUsageTrackerService,
 } from '../../application/index.js';
+import {
+  runLlmCatalogMaintenance,
+  type LlmCatalogMaintenanceDependencies,
+} from './llm-catalog.js';
 import { printLlmUsage } from './usage-utils.js';
 
 /** A selectable entry in the provisional application menu. */
@@ -28,6 +32,7 @@ export const MENU_OPTIONS: readonly MenuOption[] = Object.freeze([
   { value: '8', label: 'Agentic Loop' },
   { value: '9', label: 'Orchestrate Llms' },
   { value: '10', label: 'Security - Guardrails' },
+  { value: '11', label: 'Mantenimiento: catálogo LLM' },
 ]);
 
 /** Dependencies used to create and render one menu session. */
@@ -38,6 +43,7 @@ export interface MenuDependencies {
   readonly guardrails?: GuardrailsService;
   readonly limiter?: LlmUsageLimiterService;
   readonly tracker?: LlmUsageTrackerService;
+  readonly catalogMaintenance?: LlmCatalogMaintenanceDependencies;
 }
 
 /** Runs the provisional interactive menu using one shared readline interface.
@@ -100,6 +106,20 @@ export async function runMenu(
       const option = MENU_OPTIONS.find(({ value }) => value === selection);
       if (!option) {
         output.write('Opción inválida. Inténtalo nuevamente.\n');
+        continue;
+      }
+
+      if (selection === '11') {
+        if (!dependencies.catalogMaintenance) {
+          output.write('El mantenimiento del catálogo no está disponible.\n');
+          continue;
+        }
+
+        await runLlmCatalogMaintenance(
+          dependencies.catalogMaintenance,
+          (prompt) => askQuestion(readline, closedPromise, prompt),
+          (message) => output.write(message),
+        );
         continue;
       }
 

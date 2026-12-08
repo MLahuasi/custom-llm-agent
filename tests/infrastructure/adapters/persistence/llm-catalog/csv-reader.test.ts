@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import {
+  parseLlmCatalogCsv,
+} from '../../../../../src/infrastructure/adapters/persistence/index.js';
+
+const header = 'provider,model,type,input_price_per_million,output_price_per_million';
+
+describe('LLM catalog CSV reader', () => {
+  it('parses BOM, quoted values, trimming and empty lines', () => {
+    const rows = parseLlmCatalogCsv(
+      `\ufeff${header}\n\n "openai", "gpt-test", "chat", "1.5", "" \n`,
+    );
+
+    expect(rows).toEqual([{
+      provider: 'openai',
+      model: 'gpt-test',
+      type: 'chat',
+      inputPricePerMillion: 1.5,
+      outputPricePerMillion: null,
+    }]);
+  });
+
+  it('rejects a non-exact header', () => {
+    expect(() => parseLlmCatalogCsv('provider,model,type\nopenai,gpt,chat'))
+      .toThrowError('The LLM catalog CSV header is invalid.');
+  });
+
+  it('rejects negative and malformed prices', () => {
+    expect(() => parseLlmCatalogCsv(`${header}\nopenai,gpt,chat,-1,2`))
+      .toThrowError('The LLM catalog CSV contains an invalid row.');
+    expect(() => parseLlmCatalogCsv(`${header}\nopenai,gpt,chat,not-a-number,2`))
+      .toThrowError('The LLM catalog CSV contains an invalid row.');
+  });
+
+  it('rejects duplicate provider, model and type identities', () => {
+    const row = 'openai,gpt,chat,1,2';
+
+    expect(() => parseLlmCatalogCsv(`${header}\n${row}\n${row}`))
+      .toThrowError('The LLM catalog CSV contains a duplicate model.');
+  });
+});

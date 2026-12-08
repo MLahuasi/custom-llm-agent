@@ -23,6 +23,8 @@ export interface LlmUsageCost {
   providerRequests: number;
   inputTokens: number;
   outputTokens: number;
+  inputPricePerMillion: number | null;
+  outputPricePerMillion: number | null;
   inputCost: number | null;
   outputCost: number | null;
   totalCost: number | null;

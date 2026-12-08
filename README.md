@@ -7,7 +7,8 @@ Aplicación de consola construida con Node.js y TypeScript para estudiar la crea
 Este proyecto contiene el bootstrap técnico, el contrato LLM neutral y adaptadores
 para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutrales
 de guardrails y seguimiento de consumo en memoria. Al iniciar, compone una instancia
-de cada servicio y muestra un menú CLI interactivo con diez opciones provisionales.
+de cada servicio, inicializa el catálogo LLM local y muestra un menú CLI interactivo
+con diez opciones provisionales más una opción de mantenimiento.
 Las opciones muestran el caso seleccionado, permiten regresar con Enter y todavía
 no ejecutan casos de uso reales.
 
@@ -37,6 +38,7 @@ Copia `.env.template` a `.env` y completa únicamente las credenciales que neces
 | `npm run dev` | Ejecuta `src/main.ts` con `tsx`. |
 | `npm run build` | Compila TypeScript en `dist/`. |
 | `npm run start` | Ejecuta `dist/main.js` con Node.js. |
+| `npm run catalog:import -- <ruta>` | Valida, previsualiza y aplica un snapshot CSV del catálogo LLM. |
 | `npm run typecheck` | Valida los tipos sin generar archivos. |
 | `npm test` | Ejecuta las pruebas Vitest una vez. |
 | `npm run test:watch` | Ejecuta Vitest en modo observación. |
@@ -57,8 +59,40 @@ Copia `.env.template` a `.env` y completa únicamente las credenciales que neces
 - `GUARDRAIL_MAX_INPUT_LENGTH`: longitud máxima de entrada inspeccionada por guardrails, en caracteres; por defecto `8000`.
 - `LLM_MAX_REQUESTS`: máximo de requests LLM en la ventana de consumo en memoria; por defecto `20`.
 - `LLM_USAGE_WINDOW_MS`: duración de la ventana de consumo LLM, en milisegundos; por defecto `600000`.
+- `LLM_CATALOG_DB_PATH`: ruta de SQLite del catálogo; por defecto `data/llm-catalog.sqlite`.
 
 `src/shared/utils/environment.ts` expone `loadEnvironment`, `optionalEnv` y `requiredEnv`. Las variables requeridas se validan al ejecutar el caso de uso que las necesita, no durante el arranque global.
+
+## Catálogo de modelos y precios
+
+El catálogo versionado vive en `data/llm-model-catalog.csv` y su plantilla en
+`data/llm-model-catalog.template.csv`. La cabecera es:
+
+```text
+provider,model,type,input_price_per_million,output_price_per_million
+```
+
+`type` solo admite `chat` o `embedding`. Los precios son dólares por millón de
+tokens, deben ser decimales no negativos y pueden quedar vacíos; un precio vacío
+se conserva como `null`. No se permiten duplicados por proveedor, modelo y tipo.
+
+SQLite se guarda en `data/llm-catalog.sqlite` o en la ruta configurada mediante
+`LLM_CATALOG_DB_PATH`. El archivo no se versiona. Una base nueva crea el esquema y
+carga el seed CSV una sola vez; los modelos ausentes en una importación se marcan
+inactivos sin borrarse físicamente.
+
+La opción `11. Mantenimiento: catálogo LLM` permite editar la ruta, revisar altas,
+cambios y desactivaciones, y confirmar o cancelar. El comando no interactivo usa
+el mismo flujo:
+
+```bash
+npm run catalog:import -- data/llm-model-catalog.csv
+```
+
+La validación ocurre antes de escribir. La aplicación se realiza en una única
+transacción SQLite; cualquier error de parsing, columnas, tipo, precio o duplicado
+produce rollback completo. El tracker consulta este catálogo y congela los precios
+en cada consumo, por lo que una importación posterior no cambia costos históricos.
 
 `LLM_MAX_ITERATIONS` y `LLM_MAX_TOOL_CALLS` se leen mediante
 `src/shared/utils/llm-config.ts`, por lo que los mismos límites pueden reutilizarse
@@ -91,6 +125,7 @@ El menú muestra estas opciones provisionales:
 8. `Agentic Loop`
 9. `Orchestrate Llms`
 10. `Security - Guardrails`
+11. `Mantenimiento: catálogo LLM`
 
 La opción `0. Salir`, Ctrl+C, EOF y el cierre de `readline` terminan la sesión
 limpiamente. Al volver de una opción se imprime el estado de requests, ventana,
@@ -112,9 +147,9 @@ La política compartida de `src/application/services/llm-execution/` valida lím
 ejecuta tools en paralelo conservando el orden, deduplica llamadas, serializa
 resultados de forma segura y acumula requests y tokens sin depender de SDKs.
 
-`LlmUsageTrackerService` calcula costos estimados para modelos conocidos. Cuando
-un modelo no tiene precio configurado, los costos se devuelven como `null`; no se
-interpreta como costo cero.
+`LlmUsageTrackerService` consulta el catálogo SQLite y congela el precio al
+registrar cada consumo. Cuando falta un precio, el costo correspondiente y el total
+se devuelven como `null`; no se interpreta como costo cero.
 
 `src/infrastructure/adapters/llm/anthropic/` implementa `AnthropicClient` con
 `ask`, streaming, historial, ejecución iterativa de tools —incluido el ciclo
@@ -167,6 +202,7 @@ El proyecto usa arquitectura hexagonal y Domain-Driven Design:
 - `src/infrastructure/adapters/llm`: adaptadores de proveedores LLM.
 - `src/infrastructure/adapters/persistence`: adaptadores de SQLite y vectores.
 - `src/presentation/cli`: interfaz de consola.
+- `src/scripts/llm-catalog`: proceso no interactivo de importación del catálogo.
 - `src/shared`: utilidades transversales.
 
 Consulta [ARCHITECTURE.md](ARCHITECTURE.md) para las reglas técnicas completas.

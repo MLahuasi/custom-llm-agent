@@ -1,6 +1,6 @@
 # SPEC 10 — Catálogo de modelos y precios LLM
 
-> **Estado:** Borrador
+> **Estado:** Implementado
 > **Depende de:** SPEC 09
 > **Fecha:** 2026-12-08
 > **Objetivo:** Incorporar un catálogo CSV versionado de modelos LLM y embeddings, persistirlo de forma atómica en SQLite y utilizarlo como fuente única de disponibilidad y precios.
@@ -114,26 +114,26 @@ El costo congelado de un consumo incluirá los valores de precio usados, además
 
 ## Criterios de aceptación
 
-- [ ] Existen `data/llm-model-catalog.csv` y `data/llm-model-catalog.template.csv` con la cabecera definida.
-- [ ] El catálogo inicial contiene todos los modelos definidos actualmente en `pricing.ts`.
-- [ ] Cada fila inicial tiene proveedor y tipo correctos.
-- [ ] Un CSV válido se puede validar y previsualizar sin modificar SQLite.
-- [ ] La vista previa muestra altas, cambios y desactivaciones antes de confirmar.
-- [ ] Cancelar una importación no modifica ninguna fila ni el estado del snapshot.
-- [ ] Confirmar una importación aplica todos los cambios dentro de una transacción.
-- [ ] Un error de parsing, columna, precio, tipo o duplicado produce rollback total.
-- [ ] Los modelos omitidos en un snapshot completo quedan inactivos y no se borran físicamente.
-- [ ] Los modelos inactivos no aparecen como seleccionables para futuras fábricas.
-- [ ] Una base nueva crea el esquema y carga el seed una sola vez.
-- [ ] `LLM_CATALOG_DB_PATH` permite cambiar la ubicación de SQLite sin modificar código.
-- [ ] El tracker consulta SQLite y no mantiene una segunda tabla de precios equivalente a `PRICING`.
-- [ ] Un precio faltante produce `null`, nunca cero implícito.
-- [ ] Un consumo ya registrado conserva el precio usado aunque posteriormente se importe otro snapshot.
-- [ ] El menú ofrece una opción explícita de mantenimiento sin alterar la numeración 1–10 de SPEC 09.
-- [ ] `npm run catalog:import -- <ruta>` ejecuta la importación con la misma validación transaccional.
-- [ ] Las pruebas no requieren red, proveedores, credenciales ni una base persistente del usuario.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
-- [ ] La documentación describe el formato CSV, la ruta SQLite, el flujo de importación y el rollback.
+- [x] Existen `data/llm-model-catalog.csv` y `data/llm-model-catalog.template.csv` con la cabecera definida.
+- [x] El catálogo inicial contiene todos los modelos definidos actualmente en `pricing.ts`.
+- [x] Cada fila inicial tiene proveedor y tipo correctos.
+- [x] Un CSV válido se puede validar y previsualizar sin modificar SQLite.
+- [x] La vista previa muestra altas, cambios y desactivaciones antes de confirmar.
+- [x] Cancelar una importación no modifica ninguna fila ni el estado del snapshot.
+- [x] Confirmar una importación aplica todos los cambios dentro de una transacción.
+- [x] Un error de parsing, columna, precio, tipo o duplicado produce rollback total.
+- [x] Los modelos omitidos en un snapshot completo quedan inactivos y no se borran físicamente.
+- [x] Los modelos inactivos no aparecen como seleccionables para futuras fábricas.
+- [x] Una base nueva crea el esquema y carga el seed una sola vez.
+- [x] `LLM_CATALOG_DB_PATH` permite cambiar la ubicación de SQLite sin modificar código.
+- [x] El tracker consulta SQLite y no mantiene una segunda tabla de precios equivalente a `PRICING`.
+- [x] Un precio faltante produce `null`, nunca cero implícito.
+- [x] Un consumo ya registrado conserva el precio usado aunque posteriormente se importe otro snapshot.
+- [x] El menú ofrece una opción explícita de mantenimiento sin alterar la numeración 1–10 de SPEC 09.
+- [x] `npm run catalog:import -- <ruta>` ejecuta la importación con la misma validación transaccional.
+- [x] Las pruebas no requieren red, proveedores, credenciales ni una base persistente del usuario.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] La documentación describe el formato CSV, la ruta SQLite, el flujo de importación y el rollback.
 
 ## Decisiones tomadas y descartadas
 
@@ -155,13 +155,13 @@ El costo congelado de un consumo incluirá los valores de precio usados, además
 
 ## Riesgos
 
-| Riesgo | Mitigación |
-| --- | --- |
+| Riesgo                                                       | Mitigación                                                                                |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
 | El CSV contiene un identificador que el adaptador no soporta | Validar proveedor y formato; la existencia operativa se verifica en la spec del selector. |
-| Una importación interrumpida deja datos parciales | Aplicar todas las escrituras dentro de una transacción SQLite. |
-| Se pierde el precio usado por consumos previos | Guardar el precio aplicado junto al registro de consumo en memoria. |
-| La plantilla se interpreta de forma distinta por usuarios | Documentar columnas, unidades y ejemplos en la plantilla y README. |
-| La base local se incluye accidentalmente en Git | Ignorar `data/llm-catalog.sqlite` y probar que solo los CSV versionados se rastrean. |
+| Una importación interrumpida deja datos parciales            | Aplicar todas las escrituras dentro de una transacción SQLite.                            |
+| Se pierde el precio usado por consumos previos               | Guardar el precio aplicado junto al registro de consumo en memoria.                       |
+| La plantilla se interpreta de forma distinta por usuarios    | Documentar columnas, unidades y ejemplos en la plantilla y README.                        |
+| La base local se incluye accidentalmente en Git              | Ignorar `data/llm-catalog.sqlite` y probar que solo los CSV versionados se rastrean.      |
 
 ## Lo que **no** está incluido en este spec
 
@@ -170,3 +170,5 @@ El costo congelado de un consumo incluirá los valores de precio usados, además
 - Borrado físico de modelos.
 - Selección de clientes LLM.
 - Casos de uso funcionales que ejecuten llamadas LLM.
+
+---
