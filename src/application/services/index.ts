@@ -34,7 +34,15 @@ export {
   LlmUsageTrackerService,
 } from './llm-usage/index.js';
 
-export { LlmSelectorService } from './llm-selection/index.js';
+export {
+  LLM_SELECTION_ERROR_CODES,
+  LlmSelectorService,
+  incompleteConfigurationError,
+  invalidModelTypeError,
+  modelNotAvailableError,
+  providerNotEnabledError,
+} from './llm-selection/index.js';
+export type { LlmSelectionErrorCode } from './llm-selection/index.js';
 export type {
   LlmUsage,
   LlmUsageCost,
