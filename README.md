@@ -6,12 +6,10 @@ Aplicación de consola construida con Node.js y TypeScript para estudiar la crea
 
 Este proyecto contiene el bootstrap técnico, el contrato LLM neutral y adaptadores
 para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutrales
-de guardrails y seguimiento de consumo en memoria. La aplicación actualmente solo
-muestra un mensaje de inicialización:
-
-```text
-Custom LLM Agent initialized.
-```
+de guardrails y seguimiento de consumo en memoria. Al iniciar, compone una instancia
+de cada servicio y muestra un menú CLI interactivo con diez opciones provisionales.
+Las opciones muestran el caso seleccionado, permiten regresar con Enter y todavía
+no ejecutan casos de uso reales.
 
 Los casos de uso de agentes, RAG y persistencia vectorial se incorporarán en specs
 posteriores. Los adaptadores ya encapsulan el chat, el streaming y la ejecución de
@@ -56,6 +54,9 @@ Copia `.env.template` a `.env` y completa únicamente las credenciales que neces
 - `CONTEXT7_API_KEY`
 - `LLM_MAX_ITERATIONS`: máximo de iteraciones de proveedor en un bucle de tools; por defecto `8`.
 - `LLM_MAX_TOOL_CALLS`: máximo total de llamadas a tools por operación; por defecto `32`.
+- `GUARDRAIL_MAX_INPUT_LENGTH`: longitud máxima de entrada inspeccionada por guardrails, en caracteres; por defecto `8000`.
+- `LLM_MAX_REQUESTS`: máximo de requests LLM en la ventana de consumo en memoria; por defecto `20`.
+- `LLM_USAGE_WINDOW_MS`: duración de la ventana de consumo LLM, en milisegundos; por defecto `600000`.
 
 `src/shared/utils/environment.ts` expone `loadEnvironment`, `optionalEnv` y `requiredEnv`. Las variables requeridas se validan al ejecutar el caso de uso que las necesita, no durante el arranque global.
 
@@ -71,6 +72,30 @@ proceso. El limiter de uso LLM controla llamadas dentro de una ventana temporal;
 el rate limit de guardrails controla entradas aceptadas y son políticas separadas.
 
 La configuración de OpenCode usa `CONTEXT7_API_KEY` desde el entorno del proceso. OpenCode no debe asumir que carga automáticamente el `.env` de esta aplicación.
+
+## Menú CLI
+
+`src/main.ts` carga el entorno y compone una sola instancia por ejecución de
+`GuardrailsService`, `LlmUsageLimiterService` y `LlmUsageTrackerService`. Después
+inyecta esas instancias en `src/presentation/cli/menu.ts`.
+
+El menú muestra estas opciones provisionales:
+
+1. `Simple Call`
+2. `System Prompt`
+3. `Streaming Response`
+4. `Chat`
+5. `Read file and call LLM`
+6. `Agentic Loop with tools`
+7. `Agentic Loop with RAG`
+8. `Agentic Loop`
+9. `Orchestrate Llms`
+10. `Security - Guardrails`
+
+La opción `0. Salir`, Ctrl+C, EOF y el cierre de `readline` terminan la sesión
+limpiamente. Al volver de una opción se imprime el estado de requests, ventana,
+disponibilidad, tokens y costo estimado. Los costos desconocidos se muestran como
+no disponibles.
 
 ## Contrato LLM y adaptadores
 
@@ -184,4 +209,4 @@ npm run build
 npm run dev
 ```
 
-La aplicación debe iniciar sin credenciales reales y mostrar el mensaje de inicialización.
+La aplicación debe iniciar sin credenciales reales y mostrar el menú interactivo.

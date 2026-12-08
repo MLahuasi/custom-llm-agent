@@ -163,7 +163,13 @@ async function askQuestion(
 ): Promise<string | null> {
   return Promise.race([
     readline.question(prompt),
-    closedPromise.then(() => null),
+    closedPromise.then(
+      () =>
+        new Promise<null>((resolve) => {
+          // Let a line already received resolve before treating EOF as the answer.
+          setImmediate(() => resolve(null));
+        }),
+    ),
   ]);
 }
 

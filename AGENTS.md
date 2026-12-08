@@ -4,7 +4,7 @@
 
 This repository contains a private Node.js ESM console application written in TypeScript. Its current entrypoint is `src/main.ts`, and the compiled entrypoint is `dist/main.js`.
 
-The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, error handling, provider-neutral LLM ports, provider adapters, and application services for guardrails and in-memory LLM usage control. Functional application use cases, RAG, and CLI integration remain out of scope until later approved specs.
+The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, error handling, provider-neutral LLM ports, provider adapters, application services for guardrails and in-memory LLM usage control, and a provisional CLI menu. Functional application use cases, RAG, and calls from the menu remain out of scope until later approved specs.
 
 ## Runtime and package manager
 
@@ -50,10 +50,13 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - Do not include secret values in error messages, contexts, logs, tests, or documentation.
 - OpenCode reads `CONTEXT7_API_KEY` from the process environment through `opencode.json`; do not put a literal token in configuration.
 - `LLM_MAX_ITERATIONS` and `LLM_MAX_TOOL_CALLS` are shared positive-integer limits for provider tool loops; use `src/shared/utils/llm-config.ts` instead of duplicating provider defaults.
+- `GUARDRAIL_MAX_INPUT_LENGTH`, `LLM_MAX_REQUESTS`, and `LLM_USAGE_WINDOW_MS` are validated through the application configuration readers and documented in `.env.template`.
 - `LlmUsage` is defined only in `src/application/ports/llm/contracts.ts`; usage services must import or re-export that contract rather than duplicating it.
 - `GuardrailsService` and `LlmUsageLimiterService` are separate in-memory policies. The limiter uses `LLM_USAGE_LIMIT_EXCEEDED` for rejected calls.
 - `LlmUsageTrackerService` must preserve unknown costs as `null`, not zero, and must not persist data outside the current process.
 - `src/application/services/llm-execution` owns provider-neutral execution policy; see `src/application/services/README.md` for its detailed behavior.
+- `src/presentation/cli/menu.ts` owns the provisional interactive menu and uses one shared `readline/promises` interface. It must close cleanly on `0`, Ctrl+C, EOF, and interface closure.
+- `src/presentation/cli/usage-utils.ts` receives limiter and tracker services explicitly; it must not create hidden singletons.
 - LLM adapter behavior, provider mappings, streaming, tools, limits, embeddings,
   and metrics are documented in `src/infrastructure/adapters/llm/README.md` and
   the provider-specific README files. The limiter/tracker rules described there
