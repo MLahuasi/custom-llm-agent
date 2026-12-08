@@ -8,6 +8,7 @@ import type {
   LlmUsageLimiterService,
   LlmUsageTrackerService,
 } from '../../application/index.js';
+import { printLlmUsage } from './usage-utils.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -115,6 +116,9 @@ export async function runMenu(
         if (returnToMenu === null || closed) {
           return;
         }
+
+        // Show the shared in-memory usage state after returning from the option.
+        printSessionUsage(dependencies, output);
       } catch {
         // Keep recoverable sub-menu failures from terminating the main menu.
         output.write('No se pudo leer la confirmación. Inténtalo nuevamente.\n');
@@ -124,6 +128,25 @@ export async function runMenu(
     readline.removeListener('SIGINT', handleSigint);
     readline.close();
   }
+}
+
+/** Prints usage when the application supplied the shared session services.
+ *
+ * @param dependencies Services shared by the current menu session.
+ * @param output Stream receiving the formatted usage summary.
+ */
+function printSessionUsage(
+  dependencies: MenuDependencies,
+  output: Writable,
+): void {
+  const { limiter, tracker } = dependencies;
+
+  // Keep the menu independently testable when no application services are needed.
+  if (!limiter || !tracker) {
+    return;
+  }
+
+  printLlmUsage(limiter, tracker, (line) => output.write(`${line}\n`));
 }
 
 /** Reads one answer while also observing interface closure.
