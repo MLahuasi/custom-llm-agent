@@ -11,8 +11,12 @@ import type {
   LlmRequest,
   LlmResponse,
 } from '../../../../application/index.js';
+import {
+  executeToolCalls,
+  LlmUsageAccumulator,
+  normalizeLlmLimit,
+} from '../../../../application/services/llm-execution/index.js';
 import { mapMessages, mapTools } from './mappers.js';
-import { executeToolCalls } from '../tool-executor.js';
 
 const PROVIDER_ERROR_CODE = 'LLM_PROVIDER_ERROR';
 
@@ -32,19 +36,17 @@ export class AnthropicClient implements LlmClient {
     const tools = mapTools(request.tools);
     const messages: MessageParam[] = [...mappedMessages.messages];
     const llmDefaults = getLlmDefaults();
-    const maxIterations = normalizeLimit(
+    const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       llmDefaults.maxIterations,
       'maxIterations',
     );
-    const maxToolCalls = normalizeLimit(
+    const maxToolCalls = normalizeLlmLimit(
       request.maxToolCalls,
       llmDefaults.maxToolCalls,
       'maxToolCalls',
     );
-    let providerRequests = 0;
-    let inputTokens = 0;
-    let outputTokens = 0;
+    const usage = new LlmUsageAccumulator();
     let toolCallCount = 0;
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
@@ -55,11 +57,9 @@ export class AnthropicClient implements LlmClient {
         messages,
         mappedMessages.system,
         tools,
-        request.maxTokens,
+        this.maxTokensForIteration(request, tools.length > 0),
       );
-      providerRequests += 1;
-      inputTokens += message.usage.input_tokens;
-      outputTokens += message.usage.output_tokens;
+      usage.addRequest(message.usage.input_tokens, message.usage.output_tokens);
 
       const responseText = extractText(message);
       if (responseText.length > 0) {
@@ -81,9 +81,7 @@ export class AnthropicClient implements LlmClient {
           usage: {
             provider: 'anthropic',
             model: this.model,
-            providerRequests,
-            inputTokens,
-            outputTokens,
+            ...usage.snapshot(),
           },
           toolsUsed: [...toolsUsed],
           toolCallCount,
@@ -111,9 +109,11 @@ export class AnthropicClient implements LlmClient {
           name: call.name,
           arguments: toArguments(call.input),
         })),
-        request.tools ?? [],
-        request.toolExecutor,
-        seenToolCalls,
+        {
+          definitions: request.tools ?? [],
+          executor: request.toolExecutor,
+          seenCalls: seenToolCalls,
+        },
       );
       messages.push({
         role: 'user',
@@ -139,16 +139,117 @@ export class AnthropicClient implements LlmClient {
       request.systemPrompt,
     );
     const tools = mapTools(request.tools);
+    const maxIterations = normalizeLlmLimit(
+      request.maxIterations,
+      getLlmDefaults().maxIterations,
+      'maxIterations',
+    );
+    const maxToolCalls = normalizeLlmLimit(
+      request.maxToolCalls,
+      getLlmDefaults().maxToolCalls,
+      'maxToolCalls',
+    );
+    const messages: MessageParam[] = [...mappedMessages.messages];
+    const usage = new LlmUsageAccumulator();
     const callbackPromises: Promise<unknown>[] = [];
+    const textParts: string[] = [];
+    const toolsUsed = new Set<string>();
+    const seenToolCalls = new Set<string>();
+    let toolCallCount = 0;
 
+    for (let iteration = 0; iteration < maxIterations; iteration += 1) {
+      const message = await this.streamMessage(
+        messages,
+        mappedMessages.system,
+        tools,
+        this.maxTokensForIteration(request, tools.length > 0),
+        request,
+        callbackPromises,
+      );
+      usage.addRequest(message.usage.input_tokens, message.usage.output_tokens);
+
+      const responseText = extractText(message);
+      if (responseText.length > 0) {
+        textParts.push(responseText);
+      }
+
+      const toolCalls = message.content.filter(isToolUseBlock);
+      toolCallCount += toolCalls.length;
+      toolCalls.forEach((call) => toolsUsed.add(call.name));
+
+      if (toolCalls.length === 0) {
+        await Promise.all(callbackPromises);
+        const text = normalizeText(textParts.join(''));
+        if (text.length === 0) {
+          throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
+        }
+
+        return {
+          text,
+          usage: { provider: 'anthropic', model: this.model, ...usage.snapshot() },
+          toolsUsed: [...toolsUsed],
+          toolCallCount,
+        };
+      }
+
+      if (toolCallCount > maxToolCalls) {
+        throw new AppError(
+          'The maximum number of tool calls was exceeded.',
+          'LLM_MAX_TOOL_CALLS_EXCEEDED',
+        );
+      }
+
+      if (iteration === maxIterations - 1) {
+        throw new AppError(
+          'The maximum number of LLM iterations was exceeded.',
+          'LLM_MAX_ITERATIONS_EXCEEDED',
+        );
+      }
+
+      messages.push({ role: 'assistant', content: message.content });
+      const results = await executeToolCalls(
+        toolCalls.map((call) => ({
+          id: call.id,
+          name: call.name,
+          arguments: toArguments(call.input),
+        })),
+        {
+          definitions: request.tools ?? [],
+          executor: request.toolExecutor,
+          seenCalls: seenToolCalls,
+        },
+      );
+      messages.push({
+        role: 'user',
+        content: results.map((result) => ({
+          type: 'tool_result',
+          tool_use_id: result.id,
+          content: result.content,
+          ...(result.isError ? { is_error: true } : {}),
+        })),
+      });
+    }
+
+    throw new AppError(
+      'The maximum number of LLM iterations was exceeded.',
+      'LLM_MAX_ITERATIONS_EXCEEDED',
+    );
+  }
+
+  private async streamMessage(
+    messages: MessageParam[],
+    system: string | undefined,
+    tools: ReturnType<typeof mapTools>,
+    maxTokens: number,
+    request: LlmRequest,
+    callbackPromises: Promise<unknown>[],
+  ): Promise<Message> {
     try {
       const stream = this.client.messages.stream({
         model: this.model,
-        max_tokens: request.maxTokens ?? this.defaultMaxTokens,
-        messages: mappedMessages.messages,
-        ...(mappedMessages.system !== undefined
-          ? { system: mappedMessages.system }
-          : {}),
+        max_tokens: maxTokens,
+        messages,
+        ...(system !== undefined ? { system } : {}),
         ...(tools.length > 0 ? { tools } : {}),
       });
 
@@ -158,15 +259,7 @@ export class AnthropicClient implements LlmClient {
         }
       });
 
-      const message = await stream.finalMessage();
-      await Promise.all(callbackPromises);
-
-      const normalized = normalizeMessage(message, this.model);
-      if (normalized.text.length === 0 && normalized.toolCallCount === 0) {
-        throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
-      }
-
-      return normalized;
+      return await stream.finalMessage();
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
@@ -200,24 +293,14 @@ export class AnthropicClient implements LlmClient {
       );
     }
   }
-}
 
-function normalizeMessage(message: Message, model: string): LlmResponse {
-  const text = normalizeText(extractText(message));
-  const toolCalls = message.content.filter(isToolUseBlock);
+  private maxTokensForIteration(request: LlmRequest, hasTools: boolean): number {
+    if (hasTools) {
+      return request.maxTokensTools ?? request.maxTokens ?? this.defaultMaxTokens;
+    }
 
-  return {
-    text,
-    usage: {
-      provider: 'anthropic',
-      model,
-      providerRequests: 1,
-      inputTokens: message.usage.input_tokens,
-      outputTokens: message.usage.output_tokens,
-    },
-    toolsUsed: toolCalls.map((call) => call.name),
-    toolCallCount: toolCalls.length,
-  };
+    return request.maxTokens ?? this.defaultMaxTokens;
+  }
 }
 
 function extractText(message: Message): string {
@@ -226,15 +309,6 @@ function extractText(message: Message): string {
 
 function normalizeText(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
-}
-
-function normalizeLimit(value: number | undefined, fallback: number, name: string): number {
-  const limit = value ?? fallback;
-  if (!Number.isInteger(limit) || limit < 1) {
-    throw new AppError(`The ${name} limit is invalid.`, 'LLM_INVALID_LIMIT');
-  }
-
-  return limit;
 }
 
 function toArguments(input: unknown): Record<string, unknown> {

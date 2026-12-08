@@ -12,7 +12,6 @@ import {
 export { LlmUsageAccumulator, normalizeLlmLimit };
 export type { ToolExecutionResult } from '../../../application/services/llm-execution/index.js';
 
-/** @deprecated Provider adapters should import the application policy directly. */
 export function executeToolCalls(
   calls: readonly LlmToolCall[],
   definitions: readonly LlmToolDefinition[],
