@@ -7,12 +7,16 @@ import type {
   LlmResponse,
 } from '../../../../application/index.js';
 import {
+  executeToolCalls,
+  LlmUsageAccumulator,
+  normalizeLlmLimit,
+} from '../../../../application/services/llm-execution/index.js';
+import {
   mapMessages,
   mapToolCalls,
   mapToolResult,
   mapTools,
 } from './mappers.js';
-import { executeToolCalls } from '../tool-executor.js';
 
 const PROVIDER_ERROR_CODE = 'LLM_PROVIDER_ERROR';
 
@@ -33,12 +37,12 @@ export class GeminiClient implements LlmClient {
 
     // Validate shared limits at the adapter boundary before entering the loop.
     const defaults = getLlmDefaults();
-    const maxIterations = normalizeLimit(
+    const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       defaults.maxIterations,
       'maxIterations',
     );
-    const maxToolCalls = normalizeLimit(
+    const maxToolCalls = normalizeLlmLimit(
       request.maxToolCalls,
       defaults.maxToolCalls,
       'maxToolCalls',
@@ -48,9 +52,7 @@ export class GeminiClient implements LlmClient {
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
     const seenToolCalls = new Set<string>();
-    let providerRequests = 0;
-    let inputTokens = 0;
-    let outputTokens = 0;
+    const usageAccumulator = new LlmUsageAccumulator();
     let toolCallCount = 0;
 
     for (let iteration = 0; iteration < maxIterations; iteration += 1) {
@@ -58,17 +60,12 @@ export class GeminiClient implements LlmClient {
         contents,
         mappedMessages.systemInstruction,
         tools,
-        request.maxTokens,
+        this.maxTokensForIteration(request, tools.length > 0),
       );
       validateResponse(response);
-      providerRequests += 1;
-      inputTokens += normalizeTokenCount(
-        response.usageMetadata?.promptTokenCount,
-        'promptTokenCount',
-      );
-      outputTokens += normalizeTokenCount(
-        response.usageMetadata?.candidatesTokenCount,
-        'candidatesTokenCount',
+      usageAccumulator.addRequest(
+        normalizeTokenCount(response.usageMetadata?.promptTokenCount, 'promptTokenCount'),
+        normalizeTokenCount(response.usageMetadata?.candidatesTokenCount, 'candidatesTokenCount'),
       );
 
       const responseText = normalizeText(response.text ?? '');
@@ -77,7 +74,7 @@ export class GeminiClient implements LlmClient {
       }
 
       const functionCalls = response.functionCalls ?? [];
-      const mappedCalls = mapToolCalls(functionCalls);
+      const mappedCalls = deduplicateToolCalls(mapToolCalls(functionCalls));
       toolCallCount += mappedCalls.length;
       mappedCalls.forEach((call) => toolsUsed.add(call.name));
 
@@ -92,9 +89,7 @@ export class GeminiClient implements LlmClient {
           usage: {
             provider: 'gemini',
             model: this.model,
-            providerRequests,
-            inputTokens,
-            outputTokens,
+            ...usageAccumulator.snapshot(),
           },
           toolsUsed: [...toolsUsed],
           toolCallCount,
@@ -118,9 +113,11 @@ export class GeminiClient implements LlmClient {
       contents.push(modelContent(response, functionCalls));
       const results = await executeToolCalls(
         mappedCalls,
-        request.tools ?? [],
-        request.toolExecutor,
-        seenToolCalls,
+        {
+          definitions: request.tools ?? [],
+          executor: request.toolExecutor,
+          seenCalls: seenToolCalls,
+        },
       );
       contents.push({ role: 'user', parts: results.map(mapToolResult) });
     }
@@ -139,12 +136,12 @@ export class GeminiClient implements LlmClient {
     );
     const tools = mapTools(request.tools);
     const defaults = getLlmDefaults();
-    const maxIterations = normalizeLimit(
+    const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       defaults.maxIterations,
       'maxIterations',
     );
-    const maxToolCalls = normalizeLimit(
+    const maxToolCalls = normalizeLlmLimit(
       request.maxToolCalls,
       defaults.maxToolCalls,
       'maxToolCalls',
@@ -155,9 +152,7 @@ export class GeminiClient implements LlmClient {
       const textParts: string[] = [];
       const toolsUsed = new Set<string>();
       const seenToolCalls = new Set<string>();
-      let providerRequests = 0;
-      let inputTokens = 0;
-      let outputTokens = 0;
+      const usageAccumulator = new LlmUsageAccumulator();
       let toolCallCount = 0;
 
       for (let iteration = 0; iteration < maxIterations; iteration += 1) {
@@ -165,11 +160,13 @@ export class GeminiClient implements LlmClient {
           contents,
           mappedMessages.systemInstruction,
           tools,
-          request.maxTokens,
+          this.maxTokensForIteration(request, tools.length > 0),
         );
         const callbackPromises: Promise<unknown>[] = [];
-        const functionCalls = [] as NonNullable<GenerateContentResponse['functionCalls']>;
+        const functionCalls = new Map<string, NonNullable<GenerateContentResponse['functionCalls']>[number]>();
         const modelParts: NonNullable<Content['parts']> = [];
+        let inputTokens = 0;
+        let outputTokens = 0;
 
         for await (const chunk of stream) {
           validateResponse(chunk);
@@ -182,7 +179,10 @@ export class GeminiClient implements LlmClient {
           }
 
           if (chunk.functionCalls !== undefined) {
-            functionCalls.push(...chunk.functionCalls);
+            for (const functionCall of chunk.functionCalls) {
+              const key = functionCall.id ?? `${functionCall.name ?? 'unknown'}:${functionCalls.size}`;
+              functionCalls.set(key, functionCall);
+            }
           }
 
           const chunkParts = chunk.candidates?.[0]?.content?.parts;
@@ -205,12 +205,20 @@ export class GeminiClient implements LlmClient {
         }
 
         await Promise.all(callbackPromises);
-        providerRequests += 1;
-        const mappedCalls = mapToolCalls(functionCalls);
-        toolCallCount += mappedCalls.length;
-        mappedCalls.forEach((call) => toolsUsed.add(call.name));
+        usageAccumulator.addRequest(inputTokens, outputTokens);
+        const contentFunctionCalls = modelParts.flatMap((part) =>
+          part.functionCall === undefined ? [] : [part.functionCall],
+        );
+        const streamedFunctionCalls = [
+          ...functionCalls.values(),
+          ...contentFunctionCalls,
+        ];
+        const mappedCalls = mapToolCalls(streamedFunctionCalls);
+        const uniqueMappedCalls = deduplicateToolCalls(mappedCalls);
+        toolCallCount += uniqueMappedCalls.length;
+        uniqueMappedCalls.forEach((call) => toolsUsed.add(call.name));
 
-        if (mappedCalls.length === 0) {
+        if (uniqueMappedCalls.length === 0) {
           const text = normalizeText(textParts.join(''));
           if (text.length === 0) {
             throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
@@ -221,9 +229,7 @@ export class GeminiClient implements LlmClient {
             usage: {
               provider: 'gemini',
               model: this.model,
-              providerRequests,
-              inputTokens,
-              outputTokens,
+              ...usageAccumulator.snapshot(),
             },
             toolsUsed: [...toolsUsed],
             toolCallCount,
@@ -248,13 +254,15 @@ export class GeminiClient implements LlmClient {
           role: 'model',
           parts: modelParts.length > 0
             ? modelParts
-            : functionCalls.map((functionCall) => ({ functionCall })),
+            : streamedFunctionCalls.map((functionCall) => ({ functionCall })),
         });
         const results = await executeToolCalls(
-          mappedCalls,
-          request.tools ?? [],
-          request.toolExecutor,
-          seenToolCalls,
+          uniqueMappedCalls,
+          {
+            definitions: request.tools ?? [],
+            executor: request.toolExecutor,
+            seenCalls: seenToolCalls,
+          },
         );
         contents.push({ role: 'user', parts: results.map(mapToolResult) });
       }
@@ -326,15 +334,14 @@ export class GeminiClient implements LlmClient {
       );
     }
   }
-}
 
-function normalizeLimit(value: number | undefined, fallback: number, name: string): number {
-  const limit = value ?? fallback;
-  if (!Number.isInteger(limit) || limit < 1) {
-    throw new AppError(`The ${name} limit is invalid.`, 'LLM_INVALID_LIMIT');
+  private maxTokensForIteration(request: LlmRequest, hasTools: boolean): number {
+    if (hasTools) {
+      return request.maxTokensTools ?? request.maxTokens ?? this.defaultMaxTokens;
+    }
+
+    return request.maxTokens ?? this.defaultMaxTokens;
   }
-
-  return limit;
 }
 
 function modelContent(
@@ -403,4 +410,13 @@ function normalizeTokenCount(value: unknown, name: string): number {
 
 function normalizeText(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
+}
+
+function deduplicateToolCalls<T extends { id: string; name: string }>(calls: readonly T[]): T[] {
+  const unique = new Map<string, T>();
+  for (const call of calls) {
+    unique.set(call.id || call.name, call);
+  }
+
+  return [...unique.values()];
 }
