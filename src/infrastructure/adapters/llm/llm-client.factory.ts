@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { GoogleGenAI } from '@google/genai';
 import Groq from 'groq-sdk';
+import type { Fetch } from 'ollama';
 import OpenAI from 'openai';
 import type {
   LlmCatalogReader,
@@ -136,6 +137,13 @@ export class LlmClientFactory implements LlmClientFactoryPort {
       'ollama',
       ENVIRONMENT_VARIABLES.ollamaBaseUrl,
     );
+
+    // Add authentication only when an optional key is configured.
+    const apiKey = optionalEnv(ENVIRONMENT_VARIABLES.ollamaApiKey);
+    if (apiKey) {
+      return new OllamaClient(host, model, {}, createBearerFetch(apiKey));
+    }
+
     return new OllamaClient(host, model);
   }
 
@@ -174,4 +182,19 @@ function isSupportedProvider(provider: string): provider is
     provider === 'groq' ||
     provider === 'ollama'
   );
+}
+
+/** Creates an Ollama fetch implementation that adds a Bearer authorization header.
+ *
+ * @param apiKey Optional Ollama API key already validated as non-blank.
+ * @returns Fetch implementation that preserves request options and adds authentication.
+ */
+function createBearerFetch(apiKey: string): Fetch {
+  return (input, init) => {
+    // Copy caller headers before adding authentication without mutating the request.
+    const headers = new Headers(init?.headers);
+    headers.set('Authorization', `Bearer ${apiKey}`);
+
+    return fetch(input, { ...init, headers });
+  };
 }
