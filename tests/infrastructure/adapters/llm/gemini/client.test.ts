@@ -2,6 +2,7 @@ import type { GoogleGenAI } from '@google/genai';
 import { describe, expect, it, vi } from 'vitest';
 import { GeminiClient } from '../../../../../src/infrastructure/adapters/llm/gemini/client.js';
 
+/** Creates an isolated Gemini SDK mock for adapter tests. */
 function createSdkMock() {
   return {
     models: {
@@ -16,6 +17,7 @@ function createSdkMock() {
   };
 }
 
+/** Builds a minimal Gemini response fixture. */
 function response(
   text: string,
   inputTokens = 2,
@@ -35,6 +37,7 @@ function response(
   };
 }
 
+/** Yields mocked Gemini streaming chunks in order. */
 async function* streamChunks(chunks: unknown[]) {
   for (const chunk of chunks) {
     yield chunk;

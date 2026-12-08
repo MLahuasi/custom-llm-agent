@@ -6,11 +6,18 @@ import type {
 } from '../../../../application/index.js';
 import type { ToolExecutionResult } from '../../../../application/services/llm-execution/index.js';
 
+/** Contains messages mapped for Ollama chat requests. */
 export interface OllamaMappedMessages {
   messages: Message[];
 }
 
-/** Maps neutral history and the current prompt into Ollama chat messages. */
+/**
+ * Maps neutral history and prompt into Ollama chat messages.
+ * @param history Previous neutral messages.
+ * @param prompt Current user prompt, when provided.
+ * @param systemPrompt Additional system instruction, when provided.
+ * @returns Ollama-compatible chat messages.
+ */
 export function mapMessages(
   history: readonly LlmMessage[] = [],
   prompt?: string,
@@ -43,6 +50,11 @@ export function mapMessages(
   };
 }
 
+/**
+ * Maps one neutral message into an Ollama message.
+ * @param message Neutral message to map.
+ * @returns Ollama-compatible message.
+ */
 export function mapMessage(message: LlmMessage): Message {
   if (message.role === 'tool') {
     return {
@@ -58,7 +70,11 @@ export function mapMessage(message: LlmMessage): Message {
   };
 }
 
-/** Maps a neutral tool definition to Ollama's function tool shape. */
+/**
+ * Maps one neutral tool definition into an Ollama function tool.
+ * @param tool Neutral tool definition.
+ * @returns Ollama-compatible function tool.
+ */
 export function mapTool(tool: LlmToolDefinition): Tool {
   return {
     type: 'function',
@@ -70,14 +86,23 @@ export function mapTool(tool: LlmToolDefinition): Tool {
   };
 }
 
-/** Maps all neutral tool definitions while preserving declaration order. */
+/**
+ * Maps all neutral tools while preserving declaration order.
+ * @param tools Neutral tool definitions.
+ * @returns Ollama-compatible tools.
+ */
 export function mapTools(
   tools: readonly LlmToolDefinition[] = [],
 ): Tool[] {
   return tools.map(mapTool);
 }
 
-/** Maps an Ollama tool call into the neutral tool-call contract. */
+/**
+ * Maps one Ollama tool call and assigns a stable neutral identifier.
+ * @param call Ollama tool call to map.
+ * @param index Position used to build a stable identifier.
+ * @returns Neutral tool call.
+ */
 export function mapToolCall(call: ToolCall, index: number): LlmToolCall {
   return {
     id: `${call.function.name}-${index}`,
@@ -86,14 +111,22 @@ export function mapToolCall(call: ToolCall, index: number): LlmToolCall {
   };
 }
 
-/** Maps all tool calls while preserving the provider's order. */
+/**
+ * Maps all Ollama tool calls while preserving provider order.
+ * @param calls Ollama tool calls to map.
+ * @returns Neutral tool calls.
+ */
 export function mapToolCalls(
   calls: readonly ToolCall[] = [],
 ): LlmToolCall[] {
   return calls.map(mapToolCall);
 }
 
-/** Maps a shared tool execution result to an Ollama tool message. */
+/**
+ * Maps one safe execution result into an Ollama tool message.
+ * @param result Safe result returned by the shared tool policy.
+ * @returns Ollama-compatible tool message.
+ */
 export function mapToolResult(result: ToolExecutionResult): Message {
   return {
     role: 'tool',

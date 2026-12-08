@@ -1,9 +1,12 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
-import type { LlmToolCall } from '../../../../../src/application/index.js';
+import {
+  executeToolCalls,
+  type LlmToolCall,
+} from '../../../../../src/application/index.js';
 import { AnthropicClient } from '../../../../../src/infrastructure/adapters/llm/anthropic/client.js';
-import { executeToolCalls } from '../../../../../src/infrastructure/adapters/llm/tool-executor.js';
 
+/** Creates an isolated Anthropic SDK mock for adapter tests. */
 function createSdkMock() {
   return {
     messages: {
@@ -18,6 +21,7 @@ function createSdkMock() {
   };
 }
 
+/** Builds a minimal Anthropic response fixture. */
 function response(
   content: unknown[],
   inputTokens = 2,
@@ -305,11 +309,13 @@ describe('executeToolCalls', () => {
         { id: '3', name: 'unknown', arguments: {} },
         { id: '4', name: 'first', arguments: {} },
       ],
-      [
-        { name: 'first', inputSchema: { type: 'object' } },
-        { name: 'second', inputSchema: { type: 'object' } },
-      ],
-      { execute },
+      {
+        definitions: [
+          { name: 'first', inputSchema: { type: 'object' } },
+          { name: 'second', inputSchema: { type: 'object' } },
+        ],
+        executor: { execute },
+      },
     );
 
     expect(started).toEqual(['first', 'second']);
@@ -329,8 +335,10 @@ describe('executeToolCalls', () => {
         { id: '1', name: 'weather', arguments: null as unknown as Record<string, unknown> },
         { id: '2', name: 'weather', arguments: {} },
       ],
-      [{ name: 'weather', inputSchema: { type: 'object' } }],
-      { execute: vi.fn().mockRejectedValue(new Error('sensitive executor error')) },
+      {
+        definitions: [{ name: 'weather', inputSchema: { type: 'object' } }],
+        executor: { execute: vi.fn().mockRejectedValue(new Error('sensitive executor error')) },
+      },
     );
 
     expect(results.map((result) => result.content)).toEqual([

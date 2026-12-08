@@ -31,31 +31,38 @@ The current public shared surface is exported by `src/shared/index.ts`, which de
 
 Path: `src/domain`
 
-The domain contains entities, value objects, aggregates, domain services, and business invariants. It must remain independent of SDKs, databases, files, environment variables, and the CLI.
+See [`src/domain/README.md`](src/domain/README.md) for the domain module details
+and rules.
 
 ### Application
 
 Paths: `src/application/use-cases`, `src/application/ports`, `src/application/services`
 
-Use cases orchestrate application actions. Ports define input and output contracts. Application services implement provider-neutral policies such as input guardrails and in-memory usage controls. Application code depends on contracts and domain concepts, never on concrete provider SDKs.
+See [`src/application/use-cases/README.md`](src/application/use-cases/README.md),
+[`src/application/ports/README.md`](src/application/ports/README.md), and
+[`src/application/services/README.md`](src/application/services/README.md) for
+module details and rules.
 
 ### Infrastructure
 
 Path: `src/infrastructure/adapters`
 
-Infrastructure implements output ports for external systems. LLM adapters will be isolated by provider. Persistence adapters will encapsulate SQLite and future vector storage details.
+See [`src/infrastructure/adapters/README.md`](src/infrastructure/adapters/README.md)
+for infrastructure module details and rules.
 
 ### Presentation
 
 Path: `src/presentation/cli`
 
-The CLI translates user input into input-port calls and formats results. It must not contain business rules or call provider SDKs directly.
+See [`src/presentation/cli/README.md`](src/presentation/cli/README.md) for
+presentation details and rules.
 
 ### Shared
 
 Path: `src/shared`
 
-Shared utilities contain cross-cutting technical concerns such as environment loading and error handling. They must not contain business rules or depend on a specific use case.
+See [`src/shared/README.md`](src/shared/README.md) for shared module details and
+rules.
 
 ## Informative dependency diagram
 
@@ -99,19 +106,19 @@ The domain does not depend on infrastructure. Use cases depend on ports, and ada
 
 ## Provider boundaries
 
-The project prepares for these providers:
-
-- Anthropic through `@anthropic-ai/sdk`.
-- Gemini through `@google/genai`.
-- OpenAI through `openai`.
-- Groq through `groq-sdk`.
-- Ollama through `ollama`.
-
-Each provider must have a separate adapter. Provider credentials are retrieved through `src/shared/utils/environment.ts` immediately before the relevant use case runs. Provider-specific request and error types must not cross into the domain.
+Provider-specific behavior, supported operations, SDK mappings, streaming, tools,
+limits, and metrics are documented in
+[`src/infrastructure/adapters/llm/README.md`](src/infrastructure/adapters/llm/README.md)
+and its provider READMEs. Each provider must have a separate adapter. Provider
+credentials are retrieved through `src/shared/utils/environment.ts` immediately
+before the relevant use case runs, and provider-specific request and error types
+must not cross into the domain.
 
 ## Persistence boundaries
 
-SQLite uses `better-sqlite3`. Future vector search may use `sqlite-vec`. Persistence schemas, connection lifecycles, SQL, and vector-extension details belong in infrastructure. RAG and functional persistence are not implemented by the current bootstrap.
+See [`src/infrastructure/adapters/persistence/README.md`](src/infrastructure/adapters/persistence/README.md)
+for persistence technologies and module rules. RAG and functional persistence
+are not implemented by the current bootstrap.
 
 ## Errors
 
@@ -147,30 +154,22 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
 - Context7 research and explicit agreement are required before closing relevant technical decisions.
 - Barrels with explicit named exports are required at every `src/` directory boundary.
 - LLM providers implement the neutral contract in `src/application/ports/llm/`; provider SDK types remain inside infrastructure adapters.
-- `AnthropicClient` receives the Anthropic SDK client, model, and default token limit through constructor injection. The request-level `maxTokens` overrides the constructor default.
-- Anthropic tool execution uses the manual Messages API loop rather than the beta `messages.toolRunner`, preserving portability for future providers.
-- Tool calls are executed in parallel with deterministic duplicate detection and results returned in original call order. Unknown, invalid, and failed tools produce safe model-facing results.
+- Provider client construction, neutral mapping, tool loops, streaming, and
+  metrics are documented in the LLM adapter READMEs rather than repeated here.
+- Tool calls are executed in parallel with deterministic duplicate detection and
+  results returned in original call order. Unknown, invalid, and failed tools
+  produce safe model-facing results.
 - `LLM_MAX_ITERATIONS` and `LLM_MAX_TOOL_CALLS` are shared environment overrides, with positive defaults of `8` and `32`, exposed through `src/shared/utils/llm-config.ts`.
 - Provider error codes remain stable application constants; credentials, provider payloads, and internal error details are never exposed.
-- `OpenAiClient` implements both `LlmClient` and the separate reusable `EmbeddingClient`; embedding operations return vectors only and do not expose usage metrics.
-- `OpenAiClient` receives an already configured OpenAI SDK instance, chat model, embedding model, and default output-token limit through constructor injection. OpenAI credentials are resolved during composition, not inside the adapter.
-- OpenAI chat uses the Responses API. Its manual tool loop preserves response output items and associates `function_call_output` items through `call_id`.
-- The safe, provider-neutral tool executor lives at `src/infrastructure/adapters/llm/tool-executor.ts` and is shared by Anthropic and OpenAI adapters.
-- OpenAI Responses API and function-calling mappings were checked against current OpenAI documentation through Context7; provider-specific SDK types remain isolated in the OpenAI infrastructure module.
-- `GeminiClient` receives an already configured `GoogleGenAI` SDK instance, chat model, and default output-token limit through constructor injection. Gemini credentials are resolved during composition, not inside the adapter.
-- Gemini chat uses `generateContent` and `generateContentStream`; manual function calling preserves the shared iteration and tool-call limits instead of using automatic function calling.
-- Gemini `Content`, function declarations, function calls, and function responses remain isolated in the Gemini infrastructure module and are mapped to the neutral LLM contract.
-- Gemini SDK request shapes and streaming behavior were checked against the current `@google/genai` documentation through Context7; tests use simulated SDK responses and never access the network.
-- `GroqClient` receives an already configured `Groq` SDK instance, chat model, and default output-token limit through constructor injection. Groq credentials are resolved during composition, not inside the adapter.
-- Groq chat uses Chat Completions from `groq-sdk`; fragmented streaming tool calls are accumulated by index before JSON arguments are parsed.
-- Groq assistant tool-call messages and tool result messages remain inside the Groq infrastructure module while mapping to the neutral LLM contract; the shared tool executor handles parallel execution and duplicate detection.
-- Groq SDK request shapes, Chat Completions tools, and streaming deltas were checked against current `groq-sdk` documentation through Context7; tests use simulated SDK responses and never access the network.
-- `OllamaClient` receives the Ollama host, model, generation options, and an optional fetch implementation through its constructor. The fetch injection keeps local and cloud compositions configurable while allowing tests to avoid network access.
-- Ollama chat uses the official `ollama` client's `chat` method. Streaming tool calls are accumulated by position, while assistant messages and `role: tool` results with `tool_name` are preserved between iterations.
-- Ollama `prompt_eval_count` and `eval_count` are mapped to normalized input and output tokens; absent counters are treated as zero and provider payloads are never exposed in errors.
-- Ollama SDK request shapes, streaming responses, and tool message fields were checked against the current `ollama` v0.6.4 documentation through Context7; tests use an injected simulated fetch and never access a real server.
+- The provider-specific Context7 evidence and implementation details are kept in
+  the corresponding provider README and its recorded implementation changes.
 - `LlmUsage` is defined once in `src/application/ports/llm/contracts.ts`; usage services re-export and consume that normalized port contract rather than defining a second metric shape.
 - `GuardrailsService` sanitizes input, detects heuristic prompt-injection patterns, and applies its own in-memory input rate limit. It is intentionally separate from the LLM call limiter.
 - `LlmUsageLimiterService` applies an in-memory rolling window and throws `AppError` with code `LLM_USAGE_LIMIT_EXCEEDED` when the configured request budget is exhausted.
 - `LlmUsageTrackerService` stores defensive copies for the current process, aggregates requests and tokens by provider/model, and represents unknown model prices as `null` rather than zero.
 - Application service and port surfaces use explicit named exports through `src/application/services/index.ts` and `src/application/index.ts`; no SDK types cross the application boundary.
+- The provider-neutral execution policy is documented in
+  [`src/application/services/README.md`](src/application/services/README.md),
+  while provider-specific execution behavior is documented in the LLM adapter
+  READMEs.
+- The obsolete infrastructure-level tool executor was removed after all adapters migrated to the application execution policy; provider-specific barrels expose only their clients and mappers.

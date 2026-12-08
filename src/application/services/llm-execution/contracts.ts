@@ -16,6 +16,7 @@ export const LLM_ERROR_CODES = {
   streamProviderError: 'LLM_STREAM_PROVIDER_ERROR',
 } as const;
 
+/** Stable error-code union exposed by the shared execution policy. */
 export type LlmErrorCode = (typeof LLM_ERROR_CODES)[keyof typeof LLM_ERROR_CODES];
 
 /** Accumulated usage counters for one logical execution. */
@@ -33,6 +34,7 @@ export interface ToolExecutionResult {
   isError: boolean;
 }
 
+/** Configuration required to execute provider-neutral tool calls. */
 export interface ExecuteToolCallsOptions {
   definitions: readonly LlmToolDefinition[];
   executor?: LlmToolExecutor;

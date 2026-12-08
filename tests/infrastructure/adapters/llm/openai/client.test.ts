@@ -2,6 +2,7 @@ import type OpenAI from 'openai';
 import { describe, expect, it, vi } from 'vitest';
 import { OpenAiClient } from '../../../../../src/infrastructure/adapters/llm/openai/client.js';
 
+/** Creates an isolated OpenAI SDK mock for adapter tests. */
 function createSdkMock() {
   return {
     responses: {
@@ -16,6 +17,7 @@ function createSdkMock() {
   };
 }
 
+/** Builds a minimal Responses API response fixture. */
 function response(
   output: unknown[],
   outputText: string,
@@ -34,6 +36,7 @@ function response(
   };
 }
 
+/** Builds an OpenAI function-call output fixture. */
 function functionCall(
   callId: string,
   name: string,
@@ -49,6 +52,7 @@ function functionCall(
   };
 }
 
+/** Yields mocked Responses API streaming events in order. */
 async function* streamEvents(events: unknown[]) {
   for (const event of events) {
     yield event;

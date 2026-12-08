@@ -7,15 +7,18 @@ import type {
   LlmToolDefinition,
 } from '../../../../application/index.js';
 
+/** Contains messages and the optional Anthropic system instruction. */
 export interface AnthropicMappedMessages {
   system?: string;
   messages: MessageParam[];
 }
 
 /**
- * Maps the neutral history into the Messages API shape.
- * System messages are returned separately because Anthropic accepts them in the
- * top-level `system` parameter.
+ * Maps neutral history and prompt into Anthropic messages and system text.
+ * @param history Previous neutral messages.
+ * @param prompt Current user prompt, when provided.
+ * @param systemPrompt Additional system instruction, when provided.
+ * @returns Anthropic messages and the optional top-level system text.
  */
 export function mapMessages(
   history: readonly LlmMessage[] = [],
@@ -48,6 +51,11 @@ export function mapMessages(
   };
 }
 
+/**
+ * Maps one neutral message into the Anthropic message shape.
+ * @param message Neutral message to map.
+ * @returns Anthropic-compatible message.
+ */
 export function mapMessage(message: LlmMessage): MessageParam {
   if (message.role === 'tool' && message.toolCallId !== undefined) {
     return {
@@ -72,7 +80,11 @@ export function mapMessage(message: LlmMessage): MessageParam {
   };
 }
 
-/** Maps a neutral tool definition to Anthropic's Messages API tool shape. */
+/**
+ * Maps one neutral tool definition into Anthropic JSON Schema format.
+ * @param tool Neutral tool definition.
+ * @returns Anthropic-compatible tool definition.
+ */
 export function mapTool(tool: LlmToolDefinition): Tool {
   return {
     name: tool.name,
@@ -81,7 +93,11 @@ export function mapTool(tool: LlmToolDefinition): Tool {
   };
 }
 
-/** Maps all neutral tool definitions while preserving their declaration order. */
+/**
+ * Maps all neutral tools while preserving declaration order.
+ * @param tools Neutral tool definitions.
+ * @returns Anthropic-compatible tool definitions.
+ */
 export function mapTools(tools: readonly LlmToolDefinition[] = []): Tool[] {
   return tools.map(mapTool);
 }

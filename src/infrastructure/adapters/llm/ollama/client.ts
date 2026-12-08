@@ -28,12 +28,21 @@ import {
 
 const PROVIDER_ERROR_CODE = 'LLM_PROVIDER_ERROR';
 
+/** Configures Ollama generation and chat-level request options. */
 export interface OllamaChatOptions extends Partial<Options> {
   think?: boolean | 'high' | 'medium' | 'low';
   keep_alive?: string | number;
 }
 
+/** Implements Ollama chat, streaming, and iterative tool execution. */
 export class OllamaClient implements LlmClient {
+  /**
+   * Creates an Ollama adapter with host, generation options, and policies.
+   * @param client Ollama SDK client.
+   * @param model Ollama model name.
+   * @param options Default Ollama generation options.
+   * @param dependencies Optional limiter and usage tracker.
+   */
   private readonly client: Ollama;
 
   public constructor(
@@ -53,7 +62,13 @@ export class OllamaClient implements LlmClient {
     this.client = new Ollama({ host, fetch: fetchImplementation });
   }
 
+  /**
+   * Executes Ollama chat requests and iterative tool messages.
+   * @param request Neutral prompt, history, tools, and limits.
+   * @returns Normalized response with aggregated usage.
+   */
   public async ask(request: LlmRequest): Promise<LlmResponse> {
+    // Map the neutral conversation before entering the Ollama tool loop.
     const mappedMessages = mapMessages(
       request.history,
       request.prompt,
@@ -65,6 +80,7 @@ export class OllamaClient implements LlmClient {
     const defaults = getLlmDefaults();
     const maxIterations = normalizeLlmLimit(request.maxIterations, defaults.maxIterations, 'maxIterations');
     const maxToolCalls = normalizeLlmLimit(request.maxToolCalls, defaults.maxToolCalls, 'maxToolCalls');
+    // Preserve conversation messages while Ollama requests tool results.
     const messages: Message[] = [...mappedMessages.messages];
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
@@ -73,7 +89,9 @@ export class OllamaClient implements LlmClient {
     let toolCallCount = 0;
 
     try {
+      // Repeat chat requests while Ollama returns tool calls.
       for (let iteration = 0; iteration < maxIterations; iteration += 1) {
+        // Consume one limiter unit immediately before the physical chat request.
         this.dependencies.limiter?.consume();
         const response = await this.client.chat(this.buildChatRequest(
           messages,
@@ -88,6 +106,7 @@ export class OllamaClient implements LlmClient {
           normalizeTokenCount(response.eval_count, 'eval_count'),
         );
 
+        // Collect assistant text and convert provider tool calls to neutral calls.
         if (response.message.content.length > 0) {
           textParts.push(response.message.content);
         }
@@ -125,6 +144,7 @@ export class OllamaClient implements LlmClient {
           );
         }
 
+        // Replay the assistant call, execute tools, and append result messages.
         messages.push({
           role: 'assistant',
           content: response.message.content,
@@ -154,7 +174,13 @@ export class OllamaClient implements LlmClient {
     }
   }
 
+  /**
+   * Streams Ollama messages and continues tool calls until completion.
+   * @param request Neutral prompt, history, tools, limits, and callback.
+   * @returns Normalized streamed response with aggregated usage.
+   */
   public async stream(request: LlmRequest): Promise<LlmResponse> {
+    // Map the neutral conversation before opening the first Ollama stream.
     const mappedMessages = mapMessages(
       request.history,
       request.prompt,
@@ -174,7 +200,9 @@ export class OllamaClient implements LlmClient {
     let toolCallCount = 0;
 
     try {
+      // Repeat streams while tool calls require another chat request.
       for (let iteration = 0; iteration < maxIterations; iteration += 1) {
+        // Consume one physical stream and reconstruct tool-call fragments.
         const streamed = await this.consumeStream(
           messages,
           tools,
@@ -186,6 +214,7 @@ export class OllamaClient implements LlmClient {
           textParts.push(streamed.text);
         }
 
+        // Convert reconstructed calls and update text, usage, and tool statistics.
         const mappedCalls = mapToolCalls(streamed.toolCalls);
         toolCallCount += mappedCalls.length;
         mappedCalls.forEach((call) => toolsUsed.add(call.name));
@@ -218,6 +247,7 @@ export class OllamaClient implements LlmClient {
           );
         }
 
+        // Replay the streamed assistant call, execute tools, and append results.
         messages.push({
           role: 'assistant',
           content: streamed.text,
@@ -247,6 +277,12 @@ export class OllamaClient implements LlmClient {
     }
   }
 
+  /**
+   * Consumes one Ollama stream and merges its tool-call fragments.
+   * @param request Ollama chat request.
+   * @param originalRequest Original neutral request.
+   * @returns Reconstructed stream result.
+   */
   private async consumeStream(
     messages: Message[],
     tools: ReturnType<typeof mapTools>,
@@ -260,6 +296,7 @@ export class OllamaClient implements LlmClient {
     let outputTokens = 0;
 
     try {
+      // Consume one limiter unit immediately before opening the physical stream.
       this.dependencies.limiter?.consume();
       const response = await this.client.chat(this.buildChatRequest(
         messages,
@@ -268,6 +305,7 @@ export class OllamaClient implements LlmClient {
         maxTokens,
       ));
 
+      // Read text, merge tool-call fragments, and retain the latest usage counts.
       for await (const chunk of response) {
         validateResponse(chunk);
         if (chunk.message.content.length > 0) {
@@ -304,6 +342,11 @@ export class OllamaClient implements LlmClient {
     }
   }
 
+  /**
+   * Combines configured generation options with the iteration token limit.
+   * @param maxTokens Optional iteration output-token limit.
+   * @returns Ollama generation options.
+   */
   private buildOptions(maxTokens: number | undefined): Partial<Options> {
     const { think: _think, keep_alive: _keepAlive, ...options } = this.defaultOptions;
     return {
@@ -312,6 +355,13 @@ export class OllamaClient implements LlmClient {
     };
   }
 
+  /**
+   * Builds the provider request while preserving chat-level options.
+   * @param messages Ollama chat messages.
+   * @param tools Ollama function tools.
+   * @param maxTokens Optional output-token limit.
+   * @returns Ollama chat request.
+   */
   private buildChatRequest(
     messages: Message[],
     tools: ReturnType<typeof mapTools>,
@@ -343,6 +393,12 @@ export class OllamaClient implements LlmClient {
     };
   }
 
+  /**
+   * Selects the generation-token limit for a direct or tool iteration.
+   * @param request Neutral request containing optional limits.
+   * @param hasTools Whether tools are available.
+   * @returns Generation-token limit.
+   */
   private maxTokensForIteration(request: LlmRequest, hasTools: boolean): number | undefined {
     if (hasTools) {
       return request.maxTokensTools ?? request.maxTokens ?? this.defaultOptions.num_predict;
@@ -352,6 +408,7 @@ export class OllamaClient implements LlmClient {
   }
 }
 
+/** Contains one consumed Ollama stream and its reconstructed calls. */
 interface StreamResult {
   text: string;
   toolCalls: ToolCall[];
@@ -359,6 +416,13 @@ interface StreamResult {
   outputTokens: number;
 }
 
+/**
+ * Builds and validates one normalized Ollama response.
+ * @param response Provider response to normalize.
+ * @param toolsUsed Names of tools used during execution.
+ * @param toolCalls Tool calls returned by the provider.
+ * @returns Neutral LLM response.
+ */
 function createResponse(
   textParts: readonly string[],
   providerRequests: number,
@@ -387,6 +451,10 @@ function createResponse(
   };
 }
 
+/**
+ * Validates the safe Ollama response fields consumed by the adapter.
+ * @param response Ollama response to validate.
+ */
 function validateResponse(response: ChatResponse): void {
   if (
     response === null
@@ -429,6 +497,12 @@ function validateResponse(response: ChatResponse): void {
   }
 }
 
+/**
+ * Validates and normalizes one Ollama token counter.
+ * @param value Counter reported by Ollama.
+ * @param name Counter name used in errors.
+ * @returns Non-negative token count.
+ */
 function normalizeTokenCount(value: unknown, name: string): number {
   if (value === undefined) {
     return 0;
@@ -444,6 +518,12 @@ function normalizeTokenCount(value: unknown, name: string): number {
   );
 }
 
+/**
+ * Validates an optional positive output-token limit.
+ * @param value Optional output-token limit.
+ * @param name Limit name used in errors.
+ * @returns Validated limit or undefined.
+ */
 function normalizeOptionalLimit(value: number | undefined, name: string): number | undefined {
   if (value === undefined) {
     return undefined;
@@ -456,6 +536,10 @@ function normalizeOptionalLimit(value: number | undefined, name: string): number
   return value;
 }
 
+/**
+ * Validates the supported Ollama generation options.
+ * @param options Ollama generation options to validate.
+ */
 function validateOptions(options: Partial<Options>): void {
   if (options.num_predict !== undefined
     && (!Number.isInteger(options.num_predict) || options.num_predict < 1)) {
@@ -466,10 +550,21 @@ function validateOptions(options: Partial<Options>): void {
   }
 }
 
+/**
+ * Normalizes Ollama text for the neutral response contract.
+ * @param text Provider text to normalize.
+ * @returns Trimmed text with collapsed whitespace.
+ */
 function normalizeText(text: string): string {
   return text.trim().replace(/\s+/g, ' ');
 }
 
+/**
+ * Merges one streamed Ollama tool-call fragment into its accumulator.
+ * @param previous Previously accumulated tool call.
+ * @param current New tool-call fragment.
+ * @returns Merged tool call.
+ */
 function mergeToolCall(previous: ToolCall | undefined, current: ToolCall): ToolCall {
   if (previous === undefined) {
     return current;

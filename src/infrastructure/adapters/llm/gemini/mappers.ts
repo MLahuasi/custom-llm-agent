@@ -12,12 +12,19 @@ import type {
 import { AppError } from '../../../../shared/index.js';
 import type { ToolExecutionResult } from '../../../../application/services/llm-execution/index.js';
 
+/** Contains Gemini contents and the optional system instruction. */
 export interface GeminiMappedMessages {
   contents: Content[];
   systemInstruction?: Content;
 }
 
-/** Maps neutral history and the current prompt into Gemini contents. */
+/**
+ * Maps neutral history and prompt into Gemini Content objects.
+ * @param history Previous neutral messages.
+ * @param prompt Current user prompt, when provided.
+ * @param systemPrompt Additional system instruction, when provided.
+ * @returns Gemini contents and the optional system instruction.
+ */
 export function mapMessages(
   history: readonly LlmMessage[] = [],
   prompt?: string,
@@ -51,6 +58,11 @@ export function mapMessages(
   };
 }
 
+/**
+ * Maps one neutral message into Gemini user or model Content.
+ * @param message Neutral message to map.
+ * @returns Gemini-compatible content.
+ */
 export function mapMessage(message: LlmMessage): Content {
   if (message.role === 'tool' && message.toolCallId !== undefined && message.toolName !== undefined) {
     return {
@@ -73,7 +85,11 @@ export function mapMessage(message: LlmMessage): Content {
   };
 }
 
-/** Maps a neutral tool definition to Gemini's function declaration shape. */
+/**
+ * Maps one neutral tool definition into a Gemini declaration.
+ * @param tool Neutral tool definition.
+ * @returns Gemini function declaration.
+ */
 export function mapTool(tool: LlmToolDefinition): FunctionDeclaration {
   return {
     name: tool.name,
@@ -82,14 +98,22 @@ export function mapTool(tool: LlmToolDefinition): FunctionDeclaration {
   };
 }
 
-/** Maps all neutral tool definitions while preserving their declaration order. */
+/**
+ * Maps all neutral tools while preserving declaration order.
+ * @param tools Neutral tool definitions.
+ * @returns Gemini function declarations.
+ */
 export function mapTools(
   tools: readonly LlmToolDefinition[] = [],
 ): FunctionDeclaration[] {
   return tools.map(mapTool);
 }
 
-/** Maps Gemini function calls into the neutral tool-call contract. */
+/**
+ * Maps Gemini function calls into validated neutral tool calls.
+ * @param calls Gemini function calls to map.
+ * @returns Neutral tool calls in provider order.
+ */
 export function mapToolCalls(calls: readonly FunctionCall[] = []): LlmToolCall[] {
   return calls.map((call, index) => {
     if (call.name === undefined || call.name.length === 0) {
@@ -107,7 +131,11 @@ export function mapToolCalls(calls: readonly FunctionCall[] = []): LlmToolCall[]
   });
 }
 
-/** Maps a shared tool execution result to a Gemini function response part. */
+/**
+ * Maps one safe execution result into a Gemini function response part.
+ * @param result Safe result returned by the shared tool policy.
+ * @returns Gemini function response part.
+ */
 export function mapToolResult(result: ToolExecutionResult): Part {
   return {
     functionResponse: {

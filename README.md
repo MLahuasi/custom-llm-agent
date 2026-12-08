@@ -79,28 +79,37 @@ requests, respuestas, historial, uso y tools. No importa SDKs ni tipos de
 infraestructura.
 
 `LlmUsage` es el contrato único de uso normalizado e incluye `provider`, `model`,
-`providerRequests`, `inputTokens` y `outputTokens`. Los servicios se exponen desde
-`src/application/services/` y desde el barrel raíz de application.
+`providerRequests`, `inputTokens` y `outputTokens`. `LlmRequest` también admite
+`maxTokensTools` para separar el límite de respuestas directas del límite de cada
+iteración que utilice tools.
+
+La política compartida de `src/application/services/llm-execution/` valida límites,
+ejecuta tools en paralelo conservando el orden, deduplica llamadas, serializa
+resultados de forma segura y acumula requests y tokens sin depender de SDKs.
 
 `LlmUsageTrackerService` calcula costos estimados para modelos conocidos. Cuando
 un modelo no tiene precio configurado, los costos se devuelven como `null`; no se
 interpreta como costo cero.
 
 `src/infrastructure/adapters/llm/anthropic/` implementa `AnthropicClient` con
-`ask`, streaming, historial, ejecución iterativa de tools y métricas normalizadas.
+`ask`, streaming, historial, ejecución iterativa de tools —incluido el ciclo
+completo durante streaming— y métricas normalizadas.
 
 `src/infrastructure/adapters/llm/gemini/` implementa `GeminiClient` con el mismo
 contrato usando `@google/genai`, streaming, historial, ejecución iterativa de
-function calls y métricas normalizadas.
+function calls, preservación del `Content` del modelo, deduplicación y métricas
+acumuladas.
 
 `src/infrastructure/adapters/llm/groq/` implementa `GroqClient` con el mismo
 contrato usando `groq-sdk`, Chat Completions, streaming, reconstrucción de tool
-calls fragmentadas, ejecución iterativa y métricas normalizadas.
+calls fragmentadas, `max_completion_tokens`, uso streaming desde `x_groq.usage`,
+ejecución iterativa y métricas normalizadas.
 
 `src/infrastructure/adapters/llm/ollama/` implementa `OllamaClient` con el mismo
 contrato usando `ollama`, host configurable, chat, streaming, reconstrucción de
 tool calls, ejecución iterativa y métricas basadas en `prompt_eval_count` y
-`eval_count`.
+`eval_count`. Conserva `think`, `keep_alive`, opciones de generación, system
+prompt y mensajes de resultados de tools.
 
 `src/infrastructure/adapters/llm/openai/` implementa `OpenAiClient` con el mismo
 contrato de chat mediante Responses API. También implementa el puerto separado
@@ -118,9 +127,10 @@ const client = new OpenAiClient(
 ```
 
 Ambos adaptadores reciben sus clientes SDK por constructor para permitir composición
-manual y pruebas sin red. Las métricas normalizadas aplican al chat; embeddings
-devuelve únicamente vectores. Consulta los README locales para las reglas de cada
-adaptador.
+manual y pruebas sin red. Todos los adaptadores aceptan dependencias opcionales de
+limiter y tracker: el limiter se consume antes de cada llamada física y el tracker
+registra una métrica agregada por ejecución. OpenAI aplica las mismas políticas a
+embeddings; sus métodos públicos devuelven únicamente vectores.
 
 ## Arquitectura
 
@@ -138,30 +148,21 @@ Consulta [ARCHITECTURE.md](ARCHITECTURE.md) para las reglas técnicas completas.
 
 ### Diagrama informativo
 
-```text
-                         ┌──────────────────────┐
-                         │  Presentation / CLI  │
-                         └──────────┬───────────┘
-                                    │ input ports
-                                    ▼
-                         ┌──────────────────────┐
-                         │ Application Use Cases│
-                         └───────┬────────┬─────┘
-                                 │        │ output ports
-                                 │        ▼
-                                 │  ┌──────────────────────┐
-                                 │  │ Infrastructure        │
-                                 │  │ LLM / Persistence     │
-                                 │  └──────────┬───────────┘
-                                 │             │
-                                 ▼             │
-                         ┌──────────────────────┐
-                         │       Domain         │
-                         └──────────────────────┘
+```mermaid
+flowchart TD
+    presentation["Presentation / CLI"]
+    application["Application Use Cases"]
+    domain["Domain"]
+    infrastructure["Infrastructure<br/>LLM / Persistence"]
+    shared["Shared<br/>environment, errors and cross-cutting code"]
 
-        ┌────────────────────────────────────────────────────┐
-        │ Shared: environment, errors and cross-cutting code │
-        └────────────────────────────────────────────────────┘
+    presentation -->|input ports| application
+    application -->|output ports| infrastructure
+    application --> domain
+    infrastructure --> domain
+    shared -.-> presentation
+    shared -.-> application
+    shared -.-> infrastructure
 ```
 
 Cada carpeta de `src/` tiene un barrel `index.ts`. Los consumidores externos de una capa importan desde el barrel raíz de esa capa, por ejemplo `./shared/index.js`. Los barrels usan exports nombrados explícitos.

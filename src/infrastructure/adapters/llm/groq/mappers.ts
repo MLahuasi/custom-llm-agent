@@ -12,11 +12,18 @@ import type {
 import { AppError } from '../../../../shared/index.js';
 import type { ToolExecutionResult } from '../../../../application/services/llm-execution/index.js';
 
+/** Contains messages mapped for Groq Chat Completions. */
 export interface GroqMappedMessages {
   messages: ChatCompletionMessageParam[];
 }
 
-/** Maps neutral history and the current prompt into Chat Completions messages. */
+/**
+ * Maps neutral history and prompt into Groq chat messages.
+ * @param history Previous neutral messages.
+ * @param prompt Current user prompt, when provided.
+ * @param systemPrompt Additional system instruction, when provided.
+ * @returns Groq-compatible chat messages.
+ */
 export function mapMessages(
   history: readonly LlmMessage[] = [],
   prompt?: string,
@@ -49,6 +56,11 @@ export function mapMessages(
   };
 }
 
+/**
+ * Maps one neutral message into the Groq chat message shape.
+ * @param message Neutral message to map.
+ * @returns Groq-compatible chat message.
+ */
 export function mapMessage(message: LlmMessage): ChatCompletionMessageParam {
   if (message.role === 'tool' && message.toolCallId !== undefined) {
     return {
@@ -68,7 +80,11 @@ export function mapMessage(message: LlmMessage): ChatCompletionMessageParam {
   };
 }
 
-/** Maps a neutral tool definition to Groq's Chat Completions tool shape. */
+/**
+ * Maps one neutral tool definition into a Groq function tool.
+ * @param tool Neutral tool definition.
+ * @returns Groq-compatible function tool.
+ */
 export function mapTool(tool: LlmToolDefinition): ChatCompletionTool {
   return {
     type: 'function',
@@ -80,14 +96,22 @@ export function mapTool(tool: LlmToolDefinition): ChatCompletionTool {
   };
 }
 
-/** Maps all neutral tool definitions while preserving declaration order. */
+/**
+ * Maps all neutral tools while preserving declaration order.
+ * @param tools Neutral tool definitions.
+ * @returns Groq-compatible tools.
+ */
 export function mapTools(
   tools: readonly LlmToolDefinition[] = [],
 ): ChatCompletionTool[] {
   return tools.map(mapTool);
 }
 
-/** Maps a Groq function call into the neutral tool-call contract. */
+/**
+ * Maps one Groq tool call and parses its JSON arguments.
+ * @param call Groq function call to map.
+ * @returns Neutral tool call.
+ */
 export function mapToolCall(call: ChatCompletionMessageToolCall): LlmToolCall {
   return {
     id: call.id,
@@ -96,14 +120,22 @@ export function mapToolCall(call: ChatCompletionMessageToolCall): LlmToolCall {
   };
 }
 
-/** Maps all function calls while preserving the provider's order. */
+/**
+ * Maps all Groq tool calls while preserving provider order.
+ * @param calls Groq function calls to map.
+ * @returns Neutral tool calls.
+ */
 export function mapToolCalls(
   calls: readonly ChatCompletionMessageToolCall[] = [],
 ): LlmToolCall[] {
   return calls.map(mapToolCall);
 }
 
-/** Maps a shared tool execution result to a Groq tool message. */
+/**
+ * Maps one safe execution result into a Groq tool message.
+ * @param result Safe result returned by the shared tool policy.
+ * @returns Groq-compatible tool message.
+ */
 export function mapToolResult(
   result: ToolExecutionResult,
 ): ChatCompletionToolMessageParam {
@@ -114,6 +146,11 @@ export function mapToolResult(
   };
 }
 
+/**
+ * Parses provider arguments and rejects non-object JSON values.
+ * @param value JSON arguments returned by Groq.
+ * @returns Parsed argument object.
+ */
 function parseArguments(value: string): Record<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(value);

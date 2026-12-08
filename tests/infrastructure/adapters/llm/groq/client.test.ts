@@ -2,6 +2,7 @@ import type Groq from 'groq-sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { GroqClient } from '../../../../../src/infrastructure/adapters/llm/groq/client.js';
 
+/** Creates an isolated Groq SDK mock for adapter tests. */
 function createSdkMock() {
   return {
     chat: {
@@ -18,6 +19,7 @@ function createSdkMock() {
   };
 }
 
+/** Builds a minimal Groq chat completion fixture. */
 function response(
   content: string | null,
   toolCalls: unknown[] = [],
@@ -41,6 +43,7 @@ function response(
   };
 }
 
+/** Builds a Groq tool-call fixture. */
 function toolCall(
   id: string,
   name: string,
@@ -53,6 +56,7 @@ function toolCall(
   };
 }
 
+/** Yields mocked Groq streaming chunks in order. */
 async function* streamChunks(chunks: unknown[]) {
   for (const chunk of chunks) {
     yield chunk;

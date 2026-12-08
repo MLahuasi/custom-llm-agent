@@ -30,14 +30,8 @@ npm run test:watch
 
 ## Architecture rules
 
-- `src/domain` contains business concepts and must not depend on infrastructure, presentation, SDKs, or environment access.
-- `src/application/use-cases` orchestrates application actions.
-- `src/application/ports` defines input and output contracts.
-- `src/application/services` contains provider-neutral application policies such as guardrails, request limiting, and usage tracking.
-- `src/infrastructure/adapters` implements external provider and persistence contracts.
-- `src/infrastructure/adapters/llm` contains provider-specific LLM implementations; `anthropic` must remain behind the neutral application port.
-- `src/presentation/cli` handles console input and output only.
-- `src/shared` contains reusable technical utilities and must not contain business rules.
+- Layer-specific structure and responsibilities are documented in the local README
+  files referenced by `ARCHITECTURE.md`; keep those boundaries unchanged.
 - Every future example of an agent, RAG flow, Function Calling flow, or Tools flow must be represented as an application use case.
 - Use explicit named exports in barrels; never use `export *`.
 - Imports crossing a layer must use the destination layer's root barrel, such as `./shared/index.js`.
@@ -59,6 +53,11 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - `LlmUsage` is defined only in `src/application/ports/llm/contracts.ts`; usage services must import or re-export that contract rather than duplicating it.
 - `GuardrailsService` and `LlmUsageLimiterService` are separate in-memory policies. The limiter uses `LLM_USAGE_LIMIT_EXCEEDED` for rejected calls.
 - `LlmUsageTrackerService` must preserve unknown costs as `null`, not zero, and must not persist data outside the current process.
+- `src/application/services/llm-execution` owns provider-neutral execution policy; see `src/application/services/README.md` for its detailed behavior.
+- LLM adapter behavior, provider mappings, streaming, tools, limits, embeddings,
+  and metrics are documented in `src/infrastructure/adapters/llm/README.md` and
+  the provider-specific README files. The limiter/tracker rules described there
+  remain mandatory for every adapter.
 
 ## Technical decision protocol
 
@@ -83,6 +82,20 @@ When adding a module or layer:
 3. Update the parent layer barrel when the module is part of that layer's public surface.
 4. Use `.js` in all ESM import specifiers.
 5. Check for circular imports before routing a file through a barrel.
+
+## Documentation and code comments
+
+- Every class, interface, constructor, method, and named function must have a
+  clear JSDoc description focused on what the component does.
+- Use `@param` for parameters and `@returns` for return values when they apply;
+  omit tags that do not apply.
+- Add short comments before complete logical blocks such as validation,
+  conditionals, loops, provider calls, tool execution, result reading,
+  streaming callbacks, and metric accumulation.
+- Do not write line-by-line comments or comments that merely repeat the code.
+- This documentation style applies to all current and future project code,
+  including private helpers and test helper functions. Anonymous test callbacks
+  do not require JSDoc.
 
 ## Scope discipline
 

@@ -21,7 +21,15 @@ import { mapMessages, mapTools } from './mappers.js';
 
 const PROVIDER_ERROR_CODE = 'LLM_PROVIDER_ERROR';
 
+/** Implements the neutral LLM contract through Anthropic Messages API. */
 export class AnthropicClient implements LlmClient {
+  /**
+   * Creates an Anthropic adapter with injected client and execution policies.
+   * @param client Anthropic SDK client.
+   * @param model Anthropic model name.
+   * @param defaultMaxTokens Default output-token limit.
+   * @param dependencies Optional limiter and usage tracker.
+   */
   public constructor(
     private readonly client: Anthropic,
     private readonly model: string,
@@ -29,7 +37,13 @@ export class AnthropicClient implements LlmClient {
     private readonly dependencies: LlmExecutionDependencies = {},
   ) {}
 
+  /**
+   * Runs the manual assistant/tool-result loop until a final answer exists.
+   * @param request Neutral prompt, history, tools, and execution limits.
+   * @returns Normalized Anthropic response and aggregated usage.
+   */
   public async ask(request: LlmRequest): Promise<LlmResponse> {
+    // Convert the neutral request into Anthropic messages and tool definitions.
     const mappedMessages = mapMessages(
       request.history,
       request.prompt,
@@ -37,6 +51,7 @@ export class AnthropicClient implements LlmClient {
     );
     const tools = mapTools(request.tools);
     const messages: MessageParam[] = [...mappedMessages.messages];
+    // Resolve loop limits before making any provider request.
     const llmDefaults = getLlmDefaults();
     const maxIterations = normalizeLlmLimit(
       request.maxIterations,
@@ -48,12 +63,14 @@ export class AnthropicClient implements LlmClient {
       llmDefaults.maxToolCalls,
       'maxToolCalls',
     );
+    // Keep response text, tool statistics, and physical-call usage for this execution.
     const usage = new LlmUsageAccumulator();
     let toolCallCount = 0;
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
     const seenToolCalls = new Set<string>();
 
+    // Repeat provider calls until Anthropic returns text without tool requests.
     for (let iteration = 0; iteration < maxIterations; iteration += 1) {
       const message = await this.createMessage(
         messages,
@@ -61,6 +78,7 @@ export class AnthropicClient implements LlmClient {
         tools,
         this.maxTokensForIteration(request, tools.length > 0),
       );
+      // Add this physical request to the logical usage aggregate.
       usage.addRequest(message.usage.input_tokens, message.usage.output_tokens);
 
       const responseText = extractText(message);
@@ -73,6 +91,7 @@ export class AnthropicClient implements LlmClient {
       toolCalls.forEach((call) => toolsUsed.add(call.name));
 
       if (toolCalls.length === 0) {
+        // Build the final response when Anthropic no longer requests a tool.
         const text = normalizeText(textParts.join(''));
         if (text.length === 0) {
           throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
@@ -136,13 +155,20 @@ export class AnthropicClient implements LlmClient {
     );
   }
 
+  /**
+   * Streams every iteration and continues the tool loop when required.
+   * @param request Neutral prompt, history, tools, limits, and chunk callback.
+   * @returns Normalized streamed response and aggregated usage.
+   */
   public async stream(request: LlmRequest): Promise<LlmResponse> {
+    // Convert the neutral request into Anthropic's streaming message format.
     const mappedMessages = mapMessages(
       request.history,
       request.prompt,
       request.systemPrompt,
     );
     const tools = mapTools(request.tools);
+    // Resolve limits before opening the first provider stream.
     const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       getLlmDefaults().maxIterations,
@@ -153,6 +179,7 @@ export class AnthropicClient implements LlmClient {
       getLlmDefaults().maxToolCalls,
       'maxToolCalls',
     );
+    // Keep callback promises so every consumer receives all streamed text.
     const messages: MessageParam[] = [...mappedMessages.messages];
     const usage = new LlmUsageAccumulator();
     const callbackPromises: Promise<unknown>[] = [];
@@ -161,6 +188,7 @@ export class AnthropicClient implements LlmClient {
     const seenToolCalls = new Set<string>();
     let toolCallCount = 0;
 
+    // Repeat streamed calls until Anthropic returns a final text response.
     for (let iteration = 0; iteration < maxIterations; iteration += 1) {
       const message = await this.streamMessage(
         messages,
@@ -170,18 +198,22 @@ export class AnthropicClient implements LlmClient {
         request,
         callbackPromises,
       );
+      // Add usage after the provider has completed this streamed iteration.
       usage.addRequest(message.usage.input_tokens, message.usage.output_tokens);
 
+      // Read text and tool requests before deciding whether another iteration is needed.
       const responseText = extractText(message);
       if (responseText.length > 0) {
         textParts.push(responseText);
       }
 
+      // Read the completed response and collect its text and tool requests.
       const toolCalls = message.content.filter(isToolUseBlock);
       toolCallCount += toolCalls.length;
       toolCalls.forEach((call) => toolsUsed.add(call.name));
 
       if (toolCalls.length === 0) {
+        // Wait for callbacks before validating and returning the final response.
         await Promise.all(callbackPromises);
         const text = normalizeText(textParts.join(''));
         if (text.length === 0) {
@@ -199,6 +231,7 @@ export class AnthropicClient implements LlmClient {
       }
 
       if (toolCallCount > maxToolCalls) {
+        // Enforce the global tool-call budget before executing more tools.
         throw new AppError(
           'The maximum number of tool calls was exceeded.',
           'LLM_MAX_TOOL_CALLS_EXCEEDED',
@@ -206,12 +239,15 @@ export class AnthropicClient implements LlmClient {
       }
 
       if (iteration === maxIterations - 1) {
+        // Prevent another provider request after reaching the iteration limit.
         throw new AppError(
           'The maximum number of LLM iterations was exceeded.',
           'LLM_MAX_ITERATIONS_EXCEEDED',
         );
       }
 
+      // Replay assistant content before appending safe tool results.
+      // Replay the assistant request, execute tools, and send their results back.
       messages.push({ role: 'assistant', content: message.content });
       const results = await executeToolCalls(
         toolCalls.map((call) => ({
@@ -242,6 +278,16 @@ export class AnthropicClient implements LlmClient {
     );
   }
 
+  /**
+   * Consumes one provider stream and waits for its final message.
+   * @param messages Provider messages to send.
+   * @param system System instruction, when configured.
+   * @param tools Provider tool definitions.
+   * @param maxTokens Output-token limit for the request.
+   * @param request Original neutral request.
+   * @param callbackPromises Pending streaming callbacks.
+   * @returns Completed provider message.
+   */
   private async streamMessage(
     messages: MessageParam[],
     system: string | undefined,
@@ -251,6 +297,7 @@ export class AnthropicClient implements LlmClient {
     callbackPromises: Promise<unknown>[],
   ): Promise<Message> {
     try {
+      // Consume one limiter unit immediately before opening the physical stream.
       this.dependencies.limiter?.consume();
       const stream = this.client.messages.stream({
         model: this.model,
@@ -260,6 +307,7 @@ export class AnthropicClient implements LlmClient {
         ...(tools.length > 0 ? { tools } : {}),
       });
 
+      // Forward text deltas while retaining callback promises for completion.
       stream.on('text', (delta) => {
         if (request.onChunk !== undefined) {
           callbackPromises.push(Promise.resolve(request.onChunk(delta)));
@@ -279,6 +327,14 @@ export class AnthropicClient implements LlmClient {
     }
   }
 
+  /**
+   * Performs one non-streaming physical request after consuming the limiter.
+   * @param messages Provider messages to send.
+   * @param system System instruction, when configured.
+   * @param tools Provider tool definitions.
+   * @param maxTokens Output-token limit for the request.
+   * @returns Completed provider message.
+   */
   private async createMessage(
     messages: MessageParam[],
     system: string | undefined,
@@ -286,6 +342,7 @@ export class AnthropicClient implements LlmClient {
     maxTokens: number | undefined,
   ): Promise<Message> {
     try {
+      // Consume one limiter unit immediately before the physical provider call.
       this.dependencies.limiter?.consume();
       return await this.client.messages.create({
         model: this.model,
@@ -302,6 +359,12 @@ export class AnthropicClient implements LlmClient {
     }
   }
 
+  /**
+   * Selects the direct or tool-loop output-token limit for one iteration.
+   * @param request Neutral request containing optional limits.
+   * @param hasTools Whether the iteration exposes tools.
+   * @returns Output-token limit for the provider call.
+   */
   private maxTokensForIteration(request: LlmRequest, hasTools: boolean): number {
     if (hasTools) {
       return request.maxTokensTools ?? request.maxTokens ?? this.defaultMaxTokens;
@@ -311,26 +374,51 @@ export class AnthropicClient implements LlmClient {
   }
 }
 
+/**
+ * Extracts text blocks from one Anthropic message.
+ * @param message Anthropic message to inspect.
+ * @returns Concatenated text content.
+ */
 function extractText(message: Message): string {
   return message.content.filter(isTextBlock).map((block) => block.text).join('');
 }
 
+/**
+ * Normalizes provider text for the neutral response contract.
+ * @param text Provider text to normalize.
+ * @returns Trimmed text with collapsed whitespace.
+ */
 function normalizeText(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Converts a provider tool input into the neutral argument object.
+ * @param input Provider tool input.
+ * @returns Object-shaped tool arguments.
+ */
 function toArguments(input: unknown): Record<string, unknown> {
   return input !== null && typeof input === 'object' && !Array.isArray(input)
     ? input as Record<string, unknown>
     : input as Record<string, unknown>;
 }
 
+/**
+ * Identifies Anthropic text content blocks.
+ * @param block Content block to inspect.
+ * @returns True when the block contains text.
+ */
 function isTextBlock(
   block: ContentBlock,
 ): block is Extract<ContentBlock, { type: 'text' }> {
   return block.type === 'text';
 }
 
+/**
+ * Identifies Anthropic tool-use content blocks.
+ * @param block Content block to inspect.
+ * @returns True when the block requests a tool.
+ */
 function isToolUseBlock(
   block: ContentBlock,
 ): block is Extract<ContentBlock, { type: 'tool_use' }> {

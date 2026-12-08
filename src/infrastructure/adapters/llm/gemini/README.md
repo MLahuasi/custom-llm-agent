@@ -8,13 +8,16 @@ const client = new GeminiClient(gemini, 'gemini-2.5-flash', 1024);
 ```
 
 El tercer argumento es el límite predeterminado de tokens de salida. Cada
-operación puede sobrescribirlo con `LlmRequest.maxTokens`.
+operación puede sobrescribirlo con `LlmRequest.maxTokens`; `maxTokensTools`
+controla las iteraciones que ejecutan function calls. El cuarto argumento
+permite inyectar limiter y tracker.
 
 ## Comportamiento
 
 - `ask` usa `models.generateContent`.
 - `stream` usa `models.generateContentStream` y entrega cada delta mediante
   `onChunk`.
+- `ask` y `stream` repiten solicitudes hasta que no quedan function calls.
 - El historial neutral se convierte a `Content[]`; los mensajes `system` se
   envían como `systemInstruction`.
 - Las tools se declaran como `functionDeclarations` y sus resultados como
@@ -23,6 +26,8 @@ operación puede sobrescribirlo con `LlmRequest.maxTokens`.
   compartidos de iteraciones y tools.
 - Los contenidos `model` y `user` se reconstruyen entre iteraciones para
   continuar la conversación.
+- Cada llamada física consume el limiter y cada ejecución terminada registra
+  requests y tokens agregados en el tracker, si fue inyectado.
 
 Los tokens ausentes se normalizan a cero. Las respuestas vacías, métricas
 inválidas y errores del SDK se convierten en `AppError` sin exponer payloads,
