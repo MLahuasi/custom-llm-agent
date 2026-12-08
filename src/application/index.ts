@@ -48,6 +48,7 @@ export {
   LlmUsageLimiterService,
   LlmUsageTrackerService,
   LlmUsageAccumulator,
+  LlmSelectorService,
   normalizeLlmLimit,
 } from './services/index.js';
 export type {

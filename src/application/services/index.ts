@@ -33,6 +33,8 @@ export {
   LlmUsageLimiterService,
   LlmUsageTrackerService,
 } from './llm-usage/index.js';
+
+export { LlmSelectorService } from './llm-selection/index.js';
 export type {
   LlmUsage,
   LlmUsageCost,
