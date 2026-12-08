@@ -13,7 +13,11 @@ import type {
   LlmRequest,
   LlmResponse,
 } from '../../../../application/index.js';
-import { executeToolCalls } from '../tool-executor.js';
+import {
+  executeToolCalls,
+  LlmUsageAccumulator,
+  normalizeLlmLimit,
+} from '../../../../application/services/llm-execution/index.js';
 import {
   mapMessages,
   mapToolCall,
@@ -92,19 +96,17 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     const tools = mapTools(request.tools);
     const input: ResponseInput = [...mappedMessages.input];
     const llmDefaults = getLlmDefaults();
-    const maxIterations = normalizeLimit(
+    const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       llmDefaults.maxIterations,
       'maxIterations',
     );
-    const maxToolCalls = normalizeLimit(
+    const maxToolCalls = normalizeLlmLimit(
       request.maxToolCalls,
       llmDefaults.maxToolCalls,
       'maxToolCalls',
     );
-    let providerRequests = 0;
-    let inputTokens = 0;
-    let outputTokens = 0;
+    const usageAccumulator = new LlmUsageAccumulator();
     let toolCallCount = 0;
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
@@ -115,13 +117,11 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         input,
         mappedMessages.instructions,
         tools,
-        request.maxTokens,
+        this.maxTokensForIteration(request, tools.length > 0),
       );
       validateResponse(response);
-      providerRequests += 1;
       const usage = normalizeUsage(response);
-      inputTokens += usage.inputTokens;
-      outputTokens += usage.outputTokens;
+      usageAccumulator.addRequest(usage.inputTokens, usage.outputTokens);
 
       const responseText = normalizeText(response.output_text);
       if (responseText.length > 0) {
@@ -143,9 +143,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
           usage: {
             provider: 'openai',
             model: this.model,
-            providerRequests,
-            inputTokens,
-            outputTokens,
+            ...usageAccumulator.snapshot(),
           },
           toolsUsed: [...toolsUsed],
           toolCallCount,
@@ -169,9 +167,11 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       input.push(...toResponseInputItems(response.output));
       const results = await executeToolCalls(
         toolCalls.map(mapToolCall),
-        request.tools ?? [],
-        request.toolExecutor,
-        seenToolCalls,
+        {
+          definitions: request.tools ?? [],
+          executor: request.toolExecutor,
+          seenCalls: seenToolCalls,
+        },
       );
       input.push(...results.map(mapToolResult));
     }
@@ -191,19 +191,17 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     const tools = mapTools(request.tools);
     const input: ResponseInput = [...mappedMessages.input];
     const llmDefaults = getLlmDefaults();
-    const maxIterations = normalizeLimit(
+    const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       llmDefaults.maxIterations,
       'maxIterations',
     );
-    const maxToolCalls = normalizeLimit(
+    const maxToolCalls = normalizeLlmLimit(
       request.maxToolCalls,
       llmDefaults.maxToolCalls,
       'maxToolCalls',
     );
-    let providerRequests = 0;
-    let inputTokens = 0;
-    let outputTokens = 0;
+    const usageAccumulator = new LlmUsageAccumulator();
     let toolCallCount = 0;
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
@@ -214,15 +212,13 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         input,
         mappedMessages.instructions,
         tools,
-        request.maxTokens,
+        this.maxTokensForIteration(request, tools.length > 0),
         request.onChunk,
       );
       const response = streamed.response;
       validateResponse(response);
-      providerRequests += 1;
       const usage = normalizeUsage(response);
-      inputTokens += usage.inputTokens;
-      outputTokens += usage.outputTokens;
+      usageAccumulator.addRequest(usage.inputTokens, usage.outputTokens);
 
       const responseText = normalizeText(
         streamed.text.length > 0 ? streamed.text : response.output_text,
@@ -249,9 +245,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
           usage: {
             provider: 'openai',
             model: this.model,
-            providerRequests,
-            inputTokens,
-            outputTokens,
+            ...usageAccumulator.snapshot(),
           },
           toolsUsed: [...toolsUsed],
           toolCallCount,
@@ -275,9 +269,11 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       input.push(...toResponseInputItems(response.output));
       const results = await executeToolCalls(
         resolvedToolCalls.map(mapToolCall),
-        request.tools ?? [],
-        request.toolExecutor,
-        seenToolCalls,
+        {
+          definitions: request.tools ?? [],
+          executor: request.toolExecutor,
+          seenCalls: seenToolCalls,
+        },
       );
       input.push(...results.map(mapToolResult));
     }
@@ -396,21 +392,20 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       );
     }
   }
+
+  private maxTokensForIteration(request: LlmRequest, hasTools: boolean): number {
+    if (hasTools) {
+      return request.maxTokensTools ?? request.maxTokens ?? this.defaultMaxTokens;
+    }
+
+    return request.maxTokens ?? this.defaultMaxTokens;
+  }
 }
 
 interface StreamResult {
   response: Response;
   text: string;
   toolCalls: ResponseFunctionToolCall[];
-}
-
-function normalizeLimit(value: number | undefined, fallback: number, name: string): number {
-  const limit = value ?? fallback;
-  if (!Number.isInteger(limit) || limit < 1) {
-    throw new AppError(`The ${name} limit is invalid.`, 'LLM_INVALID_LIMIT');
-  }
-
-  return limit;
 }
 
 function normalizeText(text: string): string {
