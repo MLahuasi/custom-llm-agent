@@ -1,6 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { parse } from "csv-parse/sync";
-import { AppError } from "../../../../shared/index.js";
+import {
+  AppError,
+  SUPPORTED_LLM_PROVIDERS,
+} from "../../../../shared/index.js";
 
 /** Column names required by the versioned LLM catalog CSV. */
 export const LLM_CATALOG_CSV_HEADERS = [
@@ -131,7 +134,7 @@ function validateCatalogRow(
 
   const [provider, model, type, inputPrice, outputPrice] = record;
 
-  if (!SUPPORTED_PROVIDERS.has(provider)) {
+  if (!SUPPORTED_LLM_PROVIDERS.has(provider)) {
     throw invalidRowError(lineNumber, "provider");
   }
 
@@ -195,10 +198,3 @@ function invalidRowError(lineNumber: number, field: string): AppError {
 }
 
 const DECIMAL_PATTERN = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
-const SUPPORTED_PROVIDERS = new Set([
-  "anthropic",
-  "gemini",
-  "groq",
-  "ollama",
-  "openai",
-]);

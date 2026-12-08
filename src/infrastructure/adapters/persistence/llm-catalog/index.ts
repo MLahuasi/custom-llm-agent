@@ -4,3 +4,4 @@ export {
   readLlmCatalogCsv,
   type LlmCatalogCsvRow,
 } from "./csv-reader.js";
+export { SqliteLlmCatalogAdapter } from "./sqlite-adapter.js";

@@ -5,3 +5,4 @@ export {
   OllamaClient,
   OpenAiClient,
 } from './adapters/index.js';
+export { SqliteLlmCatalogAdapter } from './adapters/index.js';
