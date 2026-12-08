@@ -13,12 +13,17 @@ export type {
 } from './ports/index.js';
 
 export {
+  executeToolCalls,
   GuardrailsService,
+  LLM_ERROR_CODES,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
+  LlmUsageAccumulator,
+  normalizeLlmLimit,
   PRICING,
 } from './services/index.js';
 export type {
+  ExecuteToolCallsOptions,
   GuardrailResult,
   GuardrailsConfig,
   InjectionPattern,
@@ -26,5 +31,8 @@ export type {
   LlmUsageLimitStats,
   LlmUsageLimiterOptions,
   LlmUsageSummary,
+  LlmErrorCode,
+  LlmExecutionUsage,
   RateLimiterConfig,
+  ToolExecutionResult,
 } from './services/index.js';

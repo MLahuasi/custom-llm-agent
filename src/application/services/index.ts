@@ -7,6 +7,19 @@ export type {
 } from './security/index.js';
 
 export {
+  executeToolCalls,
+  LLM_ERROR_CODES,
+  LlmUsageAccumulator,
+  normalizeLlmLimit,
+} from './llm-execution/index.js';
+export type {
+  ExecuteToolCallsOptions,
+  LlmErrorCode,
+  LlmExecutionUsage,
+  ToolExecutionResult,
+} from './llm-execution/index.js';
+
+export {
   LlmUsageLimiterService,
   LlmUsageTrackerService,
   PRICING,
