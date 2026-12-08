@@ -1,6 +1,6 @@
 # SPEC 11 — Selector y fábrica de clientes LLM
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 10
 > **Fecha:** 2026-12-08
 > **Objetivo:** Crear un componente reutilizable que seleccione un proveedor y modelo activos y devuelva una nueva instancia del cliente LLM neutral correspondiente.
@@ -87,27 +87,27 @@ La fábrica no devolverá SDKs, metadatos de proveedor ni tipos específicos de 
 
 ## Criterios de aceptación
 
-- [ ] Existe el puerto `LlmClientFactory` en la capa de aplicación.
-- [ ] Existe `LlmSelectorService` sin dependencias directas de SDKs.
-- [ ] La fábrica concreta está en infraestructura y exporta únicamente el contrato neutral hacia aplicación.
-- [ ] Un proveedor sin credencial configurada no aparece entre las opciones seleccionables.
-- [ ] Ollama aparece cuando tiene URL configurada, aunque no tenga API key.
-- [ ] Ollama utiliza `OLLAMA_API_KEY` como Bearer cuando la variable existe.
-- [ ] Solo aparecen modelos activos de tipo `chat` del catálogo.
-- [ ] Proveedores y modelos se muestran en orden alfabético.
-- [ ] Seleccionar un proveedor y modelo válido devuelve un `LlmClient` funcionalmente configurado.
-- [ ] Anthropic, OpenAI, Gemini, Groq y Ollama se pueden crear sin que sus tipos SDK crucen la capa de aplicación.
-- [ ] Cada llamada para la misma selección crea una nueva instancia.
-- [ ] La selección no realiza peticiones de salud ni comprueba conectividad.
-- [ ] Un proveedor no habilitado produce un error seguro y verificable.
-- [ ] Un modelo ausente o inactivo produce un error seguro y verificable.
-- [ ] Cancelar el flujo CLI devuelve `null` y permite regresar al menú sin error.
-- [ ] El selector CLI usa dependencias de entrada y salida inyectables en las pruebas.
-- [ ] Un OpenAI creado sin modelo de embeddings puede usarse para chat y rechaza embeddings con `EMBEDDING_MODEL_NOT_CONFIGURED`.
-- [ ] El selector no se conecta a los diez placeholders de SPEC 09.
-- [ ] Las pruebas no requieren credenciales reales, red ni proveedores ejecutándose.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
-- [ ] La documentación explica cómo un futuro caso de uso recibe uno o varios clientes mediante llamadas individuales.
+- [x] Existe el puerto `LlmClientFactory` en la capa de aplicación.
+- [x] Existe `LlmSelectorService` sin dependencias directas de SDKs.
+- [x] La fábrica concreta está en infraestructura y exporta únicamente el contrato neutral hacia aplicación.
+- [x] Un proveedor sin credencial configurada no aparece entre las opciones seleccionables.
+- [x] Ollama aparece cuando tiene URL configurada, aunque no tenga API key.
+- [x] Ollama utiliza `OLLAMA_API_KEY` como Bearer cuando la variable existe.
+- [x] Solo aparecen modelos activos de tipo `chat` del catálogo.
+- [x] Proveedores y modelos se muestran en orden alfabético.
+- [x] Seleccionar un proveedor y modelo válido devuelve un `LlmClient` funcionalmente configurado.
+- [x] Anthropic, OpenAI, Gemini, Groq y Ollama se pueden crear sin que sus tipos SDK crucen la capa de aplicación.
+- [x] Cada llamada para la misma selección crea una nueva instancia.
+- [x] La selección no realiza peticiones de salud ni comprueba conectividad.
+- [x] Un proveedor no habilitado produce un error seguro y verificable.
+- [x] Un modelo ausente o inactivo produce un error seguro y verificable.
+- [x] Cancelar el flujo CLI devuelve `null` y permite regresar al menú sin error.
+- [x] El selector CLI usa dependencias de entrada y salida inyectables en las pruebas.
+- [x] Un OpenAI creado sin modelo de embeddings puede usarse para chat y rechaza embeddings con `EMBEDDING_MODEL_NOT_CONFIGURED`.
+- [x] El selector no se conecta a los diez placeholders de SPEC 09.
+- [x] Las pruebas no requieren credenciales reales, red ni proveedores ejecutándose.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] La documentación explica cómo un futuro caso de uso recibe uno o varios clientes mediante llamadas individuales.
 
 ## Decisiones tomadas y descartadas
 
@@ -146,18 +146,3 @@ La fábrica no devolverá SDKs, metadatos de proveedor ni tipos específicos de 
 - Agregar proveedores o tipos de modelo nuevos.
 
 ---
-
-Plan de implementación
-
-1.  Crear contratos y exports.
-2.  Crear LlmSelectorService.
-3.  Definir errores seguros.
-4.  Crear la fábrica de infraestructura.
-5.  Implementar los cinco proveedores.
-6.  Hacer opcional el modelo de embeddings de OpenAI.
-7.  Añadir OLLAMA_API_KEY como Bearer opcional.
-8.  Crear el selector CLI.
-9.  Mantenerlo desacoplado de SPEC 09.
-10. Añadir pruebas.
-11. Actualizar barrels y documentación.
-12. Ejecutar typecheck, tests y build.
