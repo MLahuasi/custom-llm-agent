@@ -1,6 +1,6 @@
 # SPEC 09 — Menú CLI y composición de servicios
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 08
 > **Fecha:** 2026-11-27
 > **Objetivo:** Reemplazar el mensaje de arranque por un menú interactivo de consola que permita navegar por diez casos de uso provisionales y componga los servicios compartidos de la sesión.
@@ -75,26 +75,26 @@ El limiter, tracker y guardrails se crearán una sola vez y se conservarán mien
 
 ## Criterios de aceptación
 
-- [ ] `src/main.ts` carga el entorno, crea los tres servicios compartidos e inicia el menú.
-- [ ] La aplicación ya no termina mostrando únicamente `Custom LLM Agent initialized.`.
-- [ ] El menú muestra las diez opciones con sus nombres exactos y la opción `0. Salir`.
-- [ ] Introducir un número del `1` al `10` muestra el nombre del caso de uso seleccionado.
-- [ ] Cada opción seleccionada muestra el mensaje para presionar Enter y vuelve al menú principal al recibir Enter.
-- [ ] El menú continúa ejecutándose después de una opción inválida.
-- [ ] La opción `0` cierra readline y termina sin error.
-- [ ] Ctrl+C, EOF y el cierre de readline terminan limpiamente sin dejar preguntas pendientes.
-- [ ] Los errores recuperables se muestran sin cerrar el menú principal.
-- [ ] `GuardrailsService`, `LlmUsageLimiterService` y `LlmUsageTrackerService` son instancias únicas por ejecución.
-- [ ] `GUARDRAIL_MAX_INPUT_LENGTH` se documenta con valor predeterminado `8000`.
-- [ ] `LLM_MAX_REQUESTS` se documenta con valor predeterminado `20`.
-- [ ] `LLM_USAGE_WINDOW_MS` se documenta con valor predeterminado `600000`.
-- [ ] Los valores de configuración inválidos producen errores seguros y verificables.
-- [ ] `printLlmUsage` muestra requests de sesión, ventana, disponibilidad, tokens y costo estimado.
-- [ ] Un costo `null` se muestra como no disponible, no como `$0`.
-- [ ] El estado de uso se muestra al regresar de cada opción del menú.
-- [ ] Las pruebas de CLI no necesitan una terminal, credenciales ni red.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
-- [ ] `README.md`, `AGENTS.md` y `ARCHITECTURE.md` describen el menú y las variables nuevas.
+- [x] `src/main.ts` carga el entorno, crea los tres servicios compartidos e inicia el menú.
+- [x] La aplicación ya no termina mostrando únicamente `Custom LLM Agent initialized.`.
+- [x] El menú muestra las diez opciones con sus nombres exactos y la opción `0. Salir`.
+- [x] Introducir un número del `1` al `10` muestra el nombre del caso de uso seleccionado.
+- [x] Cada opción seleccionada muestra el mensaje para presionar Enter y vuelve al menú principal al recibir Enter.
+- [x] El menú continúa ejecutándose después de una opción inválida.
+- [x] La opción `0` cierra readline y termina sin error.
+- [x] Ctrl+C, EOF y el cierre de readline terminan limpiamente sin dejar preguntas pendientes.
+- [x] Los errores recuperables se muestran sin cerrar el menú principal.
+- [x] `GuardrailsService`, `LlmUsageLimiterService` y `LlmUsageTrackerService` son instancias únicas por ejecución.
+- [x] `GUARDRAIL_MAX_INPUT_LENGTH` se documenta con valor predeterminado `8000`.
+- [x] `LLM_MAX_REQUESTS` se documenta con valor predeterminado `20`.
+- [x] `LLM_USAGE_WINDOW_MS` se documenta con valor predeterminado `600000`.
+- [x] Los valores de configuración inválidos producen errores seguros y verificables.
+- [x] `printLlmUsage` muestra requests de sesión, ventana, disponibilidad, tokens y costo estimado.
+- [x] Un costo `null` se muestra como no disponible, no como `$0`.
+- [x] El estado de uso se muestra al regresar de cada opción del menú.
+- [x] Las pruebas de CLI no necesitan una terminal, credenciales ni red.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] `README.md`, `AGENTS.md` y `ARCHITECTURE.md` describen el menú y las variables nuevas.
 
 ## Decisiones tomadas y descartadas
 
@@ -129,15 +129,3 @@ El limiter, tracker y guardrails se crearán una sola vez y se conservarán mien
 - Archivo `.env` versionado o modificado automáticamente.
 
 ---
-
-Plan de implementación
-
-1. Crear lectores de configuración.
-2. Añadir variables a .env.template.
-3. Crear usage-utils.ts.
-4. Crear menu.ts.
-5. Implementar manejo de errores, salida, Ctrl+C y EOF.
-6. Actualizar main.ts.
-7. Mostrar el estado de consumo.
-8. Añadir pruebas.
-9. Actualizar barrels y documentación.
