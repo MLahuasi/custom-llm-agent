@@ -31,3 +31,20 @@ Consulta los README locales:
 
 Cada README de proveedor documenta el flujo de `ask`, streaming, historial,
 tools, límites, métricas y errores específicos de su cliente.
+
+## Fábrica y ciclo de vida
+
+`llm-client.factory.ts` implementa el puerto `LlmClientFactory` y es la única
+composición de infraestructura que construye los adaptadores de Anthropic, OpenAI,
+Gemini, Groq y Ollama. Antes de construir un SDK valida el proveedor y el modelo
+activo de tipo `chat` mediante el catálogo, y lee la configuración del proveedor
+inmediatamente antes de crear la instancia.
+
+Cada llamada a `create(selection)` devuelve una instancia nueva. No existe caché
+implícito ni comprobación de salud o conectividad; la llamada real al proveedor
+gestiona los errores de red. La aplicación recibe únicamente `LlmClient`, por lo
+que un caso de uso puede pedir varios clientes mediante llamadas individuales.
+
+Los códigos `LLM_PROVIDER_NOT_ENABLED`, `LLM_MODEL_NOT_AVAILABLE`,
+`LLM_INVALID_MODEL_TYPE` y `LLM_INCOMPLETE_CONFIGURATION` son estables y sus
+errores no contienen valores de credenciales.

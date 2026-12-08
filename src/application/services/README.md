@@ -16,3 +16,15 @@ casos de uso y por los adaptadores sin depender de SDKs de proveedores.
 
 Los clientes de Anthropic, Gemini, Groq, Ollama y OpenAI reutilizan esta política.
 Los SDKs permanecen aislados en `src/infrastructure/adapters/llm/`.
+
+## Selección de modelos
+
+`LlmSelectorService` consulta el `LlmCatalogReader`, conserva únicamente modelos
+activos de tipo `chat` y filtra los proveedores cuya configuración no está
+disponible. Devuelve selecciones ordenadas por proveedor y modelo sin importar
+ningún SDK. Las credenciales se comprueban mediante `optionalEnv` y nunca se
+incluyen en resultados o errores.
+
+El servicio no crea clientes. Un futuro caso de uso compone ambas piezas mediante
+inyección: obtiene una selección con `LlmSelectorService` y solicita cada cliente
+por separado a `LlmClientFactory`.

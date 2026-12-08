@@ -34,7 +34,7 @@ describe('LlmClientFactory', () => {
     ['gemini', 'GEMINI_API_KEY', GeminiClient],
     ['groq', 'GROQ_API_KEY', GroqClient],
   ] as const)('creates a new %s client without network access', (provider, variable, Client) => {
-    vi.stubEnv(variable, 'test-secret');
+    vi.stubEnv(variable, 'configured');
     const factory = new LlmClientFactory(createCatalog());
     const selection = { provider, model: `${provider}-model` };
 
@@ -48,7 +48,7 @@ describe('LlmClientFactory', () => {
 
   it('creates Ollama without an API key and adds Bearer when configured', async () => {
     vi.stubEnv('OLLAMA_BASE_URL', 'http://ollama.test');
-    vi.stubEnv('OLLAMA_API_KEY', 'ollama-secret');
+    vi.stubEnv('OLLAMA_API_KEY', 'configured');
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({
         model: 'ollama-model',
@@ -69,7 +69,7 @@ describe('LlmClientFactory', () => {
     await client.ask({ prompt: 'hello' });
 
     const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
-    expect(headers.get('authorization')).toBe('Bearer ollama-secret');
+    expect(headers.get('authorization')).toBe('Bearer configured');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -80,7 +80,7 @@ describe('LlmClientFactory', () => {
     expect(() => factory.create({ provider: 'unknown', model: 'model' })).toThrowError(
       expect.objectContaining({ code: 'LLM_PROVIDER_NOT_ENABLED' }),
     );
-    vi.stubEnv('OPENAI_API_KEY', 'secret-value');
+    vi.stubEnv('OPENAI_API_KEY', 'configured');
     (catalog.findActiveModel as ReturnType<typeof vi.fn>).mockReturnValue(undefined);
     expect(() => factory.create({ provider: 'openai', model: 'missing' })).toThrowError(
       expect.objectContaining({ code: 'LLM_MODEL_NOT_AVAILABLE' }),
@@ -90,7 +90,7 @@ describe('LlmClientFactory', () => {
     expect(() => factory.create({ provider: 'openai', model: 'model' })).toThrowError(
       expect.objectContaining({
         code: 'LLM_INCOMPLETE_CONFIGURATION',
-        message: expect.not.stringContaining('secret-value'),
+        message: expect.not.stringContaining('configured'),
       }),
     );
   });
