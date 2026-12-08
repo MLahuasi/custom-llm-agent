@@ -34,14 +34,14 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
    * Creates an OpenAI adapter with injected client and execution policies.
    * @param client OpenAI SDK client.
    * @param model OpenAI model name.
-   * @param embeddingModel OpenAI embedding model name.
+    * @param embeddingModel Optional OpenAI embedding model name.
    * @param defaultMaxTokens Default output-token limit.
    * @param dependencies Optional limiter and usage tracker.
    */
   public constructor(
     private readonly client: OpenAI,
     private readonly model: string,
-    private readonly embeddingModel: string,
+    private readonly embeddingModel: string | undefined,
     private readonly defaultMaxTokens = 1024,
     private readonly dependencies: LlmExecutionDependencies = {},
   ) {}
@@ -64,6 +64,9 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
   public async generateEmbeddings(
     texts: readonly string[],
   ): Promise<number[][]> {
+    // Reject embedding use before input validation or any provider interaction.
+    const embeddingModel = this.requireEmbeddingModel();
+
     // Validate the complete batch before consuming a limiter unit or calling OpenAI.
     validateEmbeddingInputs(texts);
 
@@ -71,7 +74,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       // Consume one limiter unit immediately before the physical embedding request.
       this.dependencies.limiter?.consume();
       const response = await this.client.embeddings.create({
-        model: this.embeddingModel,
+        model: embeddingModel,
         input: [...texts],
       });
       if (!Array.isArray(response.data)) {
@@ -102,7 +105,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       });
       this.dependencies.tracker?.record({
         provider: 'openai',
-        model: this.embeddingModel,
+        model: embeddingModel,
         providerRequests: 1,
         inputTokens: normalizeEmbeddingUsage(response.usage?.prompt_tokens),
         outputTokens: 0,
@@ -118,6 +121,21 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         'EMBEDDING_PROVIDER_ERROR',
       );
     }
+  }
+
+  /** Returns the configured embedding model or raises a stable application error.
+   *
+   * @returns Configured OpenAI embedding model identifier.
+   */
+  private requireEmbeddingModel(): string {
+    if (!this.embeddingModel) {
+      throw new AppError(
+        'The OpenAI embedding model is not configured.',
+        'EMBEDDING_MODEL_NOT_CONFIGURED',
+      );
+    }
+
+    return this.embeddingModel;
   }
 
   /**

@@ -16,6 +16,12 @@ El tercer argumento contiene opciones de generación de Ollama. `maxTokens` y
 argumento permite inyectar `fetch` en pruebas; el quinto permite inyectar limiter
 y tracker.
 
+La fábrica usa `OLLAMA_BASE_URL` (equivalente al host de Ollama) y el modelo de la
+selección del catálogo. `OLLAMA_API_KEY` es opcional: cuando existe, la fábrica
+inyecta un `fetch` que añade `Authorization: Bearer ...`; cuando no existe, las
+peticiones se realizan sin esa cabecera. El valor de la clave nunca se registra ni
+se incluye en errores.
+
 ## Comportamiento
 
 - `ask` y `stream` usan `ollama.chat`.

@@ -7,13 +7,13 @@ configurada de `OpenAI` inyectada por constructor:
 const client = new OpenAiClient(
   openai,
   'gpt-5',
-  'text-embedding-3-small',
+   'text-embedding-3-small',
   1024,
 );
 ```
 
 Los argumentos son, en orden, el SDK, el modelo de chat, el modelo de embeddings
-y el límite predeterminado de tokens de salida. `LlmRequest.maxTokens` puede
+opcional y el límite predeterminado de tokens de salida. `LlmRequest.maxTokens` puede
 sobrescribir el límite de chat por operación y `maxTokensTools` controla las
 iteraciones con function calls. El quinto argumento permite inyectar limiter y
 tracker.
@@ -36,6 +36,8 @@ tracker.
 - `generateEmbedding` genera un vector para un texto.
 - `generateEmbeddings` conserva el orden original mediante el índice devuelto por
   OpenAI.
+- Chat puede funcionar sin `OPENAI_EMBEDDING_MODEL`; una operación de embeddings
+  sin ese valor produce `EMBEDDING_MODEL_NOT_CONFIGURED` antes de llamar a OpenAI.
 - Textos vacíos, elementos vacíos y listas vacías producen `AppError`.
 - El puerto de embeddings devuelve únicamente `number[]` y `number[][]`; no expone
   métricas ni tipos del SDK.

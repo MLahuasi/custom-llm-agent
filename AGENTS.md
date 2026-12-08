@@ -4,7 +4,7 @@
 
 This repository contains a private Node.js ESM console application written in TypeScript. Its current entrypoint is `src/main.ts`, and the compiled entrypoint is `dist/main.js`.
 
-The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails and in-memory LLM usage control, and a provisional CLI menu. Functional agent use cases, RAG, and calls from the menu remain out of scope until later approved specs.
+The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection and in-memory LLM usage control, and a provisional CLI menu. Functional agent use cases, RAG, and calls from the menu remain out of scope until later approved specs.
 
 ## Runtime and package manager
 
@@ -46,6 +46,7 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 
 - Never commit `.env` or real credentials.
 - Use `.env.template` to document required variable names.
+- `OLLAMA_BASE_URL` configures the Ollama host; `OLLAMA_API_KEY` is optional Bearer authentication. `OPENAI_EMBEDDING_MODEL` is optional and is required only for OpenAI embeddings.
 - Use `src/shared/utils/environment.ts` for environment loading and validation.
 - Validate provider credentials immediately before the use case that needs them.
 - Do not include secret values in error messages, contexts, logs, tests, or documentation.
@@ -64,6 +65,9 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
   and metrics are documented in `src/infrastructure/adapters/llm/README.md` and
   the provider-specific README files. The limiter/tracker rules described there
   remain mandatory for every adapter.
+- `LlmSelectorService`, `LlmClientFactory`, and `runLlmSelector` must remain
+  separate: selection does not import SDKs, the factory returns only `LlmClient`,
+  and the CLI selector does not connect to the provisional menu.
 
 ## Technical decision protocol
 

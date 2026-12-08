@@ -6,6 +6,7 @@ export const ENVIRONMENT_VARIABLES = {
   anthropicApiKey: "ANTHROPIC_API_KEY",
   geminiApiKey: "GEMINI_API_KEY",
   openAiApiKey: "OPENAI_API_KEY",
+  openAiEmbeddingModel: "OPENAI_EMBEDDING_MODEL",
   groqApiKey: "GROQ_API_KEY",
   ollamaBaseUrl: "OLLAMA_BASE_URL",
   ollamaApiKey: "OLLAMA_API_KEY",

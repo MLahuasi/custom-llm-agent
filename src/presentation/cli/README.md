@@ -12,6 +12,8 @@ Esta capa contiene la interfaz de consola de la aplicación.
   `readline/promises` compartida por el menú principal y sus submenús.
 - Mostrar el consumo de la sesión mediante `usage-utils.ts`, que recibe el
   limiter y tracker explícitamente.
+- Ofrecer `runLlmSelector` como flujo independiente para escoger proveedor y
+  modelo sin crear clientes ni conectarse al menú provisional.
 
 ## Reglas
 
@@ -22,3 +24,6 @@ Esta capa contiene la interfaz de consola de la aplicación.
   terminan la sesión limpiamente.
 - Los casos de uso reales y las llamadas LLM desde el menú no pertenecen aún a
   esta capa.
+- `runLlmSelector` recibe el servicio de selección y las dependencias de entrada
+  y salida por inyección. Devuelve una selección neutral o `null` al cancelar con
+  `0`, Ctrl+C, EOF o cierre de `readline`.

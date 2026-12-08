@@ -1,6 +1,7 @@
 export type {
   EmbeddingClient,
   LlmClient,
+  LlmClientFactory,
   LlmMessage,
   LlmMessageRole,
   LlmRequest,
@@ -10,6 +11,7 @@ export type {
   LlmToolExecutor,
   LlmToolInputSchema,
   LlmUsage,
+  LlmSelection,
 } from './ports/index.js';
 export type {
   LlmCatalogChange,
@@ -43,10 +45,16 @@ export {
   getLlmUsageConfig,
   GuardrailsService,
   LLM_ERROR_CODES,
+  LLM_SELECTION_ERROR_CODES,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
   LlmUsageAccumulator,
+  LlmSelectorService,
+  incompleteConfigurationError,
+  invalidModelTypeError,
+  modelNotAvailableError,
   normalizeLlmLimit,
+  providerNotEnabledError,
 } from './services/index.js';
 export type {
   ExecuteToolCallsOptions,
@@ -58,6 +66,7 @@ export type {
   LlmUsageLimiterOptions,
   LlmUsageSummary,
   LlmErrorCode,
+  LlmSelectionErrorCode,
   LlmExecutionDependencies,
   LlmExecutionUsage,
   RateLimiterConfig,

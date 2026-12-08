@@ -17,3 +17,5 @@ export type {
 } from './llm-catalog.js';
 export { MENU_OPTIONS, runMenu } from './menu.js';
 export type { MenuDependencies, MenuOption } from './menu.js';
+export { runLlmSelector } from './llm-selector.js';
+export type { LlmSelectorDependencies } from './llm-selector.js';

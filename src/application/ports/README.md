@@ -51,6 +51,16 @@ ejecución, sin filtrar credenciales, payloads sensibles ni detalles internos.
 - Puertos de entrada: contratos para ejecutar casos de uso.
 - Puertos de salida: contratos para LLMs, persistencia, embeddings y herramientas.
 
+## Selección y fábrica de clientes
+
+`LlmSelection` identifica un proveedor y un modelo de chat del catálogo activo.
+`LlmClientFactory` recibe esa selección y devuelve únicamente un `LlmClient`; no
+expone SDKs, metadatos de infraestructura ni credenciales.
+
+La fábrica se invoca una vez por cliente que necesite un caso de uso. Las llamadas
+individuales crean instancias nuevas y no implican caché o singleton oculto; el
+caso de uso decide qué clientes conservar y cuándo descartarlos.
+
 ## Reglas
 
 - Las interfaces describen capacidades, no implementaciones.
