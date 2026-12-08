@@ -183,6 +183,52 @@ describe('OpenAiClient', () => {
     });
   });
 
+  it('consumes the limiter per physical call and tracks chat and embedding usage', async () => {
+    const sdk = createSdkMock();
+    sdk.responses.create
+      .mockResolvedValueOnce(response([
+        functionCall('call_1', 'weather', '{"city":"Madrid"}'),
+      ], '', 5, 6))
+      .mockResolvedValueOnce(response([], 'Done', 8, 2));
+    sdk.embeddings.create.mockResolvedValue({
+      data: [{ object: 'embedding', index: 0, embedding: [1, 2] }],
+      usage: { prompt_tokens: 4, total_tokens: 4 },
+    });
+    const limiter = { consume: vi.fn() };
+    const tracker = { record: vi.fn() };
+    const client = new OpenAiClient(
+      sdk,
+      'gpt-test',
+      'text-embedding-test',
+      1024,
+      { limiter, tracker },
+    );
+
+    await client.ask({
+      prompt: 'Weather?',
+      tools: [{ name: 'weather', inputSchema: { type: 'object' } }],
+      toolExecutor: { execute: vi.fn().mockResolvedValue('sunny') },
+      maxIterations: 2,
+    });
+    await client.generateEmbedding('hello');
+
+    expect(limiter.consume).toHaveBeenCalledTimes(3);
+    expect(tracker.record).toHaveBeenNthCalledWith(1, {
+      provider: 'openai',
+      model: 'gpt-test',
+      providerRequests: 2,
+      inputTokens: 13,
+      outputTokens: 8,
+    });
+    expect(tracker.record).toHaveBeenNthCalledWith(2, {
+      provider: 'openai',
+      model: 'text-embedding-test',
+      providerRequests: 1,
+      inputTokens: 4,
+      outputTokens: 0,
+    });
+  });
+
   it('rejects invalid embedding input and provider failures safely', async () => {
     const sdk = createSdkMock();
     const client = new OpenAiClient(sdk, 'gpt-test', 'text-embedding-test');

@@ -15,6 +15,7 @@ import type {
 } from '../../../../application/index.js';
 import {
   executeToolCalls,
+  type LlmExecutionDependencies,
   LlmUsageAccumulator,
   normalizeLlmLimit,
 } from '../../../../application/services/llm-execution/index.js';
@@ -33,6 +34,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     private readonly model: string,
     private readonly embeddingModel: string,
     private readonly defaultMaxTokens = 1024,
+    private readonly dependencies: LlmExecutionDependencies = {},
   ) {}
 
   public async generateEmbedding(text: string): Promise<number[]> {
@@ -46,6 +48,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     validateEmbeddingInputs(texts);
 
     try {
+      this.dependencies.limiter?.consume();
       const response = await this.client.embeddings.create({
         model: this.embeddingModel,
         input: [...texts],
@@ -65,7 +68,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         );
       }
 
-      return data.map((item) => {
+      const vectors = data.map((item) => {
         if (!isNumberVector(item.embedding)) {
           throw new AppError(
             'The embedding provider returned an invalid vector.',
@@ -75,6 +78,14 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
 
         return item.embedding;
       });
+      this.dependencies.tracker?.record({
+        provider: 'openai',
+        model: this.embeddingModel,
+        providerRequests: 1,
+        inputTokens: normalizeEmbeddingUsage(response.usage?.prompt_tokens),
+        outputTokens: 0,
+      });
+      return vectors;
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
@@ -138,7 +149,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
           throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
         }
 
-        return {
+        const result: LlmResponse = {
           text,
           usage: {
             provider: 'openai',
@@ -148,6 +159,8 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
           toolsUsed: [...toolsUsed],
           toolCallCount,
         };
+        this.dependencies.tracker?.record(result.usage);
+        return result;
       }
 
       if (toolCallCount > maxToolCalls) {
@@ -240,7 +253,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
           throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
         }
 
-        return {
+        const result: LlmResponse = {
           text,
           usage: {
             provider: 'openai',
@@ -250,6 +263,8 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
           toolsUsed: [...toolsUsed],
           toolCallCount,
         };
+        this.dependencies.tracker?.record(result.usage);
+        return result;
       }
 
       if (toolCallCount > maxToolCalls) {
@@ -291,6 +306,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     maxTokens: number | undefined,
   ): Promise<Response> {
     try {
+      this.dependencies.limiter?.consume();
       return await this.client.responses.create({
         model: this.model,
         input,
@@ -314,6 +330,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     onChunk: LlmRequest['onChunk'],
   ): Promise<StreamResult> {
     try {
+      this.dependencies.limiter?.consume();
       const stream = await this.client.responses.create({
         model: this.model,
         input,
@@ -448,6 +465,19 @@ function normalizeUsage(response: Response): {
     inputTokens: usage.input_tokens,
     outputTokens: usage.output_tokens,
   };
+}
+
+function normalizeEmbeddingUsage(value: unknown): number {
+  if (value === undefined) {
+    return 0;
+  }
+  if (isNonNegativeInteger(value)) {
+    return value;
+  }
+  throw new AppError(
+    'The embedding provider returned invalid usage metrics.',
+    'EMBEDDING_INVALID_RESPONSE',
+  );
 }
 
 function isNonNegativeInteger(value: unknown): value is number {

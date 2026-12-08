@@ -15,6 +15,7 @@ export {
 export type {
   ExecuteToolCallsOptions,
   LlmErrorCode,
+  LlmExecutionDependencies,
   LlmExecutionUsage,
   ToolExecutionResult,
 } from './llm-execution/index.js';

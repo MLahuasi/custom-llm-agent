@@ -15,6 +15,7 @@ import type {
 } from '../../../../application/index.js';
 import {
   executeToolCalls,
+  type LlmExecutionDependencies,
   LlmUsageAccumulator,
   normalizeLlmLimit,
 } from '../../../../application/services/llm-execution/index.js';
@@ -40,6 +41,7 @@ export class OllamaClient implements LlmClient {
     private readonly model: string,
     private readonly defaultOptions: OllamaChatOptions = {},
     fetchImplementation: Fetch = fetch,
+    private readonly dependencies: LlmExecutionDependencies = {},
   ) {
     if (host.trim().length === 0) {
       throw new AppError('The Ollama host is required.', 'LLM_INVALID_CONFIGURATION');
@@ -72,6 +74,7 @@ export class OllamaClient implements LlmClient {
 
     try {
       for (let iteration = 0; iteration < maxIterations; iteration += 1) {
+        this.dependencies.limiter?.consume();
         const response = await this.client.chat(this.buildChatRequest(
           messages,
           tools,
@@ -96,7 +99,7 @@ export class OllamaClient implements LlmClient {
 
         if (mappedCalls.length === 0) {
           const usage = usageAccumulator.snapshot();
-          return createResponse(
+          const result = createResponse(
             textParts,
             usage.providerRequests,
             usage.inputTokens,
@@ -105,6 +108,8 @@ export class OllamaClient implements LlmClient {
             toolCallCount,
             this.model,
           );
+          this.dependencies.tracker?.record(result.usage);
+          return result;
         }
 
         if (toolCallCount > maxToolCalls) {
@@ -187,7 +192,7 @@ export class OllamaClient implements LlmClient {
 
         if (mappedCalls.length === 0) {
           const usage = usageAccumulator.snapshot();
-          return createResponse(
+          const result = createResponse(
             textParts,
             usage.providerRequests,
             usage.inputTokens,
@@ -196,6 +201,8 @@ export class OllamaClient implements LlmClient {
             toolCallCount,
             this.model,
           );
+          this.dependencies.tracker?.record(result.usage);
+          return result;
         }
 
         if (toolCallCount > maxToolCalls) {
@@ -253,6 +260,7 @@ export class OllamaClient implements LlmClient {
     let outputTokens = 0;
 
     try {
+      this.dependencies.limiter?.consume();
       const response = await this.client.chat(this.buildChatRequest(
         messages,
         tools,

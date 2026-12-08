@@ -12,6 +12,7 @@ import type {
 } from '../../../../application/index.js';
 import {
   executeToolCalls,
+  type LlmExecutionDependencies,
   LlmUsageAccumulator,
   normalizeLlmLimit,
 } from '../../../../application/services/llm-execution/index.js';
@@ -29,6 +30,7 @@ export class GroqClient implements LlmClient {
     private readonly client: Groq,
     private readonly model: string,
     private readonly defaultMaxTokens = 1024,
+    private readonly dependencies: LlmExecutionDependencies = {},
   ) {}
 
   public async ask(request: LlmRequest): Promise<LlmResponse> {
@@ -89,7 +91,7 @@ export class GroqClient implements LlmClient {
 
         if (mappedCalls.length === 0) {
           const usage = usageAccumulator.snapshot();
-          return createResponse(
+          const result = createResponse(
             textParts,
             usage.providerRequests,
             usage.inputTokens,
@@ -98,6 +100,8 @@ export class GroqClient implements LlmClient {
             toolCallCount,
             this.model,
           );
+          this.dependencies.tracker?.record(result.usage);
+          return result;
         }
 
         if (toolCallCount > maxToolCalls) {
@@ -192,7 +196,7 @@ export class GroqClient implements LlmClient {
 
         if (mappedCalls.length === 0) {
           const usage = usageAccumulator.snapshot();
-          return createResponse(
+          const result = createResponse(
             textParts,
             usage.providerRequests,
             usage.inputTokens,
@@ -201,6 +205,8 @@ export class GroqClient implements LlmClient {
             toolCallCount,
             this.model,
           );
+          this.dependencies.tracker?.record(result.usage);
+          return result;
         }
 
         if (toolCallCount > maxToolCalls) {
@@ -255,6 +261,7 @@ export class GroqClient implements LlmClient {
     maxTokens: number | undefined,
   ): Promise<ChatCompletion> {
     try {
+      this.dependencies.limiter?.consume();
       return await this.client.chat.completions.create({
         model: this.model,
         messages,
@@ -282,6 +289,7 @@ export class GroqClient implements LlmClient {
     let outputTokens = 0;
 
     try {
+      this.dependencies.limiter?.consume();
       const stream = await this.client.chat.completions.create({
         model: this.model,
         messages,

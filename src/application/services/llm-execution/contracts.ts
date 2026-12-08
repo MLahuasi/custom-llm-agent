@@ -1,4 +1,9 @@
-import type { LlmToolCall, LlmToolDefinition, LlmToolExecutor } from '../../ports/index.js';
+import type {
+  LlmToolCall,
+  LlmToolDefinition,
+  LlmToolExecutor,
+  LlmUsage,
+} from '../../ports/index.js';
 
 /** Stable application error codes shared by all LLM adapters. */
 export const LLM_ERROR_CODES = {
@@ -32,6 +37,12 @@ export interface ExecuteToolCallsOptions {
   definitions: readonly LlmToolDefinition[];
   executor?: LlmToolExecutor;
   seenCalls?: Set<string>;
+}
+
+/** Optional cross-cutting policies used around physical provider calls. */
+export interface LlmExecutionDependencies {
+  limiter?: { consume(): void };
+  tracker?: { record(usage: LlmUsage): void };
 }
 
 export type { LlmToolCall };

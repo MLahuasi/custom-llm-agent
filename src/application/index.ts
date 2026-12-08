@@ -32,6 +32,7 @@ export type {
   LlmUsageLimiterOptions,
   LlmUsageSummary,
   LlmErrorCode,
+  LlmExecutionDependencies,
   LlmExecutionUsage,
   RateLimiterConfig,
   ToolExecutionResult,

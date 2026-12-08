@@ -13,6 +13,7 @@ import type {
 } from '../../../../application/index.js';
 import {
   executeToolCalls,
+  type LlmExecutionDependencies,
   LlmUsageAccumulator,
   normalizeLlmLimit,
 } from '../../../../application/services/llm-execution/index.js';
@@ -25,6 +26,7 @@ export class AnthropicClient implements LlmClient {
     private readonly client: Anthropic,
     private readonly model: string,
     private readonly defaultMaxTokens = 1024,
+    private readonly dependencies: LlmExecutionDependencies = {},
   ) {}
 
   public async ask(request: LlmRequest): Promise<LlmResponse> {
@@ -76,7 +78,7 @@ export class AnthropicClient implements LlmClient {
           throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
         }
 
-        return {
+        const result: LlmResponse = {
           text,
           usage: {
             provider: 'anthropic',
@@ -86,6 +88,8 @@ export class AnthropicClient implements LlmClient {
           toolsUsed: [...toolsUsed],
           toolCallCount,
         };
+        this.dependencies.tracker?.record(result.usage);
+        return result;
       }
 
       if (toolCallCount > maxToolCalls) {
@@ -184,12 +188,14 @@ export class AnthropicClient implements LlmClient {
           throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
         }
 
-        return {
+        const result: LlmResponse = {
           text,
           usage: { provider: 'anthropic', model: this.model, ...usage.snapshot() },
           toolsUsed: [...toolsUsed],
           toolCallCount,
         };
+        this.dependencies.tracker?.record(result.usage);
+        return result;
       }
 
       if (toolCallCount > maxToolCalls) {
@@ -245,6 +251,7 @@ export class AnthropicClient implements LlmClient {
     callbackPromises: Promise<unknown>[],
   ): Promise<Message> {
     try {
+      this.dependencies.limiter?.consume();
       const stream = this.client.messages.stream({
         model: this.model,
         max_tokens: maxTokens,
@@ -279,6 +286,7 @@ export class AnthropicClient implements LlmClient {
     maxTokens: number | undefined,
   ): Promise<Message> {
     try {
+      this.dependencies.limiter?.consume();
       return await this.client.messages.create({
         model: this.model,
         max_tokens: maxTokens ?? this.defaultMaxTokens,

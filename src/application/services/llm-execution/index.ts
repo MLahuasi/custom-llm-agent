@@ -1,5 +1,6 @@
 export type {
   ExecuteToolCallsOptions,
+  LlmExecutionDependencies,
   LlmErrorCode,
   LlmExecutionUsage,
   ToolExecutionResult,

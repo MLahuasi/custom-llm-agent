@@ -8,6 +8,7 @@ import type {
 } from '../../../../application/index.js';
 import {
   executeToolCalls,
+  type LlmExecutionDependencies,
   LlmUsageAccumulator,
   normalizeLlmLimit,
 } from '../../../../application/services/llm-execution/index.js';
@@ -25,6 +26,7 @@ export class GeminiClient implements LlmClient {
     private readonly client: GoogleGenAI,
     private readonly model: string,
     private readonly defaultMaxTokens = 1024,
+    private readonly dependencies: LlmExecutionDependencies = {},
   ) {}
 
   public async ask(request: LlmRequest): Promise<LlmResponse> {
@@ -84,7 +86,7 @@ export class GeminiClient implements LlmClient {
           throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
         }
 
-        return {
+        const result: LlmResponse = {
           text,
           usage: {
             provider: 'gemini',
@@ -94,6 +96,8 @@ export class GeminiClient implements LlmClient {
           toolsUsed: [...toolsUsed],
           toolCallCount,
         };
+        this.dependencies.tracker?.record(result.usage);
+        return result;
       }
 
       if (toolCallCount > maxToolCalls) {
@@ -224,7 +228,7 @@ export class GeminiClient implements LlmClient {
             throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
           }
 
-          return {
+          const result: LlmResponse = {
             text,
             usage: {
               provider: 'gemini',
@@ -234,6 +238,8 @@ export class GeminiClient implements LlmClient {
             toolsUsed: [...toolsUsed],
             toolCallCount,
           };
+          this.dependencies.tracker?.record(result.usage);
+          return result;
         }
 
         if (toolCallCount > maxToolCalls) {
@@ -290,6 +296,7 @@ export class GeminiClient implements LlmClient {
     maxTokens: number | undefined,
   ): Promise<GenerateContentResponse> {
     try {
+      this.dependencies.limiter?.consume();
       return await this.client.models.generateContent({
         model: this.model,
         contents,
@@ -316,6 +323,7 @@ export class GeminiClient implements LlmClient {
     maxTokens: number | undefined,
   ): Promise<AsyncGenerator<GenerateContentResponse>> {
     try {
+      this.dependencies.limiter?.consume();
       return await this.client.models.generateContentStream({
         model: this.model,
         contents,
