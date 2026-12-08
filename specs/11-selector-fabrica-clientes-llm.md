@@ -1,6 +1,6 @@
 # SPEC 11 — Selector y fábrica de clientes LLM
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 10
 > **Fecha:** 2026-12-08
 > **Objetivo:** Crear un componente reutilizable que seleccione un proveedor y modelo activos y devuelva una nueva instancia del cliente LLM neutral correspondiente.
@@ -129,13 +129,13 @@ La fábrica no devolverá SDKs, metadatos de proveedor ni tipos específicos de 
 
 ## Riesgos
 
-| Riesgo | Mitigación |
-| --- | --- |
-| El catálogo contiene un modelo que el proveedor ya no acepta | Validar disponibilidad en el catálogo y dejar el error de la llamada real para el adaptador; no hacer red durante la selección. |
-| Se expone una credencial al construir un error | Usar nombres de variables y códigos estables, nunca valores de entorno. |
-| Un cliente OpenAI necesita configuración adicional para embeddings | Separar la configuración opcional y producir `EMBEDDING_MODEL_NOT_CONFIGURED`. |
-| El selector se acopla al menú provisional | Exportarlo como componente independiente y probarlo sin invocarlo desde las diez opciones. |
-| La creación repetida consume recursos | Documentar el ciclo de vida y no ocultar caché; el caso de uso decide cuándo conservar o descartar cada cliente. |
+| Riesgo                                                             | Mitigación                                                                                                                      |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| El catálogo contiene un modelo que el proveedor ya no acepta       | Validar disponibilidad en el catálogo y dejar el error de la llamada real para el adaptador; no hacer red durante la selección. |
+| Se expone una credencial al construir un error                     | Usar nombres de variables y códigos estables, nunca valores de entorno.                                                         |
+| Un cliente OpenAI necesita configuración adicional para embeddings | Separar la configuración opcional y producir `EMBEDDING_MODEL_NOT_CONFIGURED`.                                                  |
+| El selector se acopla al menú provisional                          | Exportarlo como componente independiente y probarlo sin invocarlo desde las diez opciones.                                      |
+| La creación repetida consume recursos                              | Documentar el ciclo de vida y no ocultar caché; el caso de uso decide cuándo conservar o descartar cada cliente.                |
 
 ## Lo que **no** está incluido en este spec
 
@@ -144,3 +144,20 @@ La fábrica no devolverá SDKs, metadatos de proveedor ni tipos específicos de 
 - Crear clientes en lote.
 - Comprobar conectividad durante la selección.
 - Agregar proveedores o tipos de modelo nuevos.
+
+---
+
+Plan de implementación
+
+1.  Crear contratos y exports.
+2.  Crear LlmSelectorService.
+3.  Definir errores seguros.
+4.  Crear la fábrica de infraestructura.
+5.  Implementar los cinco proveedores.
+6.  Hacer opcional el modelo de embeddings de OpenAI.
+7.  Añadir OLLAMA_API_KEY como Bearer opcional.
+8.  Crear el selector CLI.
+9.  Mantenerlo desacoplado de SPEC 09.
+10. Añadir pruebas.
+11. Actualizar barrels y documentación.
+12. Ejecutar typecheck, tests y build.
