@@ -1,6 +1,6 @@
 # SPEC 09 — Menú CLI y composición de servicios
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 08
 > **Fecha:** 2026-11-27
 > **Objetivo:** Reemplazar el mensaje de arranque por un menú interactivo de consola que permita navegar por diez casos de uso provisionales y componga los servicios compartidos de la sesión.
@@ -113,11 +113,11 @@ El limiter, tracker y guardrails se crearán una sola vez y se conservarán mien
 
 ## Riesgos
 
-| Riesgo | Mitigación |
-| --- | --- |
-| Dos interfaces leen simultáneamente de stdin | Crear una sola interfaz y cerrarla únicamente en el flujo principal. |
-| Ctrl+C deja una promesa de pregunta pendiente | Manejar `SIGINT`, cerrar la interfaz y verificarlo con una prueba de CLI. |
-| El menú aparenta ejecutar casos inexistentes | Mostrar explícitamente que el submenú es provisional y no invocar casos de uso. |
+| Riesgo                                                    | Mitigación                                                                         |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Dos interfaces leen simultáneamente de stdin              | Crear una sola interfaz y cerrarla únicamente en el flujo principal.               |
+| Ctrl+C deja una promesa de pregunta pendiente             | Manejar `SIGINT`, cerrar la interfaz y verificarlo con una prueba de CLI.          |
+| El menú aparenta ejecutar casos inexistentes              | Mostrar explícitamente que el submenú es provisional y no invocar casos de uso.    |
 | Variables de entorno inválidas producen límites inseguros | Validar enteros positivos y ventanas mayores que cero antes de componer servicios. |
 
 ## Lo que **no** está incluido en este spec
@@ -127,3 +127,17 @@ El limiter, tracker y guardrails se crearán una sola vez y se conservarán mien
 - Integración del consumo con los adaptadores.
 - Persistencia de costos, tokens o límites.
 - Archivo `.env` versionado o modificado automáticamente.
+
+---
+
+Plan de implementación
+
+1. Crear lectores de configuración.
+2. Añadir variables a .env.template.
+3. Crear usage-utils.ts.
+4. Crear menu.ts.
+5. Implementar manejo de errores, salida, Ctrl+C y EOF.
+6. Actualizar main.ts.
+7. Mostrar el estado de consumo.
+8. Añadir pruebas.
+9. Actualizar barrels y documentación.
