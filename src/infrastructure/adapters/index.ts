@@ -2,6 +2,7 @@ export {
   AnthropicClient,
   GeminiClient,
   GroqClient,
+  LlmClientFactory,
   OllamaClient,
   OpenAiClient,
 } from './llm/index.js';

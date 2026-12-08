@@ -1,0 +1,175 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { GoogleGenAI } from '@google/genai';
+import Groq from 'groq-sdk';
+import OpenAI from 'openai';
+import type {
+  LlmCatalogReader,
+  LlmClient,
+  LlmClientFactory as LlmClientFactoryPort,
+  LlmSelection,
+} from '../../../application/index.js';
+import {
+  incompleteConfigurationError,
+  modelNotAvailableError,
+  providerNotEnabledError,
+} from '../../../application/services/llm-selection/index.js';
+import {
+  ENVIRONMENT_VARIABLES,
+  optionalEnv,
+} from '../../../shared/index.js';
+import { AnthropicClient } from './anthropic/client.js';
+import { GeminiClient } from './gemini/client.js';
+import { GroqClient } from './groq/client.js';
+import { OllamaClient } from './ollama/client.js';
+import { OpenAiClient } from './openai/client.js';
+
+/** Creates provider-neutral clients from validated catalog selections. */
+export class LlmClientFactory implements LlmClientFactoryPort {
+  /** Creates a factory backed by the active model catalog.
+   *
+   * @param catalog Reader used to validate active chat models.
+   */
+  public constructor(private readonly catalog: LlmCatalogReader) {}
+
+  /** Creates a new provider adapter for one active chat model.
+   *
+   * @param selection Provider and model to instantiate.
+   * @returns A newly constructed provider-neutral LLM client.
+   */
+  public create(selection: LlmSelection): LlmClient {
+    // Reject unknown providers before reading provider credentials or constructing SDKs.
+    if (!isSupportedProvider(selection.provider)) {
+      throw providerNotEnabledError(selection.provider);
+    }
+
+    // Validate the catalog identity before creating any provider client.
+    const catalogModel = this.catalog.findActiveModel(
+      selection.provider,
+      selection.model,
+      'chat',
+    );
+    if (!catalogModel) {
+      throw modelNotAvailableError(selection.provider, selection.model);
+    }
+
+    // Build a fresh adapter on every call and keep SDK types inside infrastructure.
+    switch (selection.provider) {
+      case 'anthropic':
+        return this.createAnthropic(selection.model);
+      case 'openai':
+        return this.createOpenAi(selection.model);
+      case 'gemini':
+        return this.createGemini(selection.model);
+      case 'groq':
+        return this.createGroq(selection.model);
+      case 'ollama':
+        return this.createOllama(selection.model);
+    }
+  }
+
+  /** Creates an Anthropic adapter using the current API key.
+   *
+   * @param model Anthropic model identifier.
+   * @returns Newly constructed Anthropic adapter.
+   */
+  private createAnthropic(model: string): LlmClient {
+    // Read the credential immediately before constructing the provider SDK.
+    const apiKey = this.requiredConfiguration(
+      'anthropic',
+      ENVIRONMENT_VARIABLES.anthropicApiKey,
+    );
+    return new AnthropicClient(new Anthropic({ apiKey }), model);
+  }
+
+  /** Creates an OpenAI adapter using the current API key.
+   *
+   * @param model OpenAI model identifier.
+   * @returns Newly constructed OpenAI adapter.
+   */
+  private createOpenAi(model: string): LlmClient {
+    // Read the credential immediately before constructing the provider SDK.
+    const apiKey = this.requiredConfiguration(
+      'openai',
+      ENVIRONMENT_VARIABLES.openAiApiKey,
+    );
+    return new OpenAiClient(new OpenAI({ apiKey }), model, '');
+  }
+
+  /** Creates a Gemini adapter using the current API key.
+   *
+   * @param model Gemini model identifier.
+   * @returns Newly constructed Gemini adapter.
+   */
+  private createGemini(model: string): LlmClient {
+    // Read the credential immediately before constructing the provider SDK.
+    const apiKey = this.requiredConfiguration(
+      'gemini',
+      ENVIRONMENT_VARIABLES.geminiApiKey,
+    );
+    return new GeminiClient(new GoogleGenAI({ apiKey }), model);
+  }
+
+  /** Creates a Groq adapter using the current API key.
+   *
+   * @param model Groq model identifier.
+   * @returns Newly constructed Groq adapter.
+   */
+  private createGroq(model: string): LlmClient {
+    // Read the credential immediately before constructing the provider SDK.
+    const apiKey = this.requiredConfiguration(
+      'groq',
+      ENVIRONMENT_VARIABLES.groqApiKey,
+    );
+    return new GroqClient(new Groq({ apiKey }), model);
+  }
+
+  /** Creates an Ollama adapter using the current base URL.
+   *
+   * @param model Ollama model identifier.
+   * @returns Newly constructed Ollama adapter.
+   */
+  private createOllama(model: string): LlmClient {
+    // Read the host immediately before constructing the provider adapter.
+    const host = this.requiredConfiguration(
+      'ollama',
+      ENVIRONMENT_VARIABLES.ollamaBaseUrl,
+    );
+    return new OllamaClient(host, model);
+  }
+
+  /** Reads required provider configuration without exposing its value.
+   *
+   * @param provider Provider requiring configuration.
+   * @param variableName Environment variable name to read.
+   * @returns The configured, non-blank value.
+   */
+  private requiredConfiguration(provider: string, variableName: string): string {
+    // Treat absent and blank values identically while preserving safe error context.
+    const value = optionalEnv(variableName);
+    if (!value) {
+      throw incompleteConfigurationError(provider, variableName);
+    }
+
+    return value;
+  }
+}
+
+/** Checks whether a provider has a supported infrastructure adapter.
+ *
+ * @param provider Provider identifier to inspect.
+ * @returns True when the provider has a factory branch.
+ */
+function isSupportedProvider(provider: string): provider is
+  | 'anthropic'
+  | 'openai'
+  | 'gemini'
+  | 'groq'
+  | 'ollama' {
+  return (
+    provider === 'anthropic' ||
+    provider === 'openai' ||
+    provider === 'gemini' ||
+    provider === 'groq' ||
+    provider === 'ollama'
+  );
+}
