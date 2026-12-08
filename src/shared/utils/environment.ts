@@ -15,6 +15,7 @@ export const ENVIRONMENT_VARIABLES = {
   guardrailMaxInputLength: "GUARDRAIL_MAX_INPUT_LENGTH",
   llmMaxRequests: "LLM_MAX_REQUESTS",
   llmUsageWindowMs: "LLM_USAGE_WINDOW_MS",
+  llmCatalogDbPath: "LLM_CATALOG_DB_PATH",
 } as const;
 
 export type EnvironmentVariableName = string;
