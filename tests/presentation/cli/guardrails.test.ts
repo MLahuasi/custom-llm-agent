@@ -107,4 +107,28 @@ describe('Guardrails CLI sub-menu', () => {
     expect(text).not.toContain('internal regex');
     expect(text).toContain('0. Volver');
   });
+
+  it('recovers from a question failure without exposing the thrown error', async () => {
+    const output: string[] = [];
+    const answers = ['0'];
+    let calls = 0;
+
+    await runGuardrailsMenu({
+      useCase: createUseCase(),
+      ask: async () => {
+        calls += 1;
+        if (calls === 1) {
+          throw new Error('private prompt and internal regex');
+        }
+
+        return answers.shift() ?? null;
+      },
+      write: (message) => output.push(message),
+    });
+
+    const text = output.join('');
+    expect(text).toContain('⚠️ No se pudo leer la opción de Guardrails.');
+    expect(text).not.toContain('private prompt');
+    expect(text).not.toContain('internal regex');
+  });
 });
