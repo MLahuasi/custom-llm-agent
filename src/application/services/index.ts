@@ -7,6 +7,7 @@ export {
 } from './security/index.js';
 export type {
   GuardrailResult,
+  GuardrailRejectionCode,
   GuardrailsConfig,
   InjectionPattern,
   RateLimiterConfig,

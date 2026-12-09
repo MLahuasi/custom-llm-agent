@@ -1,5 +1,6 @@
 export type {
   GuardrailResult,
+  GuardrailRejectionCode,
   GuardrailsConfig,
   RateLimiterConfig,
 } from './contracts.js';

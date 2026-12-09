@@ -43,7 +43,11 @@ describe('GuardrailsService', () => {
     const service = createService();
 
     expect(service.detectPromptInjection(input).detected).toBe(true);
-    expect(service.checkInput(input)).toMatchObject({ safe: false });
+    expect(service.checkInput(input)).toMatchObject({
+      safe: false,
+      code: 'PROMPT_INJECTION_DETECTED',
+      patternId: expect.any(String),
+    });
     expect(service.remaining).toBe(2);
   });
 
@@ -130,9 +134,15 @@ describe('GuardrailsService', () => {
   it('records safe inputs and rejects requests after the configured limit', () => {
     const service = createService(2);
 
-    expect(service.checkInput('one')).toMatchObject({ safe: true });
+    const firstResult = service.checkInput('one');
+
+    expect(firstResult).toMatchObject({ safe: true });
+    expect(firstResult).not.toHaveProperty('code');
     expect(service.checkInput('two')).toMatchObject({ safe: true });
-    expect(service.checkInput('three')).toMatchObject({ safe: false });
+    expect(service.checkInput('three')).toMatchObject({
+      safe: false,
+      code: 'GUARDRAIL_RATE_LIMIT_EXCEEDED',
+    });
     expect(service.remaining).toBe(0);
   });
 });

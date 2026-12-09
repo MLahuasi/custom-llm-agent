@@ -59,6 +59,7 @@ export {
 export type {
   ExecuteToolCallsOptions,
   GuardrailResult,
+  GuardrailRejectionCode,
   GuardrailsConfig,
   InjectionPattern,
   LlmUsageCost,

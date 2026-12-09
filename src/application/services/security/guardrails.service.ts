@@ -41,6 +41,8 @@ export class GuardrailsService {
       return {
         safe: false,
         sanitized,
+        code: 'PROMPT_INJECTION_DETECTED',
+        patternId: injectionCheck.patternId,
         reason:
           'Tu mensaje contiene patrones que intentan modificar el comportamiento del asistente.\n' +
           'Por favor reformula tu pregunta',
@@ -52,6 +54,7 @@ export class GuardrailsService {
       return {
         safe: false,
         sanitized,
+        code: 'GUARDRAIL_RATE_LIMIT_EXCEEDED',
         reason:
           `Se alcanzó el límite de solicitudes. ` +
           `Intenta nuevamente dentro de ${this.window} segundos.`,
@@ -91,19 +94,21 @@ export class GuardrailsService {
   public detectPromptInjection(input: string): {
     detected: boolean;
     pattern?: string;
+    patternId?: string;
   } {
     const canonicalInput = this.canonicalizeInput(input);
 
     // Normalize each pattern source so accented literals match the same
     // canonical representation as the input.
-    for (const { name, regex } of this.patterns) {
+    for (const pattern of this.patterns) {
+      const { name, regex } = pattern;
       const canonicalRegex = new RegExp(
         this.canonicalizeInput(regex.source),
         regex.flags,
       );
 
       if (canonicalRegex.test(canonicalInput)) {
-        return { detected: true, pattern: name };
+        return { detected: true, pattern: name, patternId: pattern.id };
       }
     }
 
