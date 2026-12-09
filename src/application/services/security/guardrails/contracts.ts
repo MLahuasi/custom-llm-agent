@@ -3,7 +3,14 @@ export interface GuardrailResult {
   safe: boolean;
   sanitized: string;
   reason?: string;
+  code?: GuardrailRejectionCode;
+  patternId?: string;
 }
+
+/** Stable rejection codes returned by the input guardrail policies. */
+export type GuardrailRejectionCode =
+  | 'PROMPT_INJECTION_DETECTED'
+  | 'GUARDRAIL_RATE_LIMIT_EXCEEDED';
 
 /** Request limit applied during a time window. */
 export interface RateLimiterConfig {

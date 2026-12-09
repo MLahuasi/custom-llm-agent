@@ -17,5 +17,11 @@ export type {
 } from './cli/index.js';
 export { MENU_OPTIONS, runMenu } from './cli/index.js';
 export type { MenuDependencies, MenuOption } from './cli/index.js';
+export { runGuardrailsMenu } from './cli/index.js';
+export type {
+  GuardrailsMenuDependencies,
+  GuardrailsQuestion,
+  GuardrailsWrite,
+} from './cli/index.js';
 export { runLlmSelector } from './cli/index.js';
 export type { LlmSelectorDependencies } from './cli/index.js';

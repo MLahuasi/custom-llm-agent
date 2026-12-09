@@ -33,6 +33,11 @@ export {
   type ImportLlmCatalogResult,
   type LlmCatalogImportSummary,
 } from './use-cases/index.js';
+export {
+  GuardrailsUseCase,
+  type GuardrailsExampleCase,
+  type GuardrailsExampleReport,
+} from './use-cases/index.js';
 
 export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
@@ -55,11 +60,17 @@ export {
   modelNotAvailableError,
   normalizeLlmLimit,
   providerNotEnabledError,
+  preview,
+  validatePrompt,
+  writeGuardrailResult,
 } from './services/index.js';
 export type {
   ExecuteToolCallsOptions,
   GuardrailResult,
+  GuardrailRejectionCode,
+  GuardrailResultOutputOptions,
   GuardrailsConfig,
+  GuardrailsWriter,
   InjectionPattern,
   LlmUsageCost,
   LlmUsageLimitStats,

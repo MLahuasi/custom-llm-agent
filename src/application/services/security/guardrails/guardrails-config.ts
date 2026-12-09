@@ -1,4 +1,4 @@
-import { AppError, ENVIRONMENT_VARIABLES, optionalEnv } from '../../../shared/index.js';
+import { AppError, ENVIRONMENT_VARIABLES, optionalEnv } from '../../../../shared/index.js';
 import type { GuardrailsConfig } from './contracts.js';
 
 /** Default maximum number of guardrail-checked requests in the session window. */
@@ -22,8 +22,14 @@ export function getGuardrailsConfig(): GuardrailsConfig {
       DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
     ),
     rateLimit: {
-      maxRequest: DEFAULT_GUARDRAIL_MAX_REQUESTS,
-      windowMs: DEFAULT_GUARDRAIL_WINDOW_MS,
+      maxRequest: readPositiveInteger(
+        ENVIRONMENT_VARIABLES.guardrailMaxRequests,
+        DEFAULT_GUARDRAIL_MAX_REQUESTS,
+      ),
+      windowMs: readPositiveInteger(
+        ENVIRONMENT_VARIABLES.guardrailWindowMs,
+        DEFAULT_GUARDRAIL_WINDOW_MS,
+      ),
     },
   };
 }

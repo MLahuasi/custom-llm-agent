@@ -3,6 +3,11 @@
 Esta carpeta contiene políticas neutrales que pueden ser reutilizadas por los
 casos de uso y por los adaptadores sin depender de SDKs de proveedores.
 
+La protección básica de prompts está agrupada en
+[`security/README.md`](security/README.md). Los casos de uso que procesen
+entradas de usuario deben recibir Guardrails por inyección de dependencias antes
+de ejecutar el flujo LLM.
+
 ## Ejecución LLM
 
 `llm-execution/` centraliza las reglas comunes de los clientes LLM:

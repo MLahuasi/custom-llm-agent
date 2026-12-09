@@ -52,9 +52,12 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - Do not include secret values in error messages, contexts, logs, tests, or documentation.
 - OpenCode reads `CONTEXT7_API_KEY` from the process environment through `opencode.json`; do not put a literal token in configuration.
 - `LLM_MAX_ITERATIONS` and `LLM_MAX_TOOL_CALLS` are shared positive-integer limits for provider tool loops; use `src/shared/utils/llm-config.ts` instead of duplicating provider defaults.
-- `GUARDRAIL_MAX_INPUT_LENGTH`, `LLM_MAX_REQUESTS`, and `LLM_USAGE_WINDOW_MS` are validated through the application configuration readers and documented in `.env.template`.
+- `GUARDRAIL_MAX_INPUT_LENGTH`, `GUARDRAIL_MAX_REQUESTS`, and `GUARDRAIL_WINDOW_MS` are validated through the Guardrails configuration reader and documented in `.env.template`; `LLM_MAX_REQUESTS` and `LLM_USAGE_WINDOW_MS` remain independent LLM usage limits.
 - `LlmUsage` is defined only in `src/application/ports/llm/contracts.ts`; usage services must import or re-export that contract rather than duplicating it.
 - `GuardrailsService` and `LlmUsageLimiterService` are separate in-memory policies. The limiter uses `LLM_USAGE_LIMIT_EXCEEDED` for rejected calls.
+- Guardrails is the basic input-protection layer for every use case that processes prompts. Inject `GuardrailsService` into that use case and validate the prompt before continuing; do not instantiate hidden guardrail singletons inside use cases.
+- Guardrails is heuristic and does not replace complete security policies, authentication, authorization, secret detection, or specialized moderation. Read [`src/application/services/security/README.md`](src/application/services/security/README.md) for its scope and composition rules.
+- Keep `validatePrompt`, `writeGuardrailResult`, and `preview` in the reusable security module. Presentation code must not expose complete user prompts, regexes, credentials, or internal exception details.
 - `LlmUsageTrackerService` must preserve unknown costs as `null`, not zero, and must freeze catalog prices in each in-memory usage record.
 - The LLM catalog source of truth is the versioned CSV under `data/`; SQLite is a local query/import projection configured by `LLM_CATALOG_DB_PATH`.
 - Catalog imports must validate the complete snapshot before writing and apply all changes in one SQLite transaction; omitted models are deactivated, never physically deleted.

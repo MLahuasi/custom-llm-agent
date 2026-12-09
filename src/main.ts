@@ -2,6 +2,7 @@ import {
   ImportLlmCatalogUseCase,
   getGuardrailsConfig,
   getLlmUsageConfig,
+  GuardrailsUseCase,
   GuardrailsService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
@@ -24,7 +25,9 @@ import {
 
 loadEnvironment();
 
-const guardrails = new GuardrailsService(getGuardrailsConfig());
+const guardrailsConfig = getGuardrailsConfig();
+const guardrails = new GuardrailsService(guardrailsConfig);
+const guardrailsUseCase = new GuardrailsUseCase(guardrails, guardrailsConfig);
 const limiter = new LlmUsageLimiterService(getLlmUsageConfig());
 const catalog = new SqliteLlmCatalogAdapter(
   optionalEnv(ENVIRONMENT_VARIABLES.llmCatalogDbPath) ?? "data/llm-catalog.sqlite",
@@ -52,7 +55,7 @@ const loadCatalogSnapshot = async (
 
 try {
   await runMenu({
-    guardrails,
+    guardrailsUseCase,
     limiter,
     tracker,
     catalogMaintenance: {

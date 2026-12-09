@@ -1,18 +1,22 @@
 export type {
+  GuardrailRejectionCode,
   GuardrailResult,
   GuardrailsConfig,
   RateLimiterConfig,
-} from './contracts.js';
-
-export {
-  INJECTION_PATTERNS,
-} from './injection-patterns.js';
-export type { InjectionPattern } from './injection-patterns.js';
-
-export { GuardrailsService } from './guardrails.service.js';
+} from './guardrails/index.js';
 export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
   DEFAULT_GUARDRAIL_MAX_REQUESTS,
   DEFAULT_GUARDRAIL_WINDOW_MS,
+  GuardrailsService,
+  INJECTION_PATTERNS,
   getGuardrailsConfig,
-} from './guardrails-config.js';
+  preview,
+  validatePrompt,
+  writeGuardrailResult,
+} from './guardrails/index.js';
+export type {
+  GuardrailResultOutputOptions,
+  GuardrailsWriter,
+  InjectionPattern,
+} from './guardrails/index.js';

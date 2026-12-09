@@ -4,10 +4,16 @@ export {
   DEFAULT_GUARDRAIL_WINDOW_MS,
   getGuardrailsConfig,
   GuardrailsService,
+  preview,
+  validatePrompt,
+  writeGuardrailResult,
 } from './security/index.js';
 export type {
   GuardrailResult,
+  GuardrailRejectionCode,
+  GuardrailResultOutputOptions,
   GuardrailsConfig,
+  GuardrailsWriter,
   InjectionPattern,
   RateLimiterConfig,
 } from './security/index.js';

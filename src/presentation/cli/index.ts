@@ -17,5 +17,11 @@ export type {
 } from './llm-catalog.js';
 export { MENU_OPTIONS, runMenu } from './menu.js';
 export type { MenuDependencies, MenuOption } from './menu.js';
+export { runGuardrailsMenu } from './guardrails.js';
+export type {
+  GuardrailsMenuDependencies,
+  GuardrailsQuestion,
+  GuardrailsWrite,
+} from './guardrails.js';
 export { runLlmSelector } from './llm-selector.js';
 export type { LlmSelectorDependencies } from './llm-selector.js';

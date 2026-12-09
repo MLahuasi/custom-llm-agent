@@ -57,6 +57,8 @@ Copia `.env.template` a `.env` y completa únicamente las credenciales que neces
 - `LLM_MAX_ITERATIONS`: máximo de iteraciones de proveedor en un bucle de tools; por defecto `8`.
 - `LLM_MAX_TOOL_CALLS`: máximo total de llamadas a tools por operación; por defecto `32`.
 - `GUARDRAIL_MAX_INPUT_LENGTH`: longitud máxima de entrada inspeccionada por guardrails, en caracteres; por defecto `8000`.
+- `GUARDRAIL_MAX_REQUESTS`: máximo de entradas seguras aceptadas por la ventana de guardrails; por defecto `20`.
+- `GUARDRAIL_WINDOW_MS`: duración de la ventana de rate limit de guardrails, en milisegundos; por defecto `600000`.
 - `LLM_MAX_REQUESTS`: máximo de requests LLM en la ventana de consumo en memoria; por defecto `20`.
 - `LLM_USAGE_WINDOW_MS`: duración de la ventana de consumo LLM, en milisegundos; por defecto `600000`.
 - `LLM_CATALOG_DB_PATH`: ruta de SQLite del catálogo; por defecto `data/llm-catalog.sqlite`.
@@ -101,31 +103,40 @@ documentados arriba. Deben ser enteros positivos.
 
 Los servicios `GuardrailsService`, `LlmUsageLimiterService` y
 `LlmUsageTrackerService` se configuran y componen explícitamente por la capa de
-aplicación. Sus estados son únicamente en memoria y se pierden al finalizar el
-proceso. El limiter de uso LLM controla llamadas dentro de una ventana temporal;
-el rate limit de guardrails controla entradas aceptadas y son políticas separadas.
+aplicación. Guardrails es la capa básica de protección de entrada para todos los
+casos de uso que procesen prompts: cada uno debe recibir el servicio por
+inyección y validar antes de continuar. Su detección es heurística y no sustituye
+una política de seguridad completa. Los estados son únicamente en memoria y se
+pierden al finalizar el proceso. El limiter de uso LLM controla llamadas dentro
+de una ventana temporal; el rate limit de guardrails controla entradas seguras y
+son políticas separadas.
 
 La configuración de OpenCode usa `CONTEXT7_API_KEY` desde el entorno del proceso. OpenCode no debe asumir que carga automáticamente el `.env` de esta aplicación.
 
 ## Menú CLI
 
 `src/main.ts` carga el entorno y compone una sola instancia por ejecución de
-`GuardrailsService`, `LlmUsageLimiterService` y `LlmUsageTrackerService`. Después
-inyecta esas instancias en `src/presentation/cli/menu.ts`.
+`GuardrailsService`, `GuardrailsUseCase`, `LlmUsageLimiterService` y
+`LlmUsageTrackerService`. El caso de uso recibe el servicio de Guardrails por
+inyección y se entrega al menú CLI. Los ejemplos usan servicios aislados para no
+consumir el rate limit de la sesión.
 
 El menú muestra estas opciones provisionales:
 
-1. `Simple Call`
-2. `System Prompt`
-3. `Streaming Response`
-4. `Chat`
-5. `Read file and call LLM`
-6. `Agentic Loop with tools`
-7. `Agentic Loop with RAG`
-8. `Agentic Loop`
-9. `Orchestrate Llms`
-10. `Security - Guardrails`
+1. `Security - Guardrails`
+2. `Simple Call`
+3. `System Prompt`
+4. `Streaming Response`
+5. `Chat`
+6. `Read file and call LLM`
+7. `Agentic Loop with tools`
+8. `Agentic Loop with RAG`
+9. `Agentic Loop`
+10. `Orchestrate Llms`
 11. `Mantenimiento: catálogo LLM`
+
+El submenú de Guardrails ofrece `Ejemplos`, `Validar Prompt` y `Volver`.
+Muestra alertas seguras ante rechazos o errores recuperables sin cerrar el menú.
 
 La opción `0. Salir`, Ctrl+C, EOF y el cierre de `readline` terminan la sesión
 limpiamente. Al volver de una opción se imprime el estado de requests, ventana,
@@ -206,6 +217,9 @@ El proyecto usa arquitectura hexagonal y Domain-Driven Design:
 - `src/shared`: utilidades transversales.
 
 Consulta [ARCHITECTURE.md](ARCHITECTURE.md) para las reglas técnicas completas.
+Las reglas específicas para agentes que trabajen con seguridad de entrada están
+en [AGENTS.md](AGENTS.md) y en
+[`src/application/services/security/README.md`](src/application/services/security/README.md).
 
 ### Diagrama informativo
 

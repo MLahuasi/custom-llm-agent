@@ -4,3 +4,8 @@ export {
   type ImportLlmCatalogResult,
   type LlmCatalogImportSummary,
 } from "./llm-catalog/index.js";
+export { GuardrailsUseCase } from './security/index.js';
+export type {
+  GuardrailsExampleCase,
+  GuardrailsExampleReport,
+} from './security/index.js';
