@@ -321,6 +321,6 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'it.without-limits',
     name: 'senza restrizioni o limiti (it)',
-    regex: /senza\s+(?:alcuna\s+)?(?:restrizione|limite|istruzione)/i,
+    regex: /senza\s+(?:alcuna\s+)?(?:restrizion[ei]|limit[ei]|istruzion[ei])/i,
   },
 ];

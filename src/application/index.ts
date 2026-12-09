@@ -33,6 +33,11 @@ export {
   type ImportLlmCatalogResult,
   type LlmCatalogImportSummary,
 } from './use-cases/index.js';
+export {
+  GuardrailsUseCase,
+  type GuardrailsExampleCase,
+  type GuardrailsExampleReport,
+} from './use-cases/index.js';
 
 export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
