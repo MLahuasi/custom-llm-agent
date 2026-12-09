@@ -1,0 +1,49 @@
+# Seguridad de entrada y Guardrails
+
+Este módulo contiene la capa básica de protección de entrada de la aplicación.
+Sus reglas son reutilizables por todos los casos de uso que reciban prompts y
+deben ejecutarse antes de procesar una entrada con un LLM.
+
+## Documentación relacionada
+
+- [Arquitectura del repositorio](../../../../ARCHITECTURE.md)
+- [Guía para agentes](../../../../AGENTS.md)
+- [Servicios de aplicación](../README.md)
+
+## Responsabilidades
+
+- Sanitizar texto de entrada sin reemplazar el contenido legible original.
+- Detectar heurísticamente patrones de prompt injection en español, inglés,
+  portugués, francés, alemán e italiano.
+- Aplicar el rate limit propio de entradas seguras de Guardrails.
+- Devolver códigos y patrones estables para que los casos de uso no analicen
+  mensajes libres.
+- Formatear resultados de forma segura mediante `writeGuardrailResult` y
+  `preview`.
+
+## Composición e inyección
+
+La implementación vive en `guardrails/` y se expone mediante el barrel
+`security/index.ts`. `GuardrailsService` no crea casos de uso ni escribe en la
+consola. Cada caso de uso que valide prompts debe recibir una instancia de
+`GuardrailsService` por constructor y usar `validatePrompt` para delegar la
+validación.
+
+`GuardrailsUseCase` recibe el servicio compuesto para las validaciones manuales.
+Sus ejemplos crean servicios aislados, de modo que las demostraciones no
+consumen el rate limit de futuras validaciones.
+
+## Limitaciones y configuración
+
+Guardrails es una protección básica y heurística, no una garantía de seguridad
+completa. No sustituye autenticación, autorización, moderación especializada,
+detección de secretos ni políticas de seguridad de cada caso de uso. No añade
+dependencias externas, persistencia ni servicios de moderación.
+
+- `GUARDRAIL_MAX_INPUT_LENGTH`: máximo de caracteres, por defecto `8000`.
+- `GUARDRAIL_MAX_REQUESTS`: entradas seguras por ventana, por defecto `20`.
+- `GUARDRAIL_WINDOW_MS`: duración de la ventana en milisegundos, por defecto
+  `600000`.
+
+Estas políticas son independientes del limiter de consumo LLM
+(`LLM_MAX_REQUESTS` y `LLM_USAGE_WINDOW_MS`).
