@@ -1,4 +1,4 @@
-import { AppError, ENVIRONMENT_VARIABLES, optionalEnv } from '../../../shared/index.js';
+import { AppError, ENVIRONMENT_VARIABLES, optionalEnv } from '../../../../shared/index.js';
 import type { GuardrailsConfig } from './contracts.js';
 
 /** Default maximum number of guardrail-checked requests in the session window. */

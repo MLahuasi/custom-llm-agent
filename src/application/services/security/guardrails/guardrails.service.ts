@@ -4,7 +4,7 @@ import type {
   GuardrailsConfig,
 } from './contracts.js';
 import type { InjectionPattern } from './injection-patterns.js';
-import { AppError } from '../../../shared/index.js';
+import { AppError } from '../../../../shared/index.js';
 
 /** Applies input sanitization and heuristic prompt-injection guardrails. */
 export class GuardrailsService {
@@ -211,4 +211,60 @@ export class GuardrailsService {
       (timestamp) => timestamp > windowStart,
     );
   }
+}
+
+/** Receives formatted guardrail output without depending on a console API. */
+export type GuardrailsWriter = (message: string) => void;
+
+/** Validates one prompt through an injected guardrails dependency.
+ *
+ * @param guardrails Reusable guardrails service supplied by the use case.
+ * @param input Prompt to sanitize, inspect, and rate-limit.
+ * @returns Structured result produced by the guardrails service.
+ */
+export function validatePrompt(
+  guardrails: GuardrailsService,
+  input: string,
+): GuardrailResult {
+  return guardrails.checkInput(input);
+}
+
+/** Writes a compact, safe representation of one guardrail result.
+ *
+ * @param result Structured result returned by a guardrails validation.
+ * @param write Output callback supplied by the presentation adapter.
+ */
+export function writeGuardrailResult(
+  result: GuardrailResult,
+  write: GuardrailsWriter,
+): void {
+  write(`Estado: ${result.safe ? '✅ SEGURO' : '⚠️ BLOQUEADO'}\n`);
+
+  // Include stable policy identifiers when the service rejected the input.
+  if (result.code) {
+    write(`Código: ${result.code}\n`);
+  }
+
+  if (result.patternId) {
+    write(`Patrón: ${result.patternId}\n`);
+  }
+
+  if (result.reason) {
+    write(`Razón: ${preview(result.reason)}\n`);
+  }
+
+  if (result.sanitized !== '') {
+    write(`Sanitizado: ${preview(result.sanitized)}\n`);
+  }
+}
+
+/** Limits displayed text so output cannot echo an entire prompt.
+ *
+ * @param value Text to shorten for an alert or informational line.
+ * @returns Compact text preview suitable for output.
+ */
+export function preview(value: string): string {
+  const compact = value.replace(/\s+/g, ' ').trim();
+
+  return compact.length > 120 ? `${compact.slice(0, 117)}...` : compact;
 }

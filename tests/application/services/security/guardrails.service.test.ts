@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GuardrailsService } from '../../../../src/application/services/security/guardrails.service.js';
+import { GuardrailsService } from '../../../../src/application/services/security/guardrails/guardrails.service.js';
 import { AppError } from '../../../../src/shared/index.js';
 
 /** Creates a guardrail service with a predictable test rate limit.

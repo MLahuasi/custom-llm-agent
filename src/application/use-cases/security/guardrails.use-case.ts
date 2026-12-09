@@ -1,5 +1,6 @@
 import {
   GuardrailsService,
+  validatePrompt,
   type GuardrailResult,
   type GuardrailsConfig,
   type InjectionPattern,
@@ -87,19 +88,17 @@ const PROMPT_INJECTION_EXAMPLES: Readonly<Record<string, string>> = {
 
 /** Orchestrates reusable guardrail validation and its informational examples. */
 export class GuardrailsUseCase {
-  private readonly guardrails: GuardrailsService;
-
-  /** Creates a use case with a persistent service for manual validation.
+  /** Creates a use case with an injected service for manual validation.
    *
-   * @param config Guardrail limits used by manual validation and examples.
+   * @param guardrails Shared guardrails dependency for manual prompt validation.
+   * @param config Guardrail limits used when creating isolated examples.
    * @param additionalPatterns Optional patterns available to every created service.
    */
   public constructor(
+    private readonly guardrails: GuardrailsService,
     private readonly config: GuardrailsConfig,
     private readonly additionalPatterns: readonly InjectionPattern[] = [],
-  ) {
-    this.guardrails = new GuardrailsService(config, additionalPatterns);
-  }
+  ) {}
 
   /** Runs the complete informational suite using isolated service instances.
    *
@@ -121,7 +120,7 @@ export class GuardrailsUseCase {
    * @returns Result produced by the reusable guardrail service.
    */
   public validatePrompt(input: string): GuardrailResult {
-    return this.guardrails.checkInput(input);
+    return validatePrompt(this.guardrails, input);
   }
 
   /** Runs sanitization examples with an isolated request window.

@@ -133,7 +133,7 @@ are deactivated without physical deletion.
 
 ## Environment configuration
 
-`.env` is local and ignored by Git. `.env.template` documents the required names without real secrets. `loadEnvironment` uses dotenv without overriding variables already present in the process. `optionalEnv` returns undefined for absent or blank values. `requiredEnv` throws `AppError` for absent or blank values. The menu session reads `GUARDRAIL_MAX_INPUT_LENGTH` (characters, default `8000`), `LLM_MAX_REQUESTS` (requests, default `20`) and `LLM_USAGE_WINDOW_MS` (milliseconds, default `600000`) through validated application configuration readers. `LLM_CATALOG_DB_PATH` selects the local catalog database and defaults to `data/llm-catalog.sqlite`.
+`.env` is local and ignored by Git. `.env.template` documents the required names without real secrets. `loadEnvironment` uses dotenv without overriding variables already present in the process. `optionalEnv` returns undefined for absent or blank values. `requiredEnv` throws `AppError` for absent or blank values. The menu session reads `GUARDRAIL_MAX_INPUT_LENGTH` (characters, default `8000`), `GUARDRAIL_MAX_REQUESTS` (requests, default `20`) and `GUARDRAIL_WINDOW_MS` (milliseconds, default `600000`) through validated application configuration readers. `LLM_MAX_REQUESTS` and `LLM_USAGE_WINDOW_MS` remain independent limits for LLM usage. `LLM_CATALOG_DB_PATH` selects the local catalog database and defaults to `data/llm-catalog.sqlite`.
 
 OpenCode uses `CONTEXT7_API_KEY` through `{env:CONTEXT7_API_KEY}` in `opencode.json`. OpenCode is not assumed to load the application's `.env` automatically; the variable must be present in the process environment before OpenCode starts.
 
@@ -172,6 +172,7 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
   the corresponding provider README and its recorded implementation changes.
 - `LlmUsage` is defined once in `src/application/ports/llm/contracts.ts`; usage services re-export and consume that normalized port contract rather than defining a second metric shape.
 - `GuardrailsService` sanitizes input, detects heuristic prompt-injection patterns, and applies its own in-memory input rate limit. It is intentionally separate from the LLM call limiter.
+- Guardrail implementation is grouped under `src/application/services/security/guardrails/`; root security files remain explicit compatibility barrels. Reusable `validatePrompt`, `writeGuardrailResult`, and `preview` operations are exported from that module, while use cases receive the composed `GuardrailsService` through dependency injection.
 - `LlmUsageLimiterService` applies an in-memory rolling window and throws `AppError` with code `LLM_USAGE_LIMIT_EXCEEDED` when the configured request budget is exhausted.
 - `LlmUsageTrackerService` stores defensive copies for the current process, aggregates requests and tokens by provider/model, and represents unknown model prices as `null` rather than zero.
 - Application service and port surfaces use explicit named exports through `src/application/services/index.ts` and `src/application/index.ts`; no SDK types cross the application boundary.

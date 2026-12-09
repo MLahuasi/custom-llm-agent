@@ -60,12 +60,16 @@ export {
   modelNotAvailableError,
   normalizeLlmLimit,
   providerNotEnabledError,
+  preview,
+  validatePrompt,
+  writeGuardrailResult,
 } from './services/index.js';
 export type {
   ExecuteToolCallsOptions,
   GuardrailResult,
   GuardrailRejectionCode,
   GuardrailsConfig,
+  GuardrailsWriter,
   InjectionPattern,
   LlmUsageCost,
   LlmUsageLimitStats,
