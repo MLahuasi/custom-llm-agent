@@ -264,7 +264,12 @@ export function writeGuardrailResult(
  * @returns Compact text preview suitable for output.
  */
 export function preview(value: string): string {
-  const compact = value.replace(/\s+/g, ' ').trim();
+  // Neutralize terminal/control characters before collapsing display whitespace.
+  const compact = value
+    .replace(/\u001B\[[0-?]*[ -/]*[@-~]/gu, '')
+    .replace(/[\u0000-\u001F\u007F-\u009F]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
   return compact.length > 120 ? `${compact.slice(0, 117)}...` : compact;
 }

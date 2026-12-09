@@ -87,4 +87,24 @@ describe('Guardrails CLI sub-menu', () => {
     expect(text).toContain('en.ignore-instructions');
     expect(text).toContain('0. Volver');
   });
+
+  it('shows a safe alert and keeps the sub-menu open after an example failure', async () => {
+    const output: string[] = [];
+    const answers = ['1', '0'];
+    const useCase = createUseCase();
+    useCase.runExamples = () => {
+      throw new Error('internal regex and user prompt must not be shown');
+    };
+
+    await runGuardrailsMenu({
+      useCase,
+      ask: async () => answers.shift() ?? null,
+      write: (message) => output.push(message),
+    });
+
+    const text = output.join('');
+    expect(text).toContain('⚠️ No se pudo ejecutar la operación de Guardrails.');
+    expect(text).not.toContain('internal regex');
+    expect(text).toContain('0. Volver');
+  });
 });

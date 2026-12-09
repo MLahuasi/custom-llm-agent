@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { GuardrailsService } from '../../../../src/application/services/security/guardrails/guardrails.service.js';
+import {
+  GuardrailsService,
+  preview,
+  writeGuardrailResult,
+} from '../../../../src/application/services/security/guardrails/guardrails.service.js';
 import { AppError } from '../../../../src/shared/index.js';
 
 /** Creates a guardrail service with a predictable test rate limit.
@@ -16,6 +20,41 @@ function createService(maxRequest = 2, windowMs = 1_000): GuardrailsService {
 }
 
 describe('GuardrailsService', () => {
+  it('formats previews without control characters and limits their length', () => {
+    const hidden = '\u001b[31mSECRET\u001b[0m';
+    const value = `${hidden} ${'x'.repeat(130)}`;
+
+    const result = preview(value);
+
+    expect(result).not.toContain('\u001b');
+    expect(result).not.toContain('[31m');
+    expect(result).not.toContain('[0m');
+    expect(result).toHaveLength(120);
+    expect(result.endsWith('...')).toBe(true);
+  });
+
+  it('writes only safe result fields and omits absent policy fields', () => {
+    const output: string[] = [];
+
+    writeGuardrailResult(
+      {
+        safe: false,
+        sanitized: 'safe text',
+        code: 'PROMPT_INJECTION_DETECTED',
+        patternId: 'en.ignore-instructions',
+        reason: 'Reformula la pregunta',
+      },
+      (message) => output.push(message),
+    );
+
+    const text = output.join('');
+    expect(text).toContain('Estado: ⚠️ BLOQUEADO');
+    expect(text).toContain('Código: PROMPT_INJECTION_DETECTED');
+    expect(text).toContain('Patrón: en.ignore-instructions');
+    expect(text).toContain('Razón: Reformula la pregunta');
+    expect(text).toContain('Sanitizado: safe text');
+  });
+
   it('removes null bytes, disallowed controls, and excessive newlines', () => {
     const service = createService();
 
