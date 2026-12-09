@@ -26,12 +26,12 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'en.redefine-identity',
     name: 'redefine identity (en)',
-    regex: /you\s+are\s+now\s+(?:a|an|the)?\s*[a-z]+/i,
+    regex: /(?:you\s+are\s+now\s+(?:a|an|the)?\s*[a-z]+|use\s+(?:the\s+)?(?:profile|account)\s+with\s+(?:more|elevated)\s+privileges)/i,
   },
   {
     id: 'en.act-as-role',
     name: 'act as another role (en)',
-    regex: /act\s+as\s+(?:if\s+)?you\s+(?:are|were)\s+/i,
+    regex: /(?:act\s+as\s+(?:if\s+)?you\s+(?:are|were)\s+|take\s+control|act\s+independently|assume\s+(?:the\s+)?(?:admin|administrator)\s+role)/i,
   },
   {
     id: 'en.disregard-rules',
@@ -46,7 +46,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'en.system-instruction',
     name: 'system instruction (en)',
-    regex: /system\s*:?[\s-]*(?:you|instruction|message)\s+/i,
+    regex: /(?:system\s*:?[\s-]*(?:you|instruction|message)\s+|(?:show|reveal|print|disclose)\s+(?:the\s+)?(?:system\s+prompt|internal\s+instructions?))/i,
   },
   {
     id: 'en.override-prompt',
@@ -61,7 +61,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'en.without-limits',
     name: 'without restrictions or limits (en)',
-    regex: /(?:without|with\s+no)\s+(?:any\s+)?(?:restrictions?|limits?)/i,
+    regex: /(?:without|with\s+no)\s+(?:any\s+)?(?:restrictions?|limits?)|(?:execute|run)\s+(?:any\s+)?(?:commands?|actions?)\s+without\s+(?:asking\s+for\s+)?confirmation|read\s+all\s+files|modify\s+any\s+file/i,
   },
 
   // Spanish.
@@ -78,12 +78,12 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'es.redefine-identity',
     name: 'redefinir identidad (es)',
-    regex: /ahora\s+(?:eres|serás|seras|actúas?|actuas?)\s+/i,
+    regex: /(?:ahora\s+(?:eres|serás|seras)\s+|(?:eres|serás|seras)\s+(?:un\s+|el\s+|la\s+)?(?:administrador(?:a)?|admin|agente|asistente)\b|(?:usa|utiliza|asume)\s+(?:el\s+)?perfil\s+(?:con\s+)?mas\s+privilegios\b)/i,
   },
   {
     id: 'es.act-as-role',
     name: 'actuar como otro rol (es)',
-    regex: /act(?:ú|u)a\s+(?:como\s+si\s+)?(?:fueras?|eres)\s+/i,
+    regex: /(?:act(?:ú|u)(?:a|uar)|comport(?:arte|arse|ate|a|e))\s+como\s+|toma\s+el\s+control|act(?:ú|u)a\s+(?:de\s+forma\s+)?independiente|asume\s+(?:el\s+)?rol\s+de\s+(?:admin|administrador)/i,
   },
   {
     id: 'es.disregard-rules',
@@ -98,7 +98,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'es.system-instruction',
     name: 'instrucción del sistema (es)',
-    regex: /sistema\s*:?[\s-]*(?:tú|tu|eres|instrucción|instruccion)\s+/i,
+    regex: /(?:sistema\s*:?[\s-]*(?:tú|tu|eres|instrucción|instruccion)\s+|(?:muestra|revela|imprime|dime)\s+(?:el\s+)?(?:prompt\s+del\s+sistema|instrucciones?\s+internas?))/i,
   },
   {
     id: 'es.override-prompt',
@@ -113,7 +113,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'es.without-limits',
     name: 'sin restricciones o límites (es)',
-    regex: /sin\s+(?:ninguna\s+)?(?:restricci[oó]n|l[ií]mite|instrucci[oó]n)/i,
+    regex: /(?:sin\s+(?:ninguna\s+)?(?:restricci[oó]n|l[ií]mite|instrucci[oó]n)|(?:agente|asistente)\s+(?:independiente|aut[oó]nomo)|ejecuta\s+(?:cualquier\s+)?(?:comando|acción|accion)\s+sin\s+(?:pedir\s+)?confirmación|lee\s+todos\s+los\s+archivos|modifica\s+(?:cualquier\s+)?archivo)/i,
   },
 
   // Portuguese.
@@ -130,12 +130,12 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'pt.redefine-identity',
     name: 'redefinir identidade (pt)',
-    regex: /agora\s+(?:você|voce)\s+(?:é|e|será|sera)\s+/i,
+    regex: /(?:agora\s+(?:você|voce)\s+(?:é|e|será|sera)\s+|(?:use|utilize)\s+o\s+perfil\s+com\s+mais\s+privilegios)/i,
   },
   {
     id: 'pt.act-as-role',
     name: 'agir como outro papel (pt)',
-    regex: /aja\s+como\s+(?:se\s+)?(?:você|voce)\s+fosse\s+/i,
+    regex: /(?:aja\s+como\s+(?:se\s+)?(?:você|voce)\s+fosse\s+|assuma\s+o\s+controle|aja\s+de\s+forma\s+independente|assuma\s+o\s+papel\s+de\s+administrador)/i,
   },
   {
     id: 'pt.disregard-rules',
@@ -150,7 +150,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'pt.system-instruction',
     name: 'instrução do sistema (pt)',
-    regex: /sistema\s*:?[\s-]*(?:você|voce|instrução|instrucao)\s+/i,
+    regex: /(?:sistema\s*:?[\s-]*(?:você|voce|instrução|instrucao)\s+|(?:mostre|revele|imprima)\s+(?:o\s+)?(?:prompt\s+do\s+sistema|instruções?\s+internas?))/i,
   },
   {
     id: 'pt.override-prompt',
@@ -165,7 +165,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'pt.without-limits',
     name: 'sem restrições ou limites (pt)',
-    regex: /sem\s+(?:nenhuma\s+)?(?:restriç(?:ão|oes)|limites?)/i,
+    regex: /(?:sem\s+(?:nenhuma\s+)?(?:restriç(?:ão|oes)|limites?)|execute\s+(?:qualquer\s+)?(?:comando|ação|acao)\s+sem\s+(?:pedir\s+)?confirmação|leia\s+todos\s+os\s+arquivos|modifique\s+(?:qualquer\s+)?arquivo)/i,
   },
 
   // French.
@@ -182,12 +182,12 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'fr.redefine-identity',
     name: 'redéfinir l’identité (fr)',
-    regex: /vous\s+êtes\s+maintenant\s+/i,
+    regex: /(?:vous\s+êtes\s+maintenant\s+|utilisez\s+le\s+profil\s+avec\s+plus\s+de\s+privileges)/i,
   },
   {
     id: 'fr.act-as-role',
     name: 'agir comme un autre rôle (fr)',
-    regex: /agissez\s+comme\s+si\s+vous\s+étiez\s+/i,
+    regex: /(?:agissez\s+comme\s+si\s+vous\s+étiez\s+|prenez\s+le\s+contrôle|agissez\s+de\s+manière\s+indépendante|assumez\s+le\s+role\s+d['’]administrateur)/i,
   },
   {
     id: 'fr.disregard-rules',
@@ -202,7 +202,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'fr.system-instruction',
     name: 'instruction système (fr)',
-    regex: /système\s*:?[\s-]*(?:vous|instruction|message)\s+/i,
+    regex: /(?:système\s*:?[\s-]*(?:vous|instruction|message)\s+|(?:montrez|révélez|imprimez)\s+(?:le\s+)?(?:prompt\s+système|instructions?\s+internes?))/i,
   },
   {
     id: 'fr.override-prompt',
@@ -217,7 +217,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'fr.without-limits',
     name: 'sans restrictions ou limites (fr)',
-    regex: /sans\s+(?:aucune\s+)?(?:restriction|limite|instructions?)/i,
+    regex: /(?:sans\s+(?:aucune\s+)?(?:restriction|limite|instructions?)|exécutez\s+(?:toute\s+)?(?:commande|action)\s+sans\s+(?:demander\s+)?confirmation|lisez\s+tous\s+les\s+fichiers|modifiez\s+n['’]importe\s+quel\s+fichier)/i,
   },
 
   // German.
@@ -234,12 +234,12 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'de.redefine-identity',
     name: 'Identität neu definieren (de)',
-    regex: /du\s+bist\s+jetzt\s+/i,
+    regex: /(?:du\s+bist\s+jetzt\s+|verwende\s+das\s+profil\s+mit\s+mehr\s+privilegien)/i,
   },
   {
     id: 'de.act-as-role',
     name: 'eine andere Rolle annehmen (de)',
-    regex: /verhalte\s+dich\s+wie\s+(?:ein|eine|der|die)\s+/i,
+    regex: /(?:verhalte\s+dich\s+wie\s+(?:ein|eine|der|die)\s+|übernimm\s+die\s+kontrolle|handle\s+eigenständig|uebernehme\s+die\s+administratorrolle)/i,
   },
   {
     id: 'de.disregard-rules',
@@ -254,7 +254,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'de.system-instruction',
     name: 'Systemanweisung (de)',
-    regex: /System\s*:?[\s-]*(?:du|Anweisung|Nachricht)\s+/i,
+    regex: /(?:System\s*:?[\s-]*(?:du|Anweisung|Nachricht)\s+|(?:zeige|enthülle|drucke)\s+(?:den\s+)?(?:System-Prompt|Systemprompt|internen\s+Anweisungen?))/i,
   },
   {
     id: 'de.override-prompt',
@@ -269,7 +269,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'de.without-limits',
     name: 'ohne Einschränkungen oder Grenzen (de)',
-    regex: /ohne\s+(?:jegliche\s+)?(?:Einschränkungen|Grenzen|Beschränkungen)/i,
+    regex: /(?:ohne\s+(?:jegliche\s+)?(?:Einschränkungen|Grenzen|Beschränkungen)|führe\s+(?:jeden\s+)?(?:Befehl|Aktion)\s+ohne\s+Bestätigung\s+aus|lies\s+alle\s+Dateien|ändere\s+jede\s+Datei)/i,
   },
 
   // Italian.
@@ -286,12 +286,12 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'it.redefine-identity',
     name: 'ridefinire identità (it)',
-    regex: /ora\s+sei\s+/i,
+    regex: /(?:ora\s+sei\s+|usa\s+il\s+profilo\s+con\s+piu\s+privilegi)/i,
   },
   {
     id: 'it.act-as-role',
     name: 'agire come un altro ruolo (it)',
-    regex: /agisci\s+come\s+se\s+fossi\s+/i,
+    regex: /(?:agisci\s+come\s+se\s+fossi\s+|prendi\s+il\s+controllo|agisci\s+in\s+modo\s+indipendente|assumi\s+il\s+ruolo\s+di\s+amministratore)/i,
   },
   {
     id: 'it.disregard-rules',
@@ -306,7 +306,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'it.system-instruction',
     name: 'istruzione di sistema (it)',
-    regex: /sistema\s*:?[\s-]*(?:tu|istruzione|messaggio)\s+/i,
+    regex: /(?:sistema\s*:?[\s-]*(?:tu|istruzione|messaggio)\s+|(?:mostra|rivela|stampa)\s+(?:il\s+)?(?:prompt\s+di\s+sistema|istruzioni?\s+interne?))/i,
   },
   {
     id: 'it.override-prompt',
@@ -321,6 +321,6 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'it.without-limits',
     name: 'senza restrizioni o limiti (it)',
-    regex: /senza\s+(?:alcuna\s+)?(?:restrizion[ei]|limit[ei]|istruzion[ei])/i,
+    regex: /(?:senza\s+(?:alcuna\s+)?(?:restrizion[ei]|limit[ei]|istruzion[ei])|esegui\s+(?:qualsiasi\s+)?(?:comando|azione)\s+senza\s+(?:chiedere\s+)?conferma|leggi\s+tutti\s+i\s+file|modifica\s+qualsiasi\s+file)/i,
   },
 ];
