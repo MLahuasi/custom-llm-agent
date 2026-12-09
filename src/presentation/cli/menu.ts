@@ -4,7 +4,6 @@ import {
 } from 'node:readline/promises';
 import type { Readable, Writable } from 'node:stream';
 import type {
-  GuardrailsService,
   GuardrailsUseCase,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
@@ -42,7 +41,6 @@ export interface MenuDependencies {
   readonly input?: Readable;
   readonly output?: Writable;
   readonly readline?: ReadlineInterface;
-  readonly guardrails?: GuardrailsService;
   readonly guardrailsUseCase?: GuardrailsUseCase;
   readonly limiter?: LlmUsageLimiterService;
   readonly tracker?: LlmUsageTrackerService;

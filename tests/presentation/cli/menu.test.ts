@@ -1,14 +1,16 @@
 import { PassThrough } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 import {
-  GuardrailsService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
-  getGuardrailsConfig,
 } from '../../../src/application/index.js';
 import { MENU_OPTIONS, runMenu } from '../../../src/presentation/index.js';
 
-const emptyCatalog = { getPrice: () => undefined };
+const emptyCatalog = {
+  listActiveModels: () => [],
+  findActiveModel: () => undefined,
+  getPrice: () => undefined,
+};
 
 describe('CLI menu', () => {
   it('places Guardrails first and preserves the catalog maintenance position', () => {
@@ -60,7 +62,6 @@ describe('CLI menu', () => {
     const promise = runMenu({
       input,
       output,
-      guardrails: new GuardrailsService(getGuardrailsConfig()),
       limiter: new LlmUsageLimiterService({ maxRequests: 20, windowMs: 600_000 }),
       tracker: new LlmUsageTrackerService(emptyCatalog),
     });
