@@ -14,6 +14,8 @@ export const ENVIRONMENT_VARIABLES = {
   llmMaxIterations: "LLM_MAX_ITERATIONS",
   llmMaxToolCalls: "LLM_MAX_TOOL_CALLS",
   guardrailMaxInputLength: "GUARDRAIL_MAX_INPUT_LENGTH",
+  guardrailMaxRequests: "GUARDRAIL_MAX_REQUESTS",
+  guardrailWindowMs: "GUARDRAIL_WINDOW_MS",
   llmMaxRequests: "LLM_MAX_REQUESTS",
   llmUsageWindowMs: "LLM_USAGE_WINDOW_MS",
   llmCatalogDbPath: "LLM_CATALOG_DB_PATH",
