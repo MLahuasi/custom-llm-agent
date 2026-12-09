@@ -5,6 +5,7 @@ import {
 import type { Readable, Writable } from 'node:stream';
 import type {
   GuardrailsService,
+  GuardrailsUseCase,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
 } from '../../application/index.js';
@@ -13,6 +14,7 @@ import {
   type LlmCatalogMaintenanceDependencies,
 } from './llm-catalog.js';
 import { printLlmUsage } from './usage-utils.js';
+import { runGuardrailsMenu } from './guardrails.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -22,16 +24,16 @@ export interface MenuOption {
 
 /** The immutable list of provisional LLM examples shown by the CLI. */
 export const MENU_OPTIONS: readonly MenuOption[] = Object.freeze([
-  { value: '1', label: 'Simple Call' },
-  { value: '2', label: 'System Prompt' },
-  { value: '3', label: 'Streaming Response' },
-  { value: '4', label: 'Chat' },
-  { value: '5', label: 'Read file and call LLM' },
-  { value: '6', label: 'Agentic Loop with tools' },
-  { value: '7', label: 'Agentic Loop with RAG' },
-  { value: '8', label: 'Agentic Loop' },
-  { value: '9', label: 'Orchestrate Llms' },
-  { value: '10', label: 'Security - Guardrails' },
+  { value: '1', label: 'Security - Guardrails' },
+  { value: '2', label: 'Simple Call' },
+  { value: '3', label: 'System Prompt' },
+  { value: '4', label: 'Streaming Response' },
+  { value: '5', label: 'Chat' },
+  { value: '6', label: 'Read file and call LLM' },
+  { value: '7', label: 'Agentic Loop with tools' },
+  { value: '8', label: 'Agentic Loop with RAG' },
+  { value: '9', label: 'Agentic Loop' },
+  { value: '10', label: 'Orchestrate Llms' },
   { value: '11', label: 'Mantenimiento: catálogo LLM' },
 ]);
 
@@ -41,6 +43,7 @@ export interface MenuDependencies {
   readonly output?: Writable;
   readonly readline?: ReadlineInterface;
   readonly guardrails?: GuardrailsService;
+  readonly guardrailsUseCase?: GuardrailsUseCase;
   readonly limiter?: LlmUsageLimiterService;
   readonly tracker?: LlmUsageTrackerService;
   readonly catalogMaintenance?: LlmCatalogMaintenanceDependencies;
@@ -120,6 +123,20 @@ export async function runMenu(
           (prompt) => askQuestion(readline, closedPromise, prompt),
           (message) => output.write(message),
         );
+        continue;
+      }
+
+      if (selection === '1') {
+        if (!dependencies.guardrailsUseCase) {
+          output.write('Los Guardrails no están disponibles.\n');
+          continue;
+        }
+
+        await runGuardrailsMenu({
+          useCase: dependencies.guardrailsUseCase,
+          ask: (prompt) => askQuestion(readline, closedPromise, prompt),
+          write: (message) => output.write(message),
+        });
         continue;
       }
 
