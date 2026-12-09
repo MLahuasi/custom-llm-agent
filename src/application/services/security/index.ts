@@ -16,6 +16,7 @@ export {
   writeGuardrailResult,
 } from './guardrails/index.js';
 export type {
+  GuardrailResultOutputOptions,
   GuardrailsWriter,
   InjectionPattern,
 } from './guardrails/index.js';

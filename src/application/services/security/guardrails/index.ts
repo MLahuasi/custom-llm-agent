@@ -23,3 +23,4 @@ export {
   writeGuardrailResult,
 } from './guardrails.service.js';
 export type { GuardrailsWriter } from './guardrails.service.js';
+export type { GuardrailResultOutputOptions } from './guardrails.service.js';

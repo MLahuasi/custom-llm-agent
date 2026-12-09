@@ -68,6 +68,7 @@ export type {
   ExecuteToolCallsOptions,
   GuardrailResult,
   GuardrailRejectionCode,
+  GuardrailResultOutputOptions,
   GuardrailsConfig,
   GuardrailsWriter,
   InjectionPattern,

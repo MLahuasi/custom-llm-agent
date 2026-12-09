@@ -120,5 +120,8 @@ async function runPromptValidation(
     return;
   }
 
-  writeGuardrailResult(dependencies.useCase.validatePrompt(input), write);
+  // Do not echo a manually supplied prompt through the console result.
+  writeGuardrailResult(dependencies.useCase.validatePrompt(input), write, {
+    includeSanitized: false,
+  });
 }

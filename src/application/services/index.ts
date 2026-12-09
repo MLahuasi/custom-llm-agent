@@ -11,6 +11,7 @@ export {
 export type {
   GuardrailResult,
   GuardrailRejectionCode,
+  GuardrailResultOutputOptions,
   GuardrailsConfig,
   GuardrailsWriter,
   InjectionPattern,

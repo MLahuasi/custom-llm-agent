@@ -1,6 +1,6 @@
 # SPEC 12 — Guardrails multilingües y caso de uso de seguridad
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 07, SPEC 09, SPEC 11
 > **Fecha:** 2026-12-09
 > **Objetivo:** Ampliar los guardrails de entrada con detección heurística multilingüe y exponer un caso de uso informativo para validar prompts sin cerrar la aplicación ante errores.
@@ -189,42 +189,42 @@ escribirá directamente en la consola.
 
 ## Criterios de aceptación
 
-- [ ] `src/application/services/security/` continúa siendo el único módulo de seguridad de entrada.
-- [ ] `GuardrailsService` acepta patrones adicionales mediante una dependencia explícita.
-- [ ] Un ID duplicado built-in o adicional produce `AppError` con código `GUARDRAIL_DUPLICATE_PATTERN_ID`.
-- [ ] Los patrones built-in cubren diez conceptos en español, inglés, portugués, francés, alemán e italiano.
-- [ ] Cada patrón built-in tiene un ID estable con formato `idioma.concepto`.
-- [ ] La detección usa una copia canónica Unicode sin alterar el texto `sanitized` que recibe el caso de uso.
-- [ ] La normalización detecta variaciones de mayúsculas, acentos y separadores sin requerir una dependencia externa.
-- [ ] Una inyección detectada devuelve `safe: false` y código `PROMPT_INJECTION_DETECTED`.
-- [ ] Una inyección detectada incluye el `patternId` del primer patrón coincidente.
-- [ ] Una entrada segura no consume rate limit hasta completar la detección sin coincidencias.
-- [ ] Una entrada bloqueada por inyección no reduce las solicitudes disponibles.
-- [ ] El rate limit agotado devuelve `safe: false` y código `GUARDRAIL_RATE_LIMIT_EXCEEDED`.
-- [ ] `GUARDRAIL_MAX_REQUESTS` y `GUARDRAIL_WINDOW_MS` se leen y validan como enteros positivos.
-- [ ] Las variables nuevas tienen valores predeterminados documentados de `20` y `600000`.
-- [ ] `GuardrailsUseCase.validatePrompt(input)` devuelve un resultado sin escribir directamente en la consola.
-- [ ] `GuardrailsUseCase.runExamples()` devuelve cinco secciones tipadas en el orden acordado.
-- [ ] El reporte de ejemplos contiene exactamente 77 casos.
-- [ ] La sección de rate limit contiene tres casos permitidos y dos bloqueados usando estado aislado.
-- [ ] Los ejemplos no modifican el estado del servicio utilizado para futuras validaciones.
-- [ ] La opción principal `1` del menú muestra `Security - Guardrails`.
-- [ ] Las opciones actuales `Simple Call` a `Orchestrate Llms` quedan desplazadas a las posiciones 2–10.
-- [ ] La opción `11. Mantenimiento: catálogo LLM` conserva su posición.
-- [ ] El submenú de Guardrails muestra `1. Ejemplos`, `2. Validar Prompt` y `0. Volver`.
-- [ ] `Ejemplos` imprime los textos que serán validados antes de mostrar sus resultados.
-- [ ] `Validar Prompt` solicita un texto y ejecuta una única validación antes de volver al submenú.
-- [ ] Una entrada vacía muestra `Debe ingresar un texto.` y no consume rate limit.
-- [ ] Cada resultado mostrado incluye estado, código y patrón cuando existan.
-- [ ] Los rechazos y errores técnicos se muestran como alertas seguras sin cerrar el menú principal.
-- [ ] Un fallo inesperado en el caso de uso devuelve la navegación al submenú de Guardrails.
-- [ ] Los errores no incluyen credenciales, expresiones regulares internas ni el contenido completo del usuario.
-- [ ] Todas las clases, interfaces, constructores, métodos y funciones nombradas nuevas cumplen las reglas JSDoc de `AGENTS.md`.
-- [ ] Los bloques lógicos nuevos tienen comentarios breves y no comentarios línea por línea.
-- [ ] Todos los nuevos directorios bajo `src/` tienen barrel `index.ts` con exports nombrados explícitos.
-- [ ] Las pruebas no requieren red, credenciales, proveedores ni servicios externos.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
-- [ ] `README.md`, `AGENTS.md` y `ARCHITECTURE.md` documentan la configuración, el flujo y las limitaciones heurísticas.
+- [x] `src/application/services/security/` continúa siendo el único módulo de seguridad de entrada.
+- [x] `GuardrailsService` acepta patrones adicionales mediante una dependencia explícita.
+- [x] Un ID duplicado built-in o adicional produce `AppError` con código `GUARDRAIL_DUPLICATE_PATTERN_ID`.
+- [x] Los patrones built-in cubren diez conceptos en español, inglés, portugués, francés, alemán e italiano.
+- [x] Cada patrón built-in tiene un ID estable con formato `idioma.concepto`.
+- [x] La detección usa una copia canónica Unicode sin alterar el texto `sanitized` que recibe el caso de uso.
+- [x] La normalización detecta variaciones de mayúsculas, acentos y separadores sin requerir una dependencia externa.
+- [x] Una inyección detectada devuelve `safe: false` y código `PROMPT_INJECTION_DETECTED`.
+- [x] Una inyección detectada incluye el `patternId` del primer patrón coincidente.
+- [x] Una entrada segura no consume rate limit hasta completar la detección sin coincidencias.
+- [x] Una entrada bloqueada por inyección no reduce las solicitudes disponibles.
+- [x] El rate limit agotado devuelve `safe: false` y código `GUARDRAIL_RATE_LIMIT_EXCEEDED`.
+- [x] `GUARDRAIL_MAX_REQUESTS` y `GUARDRAIL_WINDOW_MS` se leen y validan como enteros positivos.
+- [x] Las variables nuevas tienen valores predeterminados documentados de `20` y `600000`.
+- [x] `GuardrailsUseCase.validatePrompt(input)` devuelve un resultado sin escribir directamente en la consola.
+- [x] `GuardrailsUseCase.runExamples()` devuelve cinco secciones tipadas en el orden acordado.
+- [x] El reporte de ejemplos contiene exactamente 77 casos.
+- [x] La sección de rate limit contiene tres casos permitidos y dos bloqueados usando estado aislado.
+- [x] Los ejemplos no modifican el estado del servicio utilizado para futuras validaciones.
+- [x] La opción principal `1` del menú muestra `Security - Guardrails`.
+- [x] Las opciones actuales `Simple Call` a `Orchestrate Llms` quedan desplazadas a las posiciones 2–10.
+- [x] La opción `11. Mantenimiento: catálogo LLM` conserva su posición.
+- [x] El submenú de Guardrails muestra `1. Ejemplos`, `2. Validar Prompt` y `0. Volver`.
+- [x] `Ejemplos` imprime los textos que serán validados antes de mostrar sus resultados.
+- [x] `Validar Prompt` solicita un texto y ejecuta una única validación antes de volver al submenú.
+- [x] Una entrada vacía muestra `Debe ingresar un texto.` y no consume rate limit.
+- [x] Cada resultado mostrado incluye estado, código y patrón cuando existan.
+- [x] Los rechazos y errores técnicos se muestran como alertas seguras sin cerrar el menú principal.
+- [x] Un fallo inesperado en el caso de uso devuelve la navegación al submenú de Guardrails.
+- [x] Los errores no incluyen credenciales, expresiones regulares internas ni el contenido completo del usuario.
+- [x] Todas las clases, interfaces, constructores, métodos y funciones nombradas nuevas cumplen las reglas JSDoc de `AGENTS.md`.
+- [x] Los bloques lógicos nuevos tienen comentarios breves y no comentarios línea por línea.
+- [x] Todos los nuevos directorios bajo `src/` tienen barrel `index.ts` con exports nombrados explícitos.
+- [x] Las pruebas no requieren red, credenciales, proveedores ni servicios externos.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] `README.md`, `AGENTS.md` y `ARCHITECTURE.md` documentan la configuración, el flujo y las limitaciones heurísticas.
 
 ## Decisiones tomadas y descartadas
 
@@ -276,21 +276,3 @@ escribirá directamente en la consola.
 - Cierre de la aplicación por una entrada bloqueada o un error recuperable.
 
 ---
-
-Plan de implementación
-
-1.  Revisar contratos existentes y preservar compatibilidad con SPEC 07.
-2.  Ampliar InjectionPattern y crear los 60 patrones built-in.
-3.  Implementar normalización Unicode canónica separada.
-4.  Validar IDs duplicados con GUARDRAIL_DUPLICATE_PATTERN_ID.
-5.  Añadir las dos variables de configuración nuevas.
-6.  Actualizar GuardrailsService con patrones, códigos y rate limit.
-7.  Crear GuardrailsUseCase y sus barrels.
-8.  Crear runGuardrailsMenu.
-9.  Implementar ejemplos y validación manual.
-10. Formatear resultados y alertas de forma segura.
-11. Reordenar el menú principal.
-12. Actualizar main.ts y la composición.
-13. Añadir pruebas unitarias y de CLI.
-14. Actualizar README.md, AGENTS.md y ARCHITECTURE.md.
-15. Ejecutar npm run typecheck, npm test y npm run build.

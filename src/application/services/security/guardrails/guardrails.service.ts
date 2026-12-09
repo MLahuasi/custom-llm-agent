@@ -216,6 +216,12 @@ export class GuardrailsService {
 /** Receives formatted guardrail output without depending on a console API. */
 export type GuardrailsWriter = (message: string) => void;
 
+/** Controls which optional fields are included in formatted guardrail output. */
+export interface GuardrailResultOutputOptions {
+  /** Whether the readable sanitized input preview may be written. */
+  readonly includeSanitized?: boolean;
+}
+
 /** Validates one prompt through an injected guardrails dependency.
  *
  * @param guardrails Reusable guardrails service supplied by the use case.
@@ -233,10 +239,12 @@ export function validatePrompt(
  *
  * @param result Structured result returned by a guardrails validation.
  * @param write Output callback supplied by the presentation adapter.
+ * @param options Optional controls that prevent presentation code from echoing user input.
  */
 export function writeGuardrailResult(
   result: GuardrailResult,
   write: GuardrailsWriter,
+  options: GuardrailResultOutputOptions = {},
 ): void {
   write(`Estado: ${result.safe ? '✅ SEGURO' : '⚠️ BLOQUEADO'}\n`);
 
@@ -253,7 +261,8 @@ export function writeGuardrailResult(
     write(`Razón: ${preview(result.reason)}\n`);
   }
 
-  if (result.sanitized !== '') {
+  // Example reports may show their known inputs, but manual validation must not echo them.
+  if (options.includeSanitized !== false && result.sanitized !== '') {
     write(`Sanitizado: ${preview(result.sanitized)}\n`);
   }
 }
