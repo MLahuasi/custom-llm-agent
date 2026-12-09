@@ -1,15 +1,31 @@
 import { INJECTION_PATTERNS } from './injection-patterns.js';
-import type { GuardrailResult, GuardrailsConfig } from './contracts.js';
+import type {
+  GuardrailResult,
+  GuardrailsConfig,
+} from './contracts.js';
+import type { InjectionPattern } from './injection-patterns.js';
+import { AppError } from '../../../shared/index.js';
 
 /** Applies input sanitization and heuristic prompt-injection guardrails. */
 export class GuardrailsService {
   private requestTimestamps: number[] = [];
+  private readonly patterns: readonly InjectionPattern[];
 
   /** Creates a guardrail service with the configured input policies.
    *
    * @param config Limits used for sanitization and request validation.
+   * @param additionalPatterns Optional patterns added to the built-in catalogue.
    */
-  public constructor(private readonly config: GuardrailsConfig) {}
+  public constructor(
+    private readonly config: GuardrailsConfig,
+    additionalPatterns: readonly InjectionPattern[] = [],
+  ) {
+    const patterns = [...INJECTION_PATTERNS, ...additionalPatterns];
+
+    // Validate the complete catalogue before making it available for checks.
+    this.validatePatternIds(patterns);
+    this.patterns = patterns;
+  }
 
   /** Sanitizes, inspects, and rate-limits one input.
    *
@@ -80,7 +96,7 @@ export class GuardrailsService {
 
     // Normalize each pattern source so accented literals match the same
     // canonical representation as the input.
-    for (const { name, regex } of INJECTION_PATTERNS) {
+    for (const { name, regex } of this.patterns) {
       const canonicalRegex = new RegExp(
         this.canonicalizeInput(regex.source),
         regex.flags,
@@ -110,7 +126,28 @@ export class GuardrailsService {
       .replace(/[‐‑‒–—―_]+/gu, ' ')
       .toLowerCase()
       .replace(/\s+/g, ' ')
-    .trim();
+      .trim();
+  }
+
+  /** Rejects repeated identifiers in the built-in and custom catalogues.
+   *
+   * @param patterns Complete pattern catalogue to validate.
+   */
+  private validatePatternIds(patterns: readonly InjectionPattern[]): void {
+    const patternIds = new Set<string>();
+
+    // Stop at the first repeated identifier so construction is deterministic.
+    for (const pattern of patterns) {
+      if (patternIds.has(pattern.id)) {
+        throw new AppError(
+          `The guardrail pattern ID is duplicated: ${pattern.id}`,
+          'GUARDRAIL_DUPLICATE_PATTERN_ID',
+          { context: { patternId: pattern.id } },
+        );
+      }
+
+      patternIds.add(pattern.id);
+    }
   }
 
   /** Returns the number of requests still available in the current window.
