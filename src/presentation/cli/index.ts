@@ -31,3 +31,7 @@ export {
   type SimpleCallCliInteractionDependencies,
   type SimpleCallWrite,
 } from './simple-call.js';
+export { SystemPromptCliInteraction } from './system-prompt.js';
+export type {
+  SystemPromptCliInteractionDependencies,
+} from './system-prompt.js';
