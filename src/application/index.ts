@@ -66,6 +66,7 @@ export {
   normalizeLlmLimit,
   providerNotEnabledError,
   preview,
+  selectionUnavailableError,
   validatePrompt,
   writeGuardrailResult,
 } from './services/index.js';
