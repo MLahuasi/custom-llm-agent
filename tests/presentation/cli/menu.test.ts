@@ -66,7 +66,7 @@ describe('CLI menu', () => {
       tracker: new LlmUsageTrackerService(emptyCatalog),
     });
 
-    input.write('2\n');
+    input.write('3\n');
     await new Promise<void>((resolve) => setImmediate(resolve));
     input.write('\n0\n');
     input.end();

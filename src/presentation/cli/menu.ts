@@ -5,8 +5,10 @@ import {
 import type { Readable, Writable } from 'node:stream';
 import type {
   GuardrailsUseCase,
+  LlmSelectorService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
+  SimpleCallUseCase,
 } from '../../application/index.js';
 import {
   runLlmCatalogMaintenance,
@@ -14,6 +16,10 @@ import {
 } from './llm-catalog.js';
 import { printLlmUsage } from './usage-utils.js';
 import { runGuardrailsMenu } from './guardrails.js';
+import {
+  SimpleCallCliInteraction,
+  writeSimpleCallResult,
+} from './simple-call.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -42,6 +48,8 @@ export interface MenuDependencies {
   readonly output?: Writable;
   readonly readline?: ReadlineInterface;
   readonly guardrailsUseCase?: GuardrailsUseCase;
+  readonly simpleCallUseCase?: SimpleCallUseCase;
+  readonly selector?: LlmSelectorService;
   readonly limiter?: LlmUsageLimiterService;
   readonly tracker?: LlmUsageTrackerService;
   readonly catalogMaintenance?: LlmCatalogMaintenanceDependencies;
@@ -135,6 +143,30 @@ export async function runMenu(
           ask: (prompt) => askQuestion(readline, closedPromise, prompt),
           write: (message) => output.write(message),
         });
+        continue;
+      }
+
+      if (selection === '2') {
+        if (!dependencies.simpleCallUseCase || !dependencies.selector) {
+          output.write('Simple Call no está disponible.\n');
+          continue;
+        }
+
+        try {
+          const interaction = new SimpleCallCliInteraction({
+            selector: dependencies.selector,
+            readline,
+            output,
+          });
+          const result = await dependencies.simpleCallUseCase.execute(interaction);
+          writeSimpleCallResult(result, (message) => output.write(message));
+          printSessionUsage(dependencies, output);
+        } catch {
+          // Keep provider and factory failures inside the interactive menu.
+          output.write(
+            '⚠️ No se pudo ejecutar Simple Call. Inténtalo nuevamente.\n',
+          );
+        }
         continue;
       }
 
