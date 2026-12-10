@@ -28,3 +28,6 @@ export type {
   LlmCatalogSnapshotWriter,
 } from './llm-catalog/index.js';
 export type { SimpleCallInteractionPort } from './simple-call/index.js';
+export type {
+  SystemPromptInteractionPort,
+} from './system-prompt/index.js';
