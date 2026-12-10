@@ -44,6 +44,10 @@ export {
   SimpleCallUseCase,
   type SimpleCallResult,
 } from './use-cases/index.js';
+export {
+  SystemPromptUseCase,
+  type SystemPromptResult,
+} from './use-cases/index.js';
 
 export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,

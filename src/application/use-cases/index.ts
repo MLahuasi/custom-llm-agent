@@ -13,3 +13,7 @@ export {
   SimpleCallUseCase,
   type SimpleCallResult,
 } from './simple-call/index.js';
+export {
+  SystemPromptUseCase,
+  type SystemPromptResult,
+} from './system-prompt/index.js';
