@@ -33,5 +33,7 @@ export {
 } from './cli/index.js';
 export {
   SystemPromptCliInteraction,
+  writeSystemPromptResult,
   type SystemPromptCliInteractionDependencies,
+  type SystemPromptWrite,
 } from './cli/index.js';
