@@ -1,6 +1,6 @@
 # SPEC 14 — Caso de uso System Prompt
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 11, SPEC 12, SPEC 13
 > **Fecha:** 2026-12-10
 > **Objetivo:** Implementar el caso de uso System Prompt para revisar código problemático con un prompt especializado después de seleccionar un proveedor y modelo desde el CLI.
@@ -201,45 +201,45 @@ factory.create(selection);
 
 ## Criterios de aceptación
 
-- [ ] Existe `SystemPromptInteractionPort` en la capa de aplicación.
-- [ ] Existe `SystemPromptUseCase` como caso de uso independiente.
-- [ ] El constructor del caso recibe `GuardrailsService` y `LlmClientFactory`.
-- [ ] El caso solicita el proveedor y modelo mediante el puerto de interacción.
-- [ ] Cancelar el selector devuelve `status: 'cancelled'`.
-- [ ] El código problemático coincide literalmente con el código de la
+- [x] Existe `SystemPromptInteractionPort` en la capa de aplicación.
+- [x] Existe `SystemPromptUseCase` como caso de uso independiente.
+- [x] El constructor del caso recibe `GuardrailsService` y `LlmClientFactory`.
+- [x] El caso solicita el proveedor y modelo mediante el puerto de interacción.
+- [x] Cancelar el selector devuelve `status: 'cancelled'`.
+- [x] El código problemático coincide literalmente con el código de la
       referencia aprobada.
-- [ ] `CODE_REVIEWER_PROMPT` coincide literalmente con el prompt de la
+- [x] `CODE_REVIEWER_PROMPT` coincide literalmente con el prompt de la
       referencia aprobada.
-- [ ] El prompt completo que contiene el código se valida antes de crear el
+- [x] El prompt completo que contiene el código se valida antes de crear el
       cliente.
-- [ ] Un rechazo de Guardrails devuelve `status: 'rejected'`.
-- [ ] Un rechazo de Guardrails no crea un cliente ni llama al proveedor.
-- [ ] Una ejecución segura crea el cliente mediante
+- [x] Un rechazo de Guardrails devuelve `status: 'rejected'`.
+- [x] Un rechazo de Guardrails no crea un cliente ni llama al proveedor.
+- [x] Una ejecución segura crea el cliente mediante
       `factory.create(selection)`.
-- [ ] La ejecución realiza exactamente una llamada `client.ask()`.
-- [ ] La solicitud contiene el prompt sanitizado en `prompt`.
-- [ ] La solicitud contiene `CODE_REVIEWER_PROMPT` en `systemPrompt`.
-- [ ] La fábrica no recibe ni almacena el system prompt.
-- [ ] La fábrica no cambia su contrato `create(selection)`.
-- [ ] No se agregan historial, tools, streaming ni límites fijos a la llamada.
-- [ ] El resultado completado incluye el código problemático y el
+- [x] La ejecución realiza exactamente una llamada `client.ask()`.
+- [x] La solicitud contiene el prompt sanitizado en `prompt`.
+- [x] La solicitud contiene `CODE_REVIEWER_PROMPT` en `systemPrompt`.
+- [x] La fábrica no recibe ni almacena el system prompt.
+- [x] La fábrica no cambia su contrato `create(selection)`.
+- [x] No se agregan historial, tools, streaming ni límites fijos a la llamada.
+- [x] El resultado completado incluye el código problemático y el
       `LlmResponse` neutral.
-- [ ] La CLI imprime el código problemático exactamente una vez.
-- [ ] La CLI imprime la respuesta completa.
-- [ ] La CLI imprime proveedor, modelo, requests físicos y tokens de entrada y
+- [x] La CLI imprime el código problemático exactamente una vez.
+- [x] La CLI imprime la respuesta completa.
+- [x] La CLI imprime proveedor, modelo, requests físicos y tokens de entrada y
       salida.
-- [ ] La CLI no imprime el contenido completo del system prompt.
-- [ ] La opción `3. System Prompt` ejecuta el flujo real.
-- [ ] El flujo reutiliza el selector y la interfaz `readline/promises` del menú.
-- [ ] El flujo regresa inmediatamente al menú al completar, cancelar o rechazar.
-- [ ] Un fallo técnico muestra una alerta segura y no termina la aplicación.
-- [ ] No se muestran credenciales ni detalles internos del proveedor.
-- [ ] El limiter y tracker compartidos siguen registrando la llamada a través de
+- [x] La CLI no imprime el contenido completo del system prompt.
+- [x] La opción `3. System Prompt` ejecuta el flujo real.
+- [x] El flujo reutiliza el selector y la interfaz `readline/promises` del menú.
+- [x] El flujo regresa inmediatamente al menú al completar, cancelar o rechazar.
+- [x] Un fallo técnico muestra una alerta segura y no termina la aplicación.
+- [x] No se muestran credenciales ni detalles internos del proveedor.
+- [x] El limiter y tracker compartidos siguen registrando la llamada a través de
       los adaptadores creados por la fábrica.
-- [ ] Las pruebas no requieren red, credenciales reales ni proveedores activos.
-- [ ] Los nuevos símbolos cumplen las reglas JSDoc, comentarios y barrels.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
-- [ ] La documentación describe que el system prompt se envía en `client.ask()` y
+- [x] Las pruebas no requieren red, credenciales reales ni proveedores activos.
+- [x] Los nuevos símbolos cumplen las reglas JSDoc, comentarios y barrels.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] La documentación describe que el system prompt se envía en `client.ask()` y
       no en `LlmClientFactory`.
 
 ## Decisiones tomadas y descartadas
@@ -291,18 +291,3 @@ factory.create(selection);
 - Cambios funcionales en las demás opciones del menú.
 
 ---
-
-Plan de implementación
-
-1.  Crear puerto y barrels.
-2.  Crear código problemático.
-3.  Crear prompt y barrel.
-4.  Crear SystemPromptUseCase.
-5.  Añadir pruebas del caso de uso.
-6.  Crear adaptador CLI.
-7.  Implementar salida y métricas.
-8.  Integrar opción 3 del menú.
-9.  Añadir pruebas CLI, menú y errores.
-10. Verificar fábrica, limiter y tracker.
-11. Actualizar documentación.
-12. Ejecutar typecheck, tests y build.
