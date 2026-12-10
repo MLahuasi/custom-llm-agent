@@ -18,6 +18,14 @@ Guardrails y una llamada neutral mediante `LlmClientFactory`. Devuelve estados
 tipados `completed`, `rejected` o `cancelled`; no recibe un `LlmClient` ya creado
 ni contiene lógica específica de consola.
 
+## System Prompt
+
+`SystemPromptUseCase` coordina la selección de proveedor y modelo, valida el prompt
+fijo que contiene el código problemático mediante Guardrails y ejecuta una única
+llamada con `CODE_REVIEWER_PROMPT` en `LlmRequest.systemPrompt`. Devuelve estados
+tipados `completed`, `rejected` o `cancelled`; no configura prompts predeterminados
+en `LlmClientFactory` ni contiene lógica específica de consola.
+
 ## Reglas
 
 - No importa SDKs concretos de proveedores.

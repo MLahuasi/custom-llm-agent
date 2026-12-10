@@ -8,8 +8,8 @@ Este proyecto contiene el bootstrap técnico, el contrato LLM neutral y adaptado
 para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutrales
 de guardrails y seguimiento de consumo en memoria. Al iniciar, compone una instancia
 de cada servicio, inicializa el catálogo LLM local y muestra un menú CLI interactivo
-con una opción funcional de Simple Call, nueve opciones provisionales y una opción
-de mantenimiento.
+ con las opciones funcionales de Simple Call y System Prompt, ocho opciones
+ provisionales y una opción de mantenimiento.
 
 Los casos de uso de agentes, RAG y persistencia vectorial se incorporarán en specs
 posteriores. Los adaptadores ya encapsulan el chat, el streaming y la ejecución de
@@ -119,17 +119,18 @@ La configuración de OpenCode usa `CONTEXT7_API_KEY` desde el entorno del proces
 `src/main.ts` carga el entorno y compone una sola instancia por ejecución de
 `GuardrailsService`, `GuardrailsUseCase`, `LlmUsageLimiterService` y
 `LlmUsageTrackerService`. También compone `LlmSelectorService`,
-`LlmClientFactory` y `SimpleCallUseCase`; la fábrica recibe el limiter y tracker
-compartidos. El caso de uso recibe Guardrails y la fábrica por inyección y se
-entrega al menú CLI. Los ejemplos usan servicios aislados para no consumir el
-rate limit de la sesión.
+`LlmClientFactory`, `SimpleCallUseCase` y `SystemPromptUseCase`; la fábrica recibe
+el limiter y tracker compartidos. Los casos de uso reciben Guardrails y la fábrica
+por inyección y se entregan al menú CLI. Los ejemplos usan servicios aislados para
+no consumir el rate limit de la sesión.
 
 El menú muestra estas opciones provisionales:
 
 1. `Security - Guardrails`
 2. `Simple Call` — selecciona proveedor/modelo, valida la pregunta con Guardrails,
    ejecuta una llamada neutral y muestra respuesta y métricas.
-3. `System Prompt`
+3. `System Prompt` — revisa código fijo con `CODE_REVIEWER_PROMPT` mediante una
+   única llamada con `systemPrompt` y muestra respuesta y métricas.
 4. `Streaming Response`
 5. `Chat`
 6. `Read file and call LLM`
@@ -144,6 +145,29 @@ Call solicita la selección y la pregunta mediante una única sesión de readlin
 las preguntas vacías se reintentan y los prompts se muestran únicamente mediante
 vistas abreviadas.
 Muestra alertas seguras ante rechazos o errores recuperables sin cerrar el menú.
+
+### Caso de uso System Prompt
+
+La opción `3. System Prompt` ejecuta una revisión del código problemático incluido
+en `src/application/use-cases/system-prompt/problematic-code.ts`. El usuario solo
+selecciona proveedor y modelo:
+
+1. Seleccionar un proveedor habilitado y un modelo activo.
+2. Construir el prompt fijo con el código problemático.
+3. Validar el prompt completo mediante `GuardrailsService`.
+4. Crear el cliente mediante `LlmClientFactory.create(selection)`.
+5. Ejecutar una única llamada neutral:
+
+   ```ts
+   client.ask({ prompt: promptSanitizado, systemPrompt: CODE_REVIEWER_PROMPT });
+   ```
+
+6. Mostrar el código una sola vez, la respuesta completa y las métricas de uso.
+
+`CODE_REVIEWER_PROMPT` pertenece al caso de uso y no se configura en la fábrica ni
+en los clientes. La opción reutiliza el selector y la interfaz `readline/promises`
+compartida, y vuelve inmediatamente al menú al completar, cancelar, rechazar o
+recuperar un error.
 
 ### Caso de uso Simple Call
 
