@@ -73,6 +73,42 @@ describe('LlmClientFactory', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('shares limiter and tracker dependencies with every created client', async () => {
+    vi.stubEnv('OLLAMA_BASE_URL', 'http://ollama.test');
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () =>
+      new Response(JSON.stringify({
+        model: 'ollama-model',
+        message: { role: 'assistant', content: 'ok' },
+        done: true,
+        prompt_eval_count: 2,
+        eval_count: 3,
+      }),
+      { headers: { 'content-type': 'application/json' } },
+      ));
+    vi.stubGlobal('fetch', fetchMock);
+    const limiter = { consume: vi.fn() };
+    const tracker = { record: vi.fn() };
+    const factory = new LlmClientFactory(createCatalog(), { limiter, tracker });
+
+    const first = factory.create({ provider: 'ollama', model: 'first-model' });
+    const second = factory.create({ provider: 'ollama', model: 'second-model' });
+    await first.ask({ prompt: 'first' });
+    await second.ask({ prompt: 'second' });
+
+    expect(limiter.consume).toHaveBeenCalledTimes(2);
+    expect(tracker.record).toHaveBeenCalledTimes(2);
+    expect(tracker.record).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      provider: 'ollama',
+      model: 'first-model',
+      providerRequests: 1,
+    }));
+    expect(tracker.record).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      provider: 'ollama',
+      model: 'second-model',
+      providerRequests: 1,
+    }));
+  });
+
   it('raises safe stable errors for invalid provider, model, and configuration', () => {
     const catalog = createCatalog();
     const factory = new LlmClientFactory(catalog);
