@@ -7,7 +7,7 @@ import { ImportLlmCatalogUseCase } from '../../../../../src/application/index.js
 import { SqliteLlmCatalogAdapter } from '../../../../../src/infrastructure/adapters/persistence/index.js';
 
 const temporaryDirectories: string[] = [];
-const seedHeader = 'provider,model,type,input_price_per_million,output_price_per_million';
+const seedHeader = 'provider,model,type,input_price_per_million,output_price_per_million,tool_calling';
 
 afterEach(() => {
   for (const directory of temporaryDirectories.splice(0)) {
@@ -28,7 +28,7 @@ function createFixture(): { directory: string; databasePath: string; seedPath: s
 function writeSeed(seedPath: string, model = 'gpt-seed'): void {
   writeFileSync(
     seedPath,
-    `${seedHeader}\nopenai,${model},chat,1,2\nopenai,text-embedding-3-small,embedding,,`,
+    `${seedHeader}\nopenai,${model},chat,1,2,yes\nopenai,text-embedding-3-small,embedding,,,no`,
     'utf8',
   );
 }
@@ -68,7 +68,8 @@ describe('SQLite LLM catalog adapter', () => {
         model: 'gpt-seed',
         type: 'chat',
         inputPricePerMillion: 3,
-        outputPricePerMillion: 4,
+         outputPricePerMillion: 4,
+         toolCalling: true,
       },
     ], metadata('updated.csv'));
     expect(plan.changes).toEqual(expect.arrayContaining([
@@ -102,7 +103,8 @@ describe('SQLite LLM catalog adapter', () => {
         model: 'gpt-cancelled',
         type: 'chat',
         inputPricePerMillion: 3,
-        outputPricePerMillion: 4,
+         outputPricePerMillion: 4,
+         toolCalling: true,
       }],
       metadata: metadata('cancelled.csv'),
       confirmed: false,
@@ -130,7 +132,8 @@ describe('SQLite LLM catalog adapter', () => {
         model: 'gpt-new',
         type: 'chat',
         inputPricePerMillion: 1,
-        outputPricePerMillion: 2,
+         outputPricePerMillion: 2,
+         toolCalling: true,
       },
     ], { ...metadata('broken.csv'), sourcePath: null as unknown as string });
 

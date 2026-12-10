@@ -8,13 +8,15 @@ function model(
   name: string,
   type: LlmCatalogModel['type'] = 'chat',
   isActive = true,
+  inputPricePerMillion: number | null = null,
+  outputPricePerMillion: number | null = null,
 ): LlmCatalogModel {
   return {
     provider,
     model: name,
     type,
-    inputPricePerMillion: null,
-    outputPricePerMillion: null,
+    inputPricePerMillion,
+    outputPricePerMillion,
     isActive,
     updatedAt: '2026-12-08T00:00:00.000Z',
   };
@@ -57,5 +59,23 @@ describe('LlmSelectorService', () => {
     } as unknown as LlmCatalogReader;
 
     expect(new LlmSelectorService(catalog).listAvailableProviders()).toEqual(['ollama']);
+  });
+
+  it('orders models by input price and places unknown prices last', () => {
+    vi.stubEnv('OPENAI_API_KEY', 'openai-test-key');
+    const catalog = {
+      listActiveModels: () => [
+        model('openai', 'unknown', 'chat', true, null, null),
+        model('openai', 'expensive', 'chat', true, 3, 8),
+        model('openai', 'cheap', 'chat', true, 1, 4),
+      ],
+    } as unknown as LlmCatalogReader;
+
+    expect(new LlmSelectorService(catalog).listAvailableModelOptions('openai'))
+      .toEqual([
+        expect.objectContaining({ model: 'cheap', inputPricePerMillion: 1 }),
+        expect.objectContaining({ model: 'expensive', inputPricePerMillion: 3 }),
+        expect.objectContaining({ model: 'unknown', inputPricePerMillion: null }),
+      ]);
   });
 });

@@ -54,6 +54,7 @@ const loadCatalogSnapshot = async (
       type: row.type,
       inputPricePerMillion: row.inputPricePerMillion,
       outputPricePerMillion: row.outputPricePerMillion,
+      toolCalling: row.toolCalling,
     })),
     contentHash: createHash("sha256").update(content, "utf8").digest("hex"),
   };

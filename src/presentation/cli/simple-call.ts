@@ -18,6 +18,9 @@ export interface SimpleCallCliInteractionDependencies {
 /** Writes one Simple Call result without exposing a complete user prompt. */
 export type SimpleCallWrite = (message: string) => void;
 
+const ANSI_RESET = '\u001B[0m';
+const ANSI_BLUE = '\u001B[34m';
+
 /** Adapts the shared CLI readline interface to the Simple Call port. */
 export class SimpleCallCliInteraction implements SimpleCallInteractionPort {
   private readonly output: Writable;
@@ -85,7 +88,9 @@ export function writeSimpleCallResult(
   }
 
   if (result.status === 'rejected') {
+    write('\n\u001B[90m────────────────────────────────────────\u001B[0m\n');
     write('⚠️ La pregunta fue rechazada por Guardrails.\n');
+    write('No se realizó ninguna llamada LLM.\n');
     if (result.guardrail.code) {
       write(`Código: ${result.guardrail.code}\n`);
     }
@@ -101,12 +106,18 @@ export function writeSimpleCallResult(
 
   const { response } = result;
   const { usage } = response;
-  write('\n=== Simple Call ===\n');
-  write(`Pregunta: ${preview(result.sanitizedQuestion)}\n`);
-  write(`Respuesta:\n${response.text}\n`);
-  write(`Proveedor: ${usage.provider}\n`);
-  write(`Modelo: ${usage.model}\n`);
-  write(`Requests físicos: ${usage.providerRequests}\n`);
-  write(`Tokens de entrada: ${usage.inputTokens}\n`);
-  write(`Tokens de salida: ${usage.outputTokens}\n`);
+  // Present the completed call with a clear banner and a compact statistics block.
+  write('\n╔═══════════════════════╗\n');
+  write('║    Simple Call LLM    ║\n');
+  write('╚═══════════════════════╝\n');
+  write('✅ Enviando pregunta ...\n\n');
+  write(`${ANSI_BLUE}Pregunta:${ANSI_RESET} ${preview(result.sanitizedQuestion)}\n`);
+  write(`${ANSI_BLUE}Respuesta:${ANSI_RESET} ${response.text}\n`);
+  write(`${'-'.repeat(50)}\n`);
+  write(`🧾 Tokens Entrada: ${usage.inputTokens}\n`);
+  write(`🧾 Tokens Salida: ${usage.outputTokens}\n`);
+  write(`🏢 Proveedor: ${usage.provider}\n`);
+  write(`🤖 Modelo: ${usage.model}\n`);
+  write(`📡 Requests físicos: ${usage.providerRequests}\n`);
+  write(`${'-'.repeat(50)}\n`);
 }

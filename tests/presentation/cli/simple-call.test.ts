@@ -91,13 +91,33 @@ describe('Simple Call CLI', () => {
 
     const text = lines.join('');
     expect(text).toContain('Respuesta completa del proveedor.');
-    expect(text).toContain('Proveedor: openai');
-    expect(text).toContain('Modelo: test-model');
-    expect(text).toContain('Requests físicos: 1');
-    expect(text).toContain('Tokens de entrada: 4');
-    expect(text).toContain('Tokens de salida: 6');
+    expect(text).toContain('║    Simple Call LLM    ║');
+    expect(text).toContain('\u001B[34mPregunta:\u001B[0m');
+    expect(text).toContain('\u001B[34mRespuesta:\u001B[0m');
+    expect(text).toContain('🏢 Proveedor: openai');
+    expect(text).toContain('🤖 Modelo: test-model');
+    expect(text).toContain('📡 Requests físicos: 1');
+    expect(text).toContain('🧾 Tokens Entrada: 4');
+    expect(text).toContain('🧾 Tokens Salida: 6');
     expect(text).not.toContain(longQuestion);
     expect(text).toContain('...');
+  });
+
+  it('states that no LLM call occurred after a Guardrails rejection', () => {
+    const lines: string[] = [];
+
+    writeSimpleCallResult({
+      status: 'rejected',
+      guardrail: {
+        safe: false,
+        sanitized: 'pregunta bloqueada',
+        code: 'PROMPT_INJECTION_DETECTED',
+        patternId: 'es.act-as-role',
+        reason: 'Prompt rechazado.',
+      },
+    }, (message) => lines.push(message));
+
+    expect(lines.join('')).toContain('No se realizó ninguna llamada LLM.');
   });
 
   it('executes Simple Call from menu option 2 and returns to the menu', async () => {
@@ -134,9 +154,9 @@ describe('Simple Call CLI', () => {
     await menuPromise;
 
     const text = output.read()?.toString() ?? '';
-    expect(text).toContain('=== Simple Call ===');
+    expect(text).toContain('║    Simple Call LLM    ║');
     expect(text).toContain('Respuesta completa del proveedor.');
-    expect(text).toContain('0. Salir');
+    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
     expect(client.ask).toHaveBeenCalledWith({ prompt: '¿Qué es TypeScript?' });
   });
 

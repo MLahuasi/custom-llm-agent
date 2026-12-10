@@ -38,9 +38,9 @@ describe('CLI menu', () => {
     await promise;
 
     const text = output.read()?.toString() ?? '';
-    expect(text).toContain('3. System Prompt');
+    expect(text).toContain('\u001B[32m3\u001B[0m. System Prompt');
     expect(text).toContain('Caso seleccionado: System Prompt');
-    expect(text).toContain('0. Salir');
+    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
   });
 
   it('continues after an invalid option and exits on EOF', async () => {
@@ -53,10 +53,10 @@ describe('CLI menu', () => {
 
     const text = output.read()?.toString() ?? '';
     expect(text).toContain('Opción inválida. Inténtalo nuevamente.');
-    expect(text).toContain('0. Salir');
+    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
   });
 
-  it('prints zeroed shared usage after returning from an option', async () => {
+  it('prints zeroed shared usage in the main menu', async () => {
     const input = new PassThrough();
     const output = new PassThrough();
     const promise = runMenu({
@@ -73,9 +73,9 @@ describe('CLI menu', () => {
     await promise;
 
     const text = output.read()?.toString() ?? '';
-    expect(text).toContain('Session requests: 0');
-    expect(text).toContain('Input tokens: 0');
-    expect(text).toContain('Estimated cost: $0.000000');
+    expect(text).toContain('Requests sesión: 0');
+    expect(text).toContain('Tokens entrada: 0');
+    expect(text).toContain('Total sesión: $0.000000 USD');
   });
 
 });

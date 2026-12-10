@@ -1,1 +1,1 @@
-provider,model,type,input_price_per_million,output_price_per_million
+provider,model,type,input_price_per_million,output_price_per_million,tool_calling

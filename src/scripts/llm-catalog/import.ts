@@ -37,6 +37,7 @@ async function main(): Promise<void> {
       type: row.type,
       inputPricePerMillion: row.inputPricePerMillion,
       outputPricePerMillion: row.outputPricePerMillion,
+      toolCalling: row.toolCalling,
     }));
     const metadata = {
       version: 1,

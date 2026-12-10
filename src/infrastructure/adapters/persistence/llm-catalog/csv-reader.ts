@@ -12,6 +12,7 @@ export const LLM_CATALOG_CSV_HEADERS = [
   "type",
   "input_price_per_million",
   "output_price_per_million",
+  "tool_calling",
 ] as const;
 
 /** A validated row from the LLM catalog CSV. */
@@ -21,6 +22,7 @@ export interface LlmCatalogCsvRow {
   type: "chat" | "embedding";
   inputPricePerMillion: number | null;
   outputPricePerMillion: number | null;
+  toolCalling: boolean;
 }
 
 type RawCsvRecord = string[];
@@ -132,7 +134,7 @@ function validateCatalogRow(
     throw invalidRowError(lineNumber, "column count");
   }
 
-  const [provider, model, type, inputPrice, outputPrice] = record;
+  const [provider, model, type, inputPrice, outputPrice, toolCalling] = record;
 
   if (!SUPPORTED_LLM_PROVIDERS.has(provider)) {
     throw invalidRowError(lineNumber, "provider");
@@ -152,7 +154,24 @@ function validateCatalogRow(
     type,
     inputPricePerMillion: parsePrice(inputPrice, lineNumber, "input"),
     outputPricePerMillion: parsePrice(outputPrice, lineNumber, "output"),
+    toolCalling: parseToolCalling(toolCalling, lineNumber),
   };
+}
+
+/** Parses the explicit CSV capability flag.
+ *
+ * @param value Raw `yes` or `no` value.
+ * @param lineNumber One-based source line number.
+ * @returns Whether the model supports tool calling.
+ */
+function parseToolCalling(value: string, lineNumber: number): boolean {
+  if (value === "yes") {
+    return true;
+  }
+  if (value === "no") {
+    return false;
+  }
+  throw invalidRowError(lineNumber, "tool calling");
 }
 
 /** Converts an optional decimal price while preserving missing values as null.

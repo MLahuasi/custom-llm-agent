@@ -52,10 +52,10 @@ describe('CLI usage utilities', () => {
 
     printLlmUsage(limiter, tracker, (line) => lines.push(line));
 
-    expect(lines.join('\n')).toContain('Session requests: 1');
-    expect(lines.join('\n')).toContain('Window: 1s');
-    expect(lines.join('\n')).toContain('Available requests: 2/2');
-    expect(lines.join('\n')).toContain('Estimated cost: not available');
+    expect(lines.join('\n')).toContain('Requests sesión: 1');
+    expect(lines.join('\n')).toContain('Requests últimos 1s: 0');
+    expect(lines.join('\n')).toContain('Requests disponibles: 2');
+    expect(lines.join('\n')).toContain('Total sesión: N/D USD');
     expect(lines.join('\n')).not.toContain('$0');
   });
 });

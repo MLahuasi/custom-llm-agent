@@ -15,7 +15,8 @@
 - Adaptador de selección CLI bajo `src/presentation/cli/llm-selector.ts`.
 - Consulta del catálogo de SPEC 10 para mostrar únicamente proveedores habilitados y modelos activos.
 - Habilitación por credencial configurada; Ollama se habilita por URL y acepta `OLLAMA_API_KEY` opcional.
-- Orden alfabético determinista de proveedores y modelos.
+- Orden alfabético determinista de proveedores y orden ascendente por precio de entrada para los modelos.
+- Presentación de precios de entrada y salida por millón de tokens; valores desconocidos como `N/D`.
 - Creación de una nueva instancia por cada llamada, sin caché oculto.
 - Retorno únicamente de `LlmClient` desde el componente reutilizable.
 - Validación de proveedor, modelo, tipo `chat` y estado activo antes de crear el cliente.
@@ -48,7 +49,13 @@ interface LlmSelection {
 }
 ```
 
-El selector consultará el catálogo activo de tipo `chat` y devolverá opciones ordenadas por `provider` y `model`.
+El selector consultará el catálogo activo de tipo `chat`, mantendrá los proveedores
+en orden alfabético y ordenará los modelos de cada proveedor por precio de entrada
+ascendente. Los precios de salida se usarán como desempate y luego se aplicará el
+nombre del modelo. Los precios `null` se colocarán al final.
+
+La CLI mostrará cada modelo con sus precios de entrada y salida por millón de tokens;
+un precio ausente se representará como `N/D`.
 
 ### Puerto de fábrica
 
@@ -79,7 +86,7 @@ La fábrica no devolverá SDKs, metadatos de proveedor ni tipos específicos de 
 5. Implementar la creación de Anthropic, OpenAI, Gemini, Groq y Ollama reutilizando los adaptadores actuales y el modelo seleccionado.
 6. Hacer opcional el modelo de embeddings de OpenAI; un cliente de chat creado sin ese valor debe rechazar explícitamente una operación de embeddings con `EMBEDDING_MODEL_NOT_CONFIGURED`.
 7. Añadir soporte para `OLLAMA_API_KEY` opcional como cabecera Bearer sin exponer su valor en errores o logs.
-8. Crear `src/presentation/cli/llm-selector.ts` con selección alfabética, selección de modelo, cancelación con `null` y entrada/salida inyectables.
+8. Crear `src/presentation/cli/llm-selector.ts` con proveedores alfabéticos, modelos ordenados por precio de entrada, precios visibles, cancelación con `null` y entrada/salida inyectables.
 9. Mantener el selector exportado pero sin conectarlo a los diez placeholders de SPEC 09; los futuros casos de uso recibirán el `LlmClient` ya seleccionado.
 10. Añadir pruebas para filtrado por credenciales, orden, modelos inactivos, creación de cada proveedor, instancias nuevas, cancelación y errores seguros.
 11. Actualizar barrels y documentación de composición, límites y ciclo de vida.
@@ -94,7 +101,10 @@ La fábrica no devolverá SDKs, metadatos de proveedor ni tipos específicos de 
 - [x] Ollama aparece cuando tiene URL configurada, aunque no tenga API key.
 - [x] Ollama utiliza `OLLAMA_API_KEY` como Bearer cuando la variable existe.
 - [x] Solo aparecen modelos activos de tipo `chat` del catálogo.
-- [x] Proveedores y modelos se muestran en orden alfabético.
+- [x] Los proveedores se muestran en orden alfabético.
+- [x] Los modelos de cada proveedor se muestran por precio de entrada ascendente.
+- [x] Los precios de salida se muestran junto con los precios de entrada.
+- [x] Los precios desconocidos se muestran como `N/D` y quedan al final.
 - [x] Seleccionar un proveedor y modelo válido devuelve un `LlmClient` funcionalmente configurado.
 - [x] Anthropic, OpenAI, Gemini, Groq y Ollama se pueden crear sin que sus tipos SDK crucen la capa de aplicación.
 - [x] Cada llamada para la misma selección crea una nueva instancia.
@@ -116,7 +126,10 @@ La fábrica no devolverá SDKs, metadatos de proveedor ni tipos específicos de 
 - **Sí:** crear un cliente nuevo por llamada, sin caché implícito.
 - **Sí:** permitir que un caso de uso solicite clientes uno por uno según sus necesidades.
 - **Sí:** validar catálogo y credenciales antes de crear SDKs.
-- **Sí:** ordenar las opciones alfabéticamente para producir una interfaz determinista.
+- **Sí:** ordenar proveedores alfabéticamente para producir una interfaz determinista.
+- **Sí:** ordenar modelos por precio de entrada ascendente, usando salida y nombre como desempates.
+- **Sí:** mostrar precios de entrada y salida para que el usuario pueda comparar el costo antes de elegir.
+- **Sí:** colocar precios desconocidos al final y mostrarlos como `N/D`.
 - **Sí:** usar `OLLAMA_API_KEY` de forma opcional para hosts Ollama autenticados.
 - **Sí:** no comprobar conectividad durante la selección; la llamada real gestiona los errores de red.
 - **Sí:** mantener el selector desacoplado de los placeholders de SPEC 09.

@@ -3,7 +3,13 @@ import {
   type Interface as ReadlineInterface,
 } from 'node:readline/promises';
 import type { Readable, Writable } from 'node:stream';
+
+const ANSI_RESET = '\u001B[0m';
+const ANSI_ORANGE = '\u001B[38;5;208m';
+const ANSI_GREEN = '\u001B[32m';
+const ANSI_RED = '\u001B[31m';
 import type {
+  LlmCatalogModel,
   LlmSelection,
   LlmSelectorService,
 } from '../../application/index.js';
@@ -108,7 +114,7 @@ async function chooseProvider(
 
   return chooseOption(
     'Selecciona un proveedor:',
-    providers,
+    providers.map((provider) => ({ value: provider, label: provider })),
     readline,
     closedPromise,
     output,
@@ -131,7 +137,7 @@ async function chooseModel(
   closedPromise: Promise<void>,
   output: Writable,
 ): Promise<string | null> {
-  const models = selector.listAvailableModels(provider);
+  const models = selector.listAvailableModelOptions(provider);
   if (models.length === 0) {
     output.write('No hay modelos activos para el proveedor seleccionado.\n');
     return null;
@@ -139,7 +145,10 @@ async function chooseModel(
 
   return chooseOption(
     'Selecciona un modelo:',
-    models,
+    models.map((model) => ({
+      value: model.model,
+      label: formatModelOption(model),
+    })),
     readline,
     closedPromise,
     output,
@@ -157,17 +166,17 @@ async function chooseModel(
  */
 async function chooseOption(
   title: string,
-  options: readonly string[],
+  options: readonly SelectorOption[],
   readline: ReadlineInterface,
   closedPromise: Promise<void>,
   output: Writable,
 ): Promise<string | null> {
   // Render the stable list on every retry so invalid input does not alter ordering.
-  output.write(`\n${title}\n`);
+  output.write(`\n${ANSI_ORANGE}${title}${ANSI_RESET}\n`);
   options.forEach((option, index) => {
-    output.write(`${index + 1}. ${option}\n`);
+    output.write(`${ANSI_GREEN}${index + 1}${ANSI_RESET}. ${option.label}\n`);
   });
-  output.write('0. Cancelar\n');
+  output.write(`${ANSI_GREEN}0${ANSI_RESET}. Cancelar\n`);
 
   while (true) {
     const answer = await askQuestion(readline, closedPromise, 'Opción: ');
@@ -177,11 +186,37 @@ async function chooseOption(
 
     const optionIndex = Number.parseInt(answer, 10) - 1;
     if (Number.isInteger(optionIndex) && optionIndex >= 0 && optionIndex < options.length) {
-      return options[optionIndex] ?? null;
+      return options[optionIndex]?.value ?? null;
     }
 
     output.write('Opción inválida. Inténtalo nuevamente.\n');
   }
+}
+
+/** Option rendered by the provider and model selector. */
+interface SelectorOption {
+  value: string;
+  label: string;
+}
+
+/** Formats one model and its catalog prices for CLI selection.
+ *
+ * @param model Active chat model with catalog prices.
+ * @returns Human-readable model label with prices and tool-calling capability.
+ */
+function formatModelOption(model: LlmCatalogModel): string {
+  return `${model.model} ${ANSI_RED}—${ANSI_RESET} entrada: ${formatPrice(model.inputPricePerMillion)}, ` +
+    `salida: ${formatPrice(model.outputPricePerMillion)}, ` +
+    `tool_calling=${model.toolCalling ? 'yes' : 'no'}`;
+}
+
+/** Formats a catalog price per million tokens.
+ *
+ * @param price Price to display, or null when the catalog has no value.
+ * @returns Price label or N/D for an unknown price.
+ */
+function formatPrice(price: number | null): string {
+  return price === null ? 'N/D' : `$${price.toFixed(6)}/M tokens`;
 }
 
 /** Reads one answer while observing interface closure.

@@ -16,20 +16,16 @@ export class LlmSelectorService {
    */
   public constructor(private readonly catalog: LlmCatalogReader) {}
 
-  /** Lists selectable chat models in deterministic provider and model order.
+  /** Lists selectable chat models ordered by provider and input price.
    *
    * @returns Available provider and model selections.
    */
   public listAvailableSelections(): readonly LlmSelection[] {
-    // Read only active chat models and keep providers with usable configuration.
-    const models = this.catalog
-      .listActiveModels({ type: 'chat' })
-      .filter((model) => model.isActive && model.type === 'chat')
-      .filter((model) => this.isProviderEnabled(model.provider))
-      .sort(compareCatalogModels);
-
     // Expose only the identity needed to create a client.
-    return models.map(({ provider, model }) => ({ provider, model }));
+    return this.listAvailableModelOptions().map(({ provider, model }) => ({
+      provider,
+      model,
+    }));
   }
 
   /** Lists enabled providers that have at least one selectable chat model.
@@ -46,10 +42,24 @@ export class LlmSelectorService {
    * @returns Selectable chat model identifiers for the provider.
    */
   public listAvailableModels(provider: string): readonly string[] {
-    // Reuse the complete filtered list so provider and model rules stay consistent.
-    return this.listAvailableSelections()
-      .filter((selection) => selection.provider === provider)
+    return this.listAvailableModelOptions(provider)
       .map(({ model }) => model);
+  }
+
+  /** Lists selectable catalog rows with prices for one provider.
+   *
+   * @param provider Optional provider identifier to filter.
+   * @returns Active chat models ordered by input price, with unknown prices last.
+   */
+  public listAvailableModelOptions(
+    provider?: string,
+  ): readonly LlmCatalogModel[] {
+    return this.catalog
+      .listActiveModels({ type: 'chat' })
+      .filter((model) => model.isActive && model.type === 'chat')
+      .filter((model) => provider === undefined || model.provider === provider)
+      .filter((model) => this.isProviderEnabled(model.provider))
+      .sort(compareCatalogModels);
   }
 
   /** Determines whether the environment enables a supported provider.
@@ -85,19 +95,53 @@ export class LlmSelectorService {
   }
 }
 
-/** Sorts catalog rows by provider and then model without locale-dependent behavior.
+/** Sorts catalog rows by provider, input price, output price and model.
  *
  * @param left First catalog model to compare.
  * @param right Second catalog model to compare.
  * @returns Negative, zero, or positive according to the stable ordering.
  */
 function compareCatalogModels(left: LlmCatalogModel, right: LlmCatalogModel): number {
-  // Compare providers first so the selector remains grouped deterministically.
+  // Keep providers grouped alphabetically before applying their price ordering.
   const providerOrder = compareStrings(left.provider, right.provider);
+  if (providerOrder !== 0) {
+    return providerOrder;
+  }
 
-  return providerOrder === 0
+  const inputPriceOrder = compareNullablePrices(
+    left.inputPricePerMillion,
+    right.inputPricePerMillion,
+  );
+  if (inputPriceOrder !== 0) {
+    return inputPriceOrder;
+  }
+
+  const outputPriceOrder = compareNullablePrices(
+    left.outputPricePerMillion,
+    right.outputPricePerMillion,
+  );
+  return outputPriceOrder === 0
     ? compareStrings(left.model, right.model)
-    : providerOrder;
+    : outputPriceOrder;
+}
+
+/** Compares prices while placing unknown values after known prices.
+ *
+ * @param left First price to compare.
+ * @param right Second price to compare.
+ * @returns Negative, zero, or positive according to the price ordering.
+ */
+function compareNullablePrices(left: number | null, right: number | null): number {
+  if (left === null && right === null) {
+    return 0;
+  }
+  if (left === null) {
+    return 1;
+  }
+  if (right === null) {
+    return -1;
+  }
+  return left === right ? 0 : left < right ? -1 : 1;
 }
 
 /** Compares two identifiers using a stable code-unit ordering.
