@@ -1,6 +1,6 @@
 # SPEC 13 — Caso de uso Simple Call
 
-> **Estado:** Aprobado  
+> **Estado:** Implementado  
 > **Depende de:** SPEC 11, SPEC 12  
 > **Fecha:** 2026-12-10  
 > **Objetivo:** Implementar Simple Call como un caso de uso que selecciona un modelo, solicita y valida una pregunta, crea el cliente mediante la fábrica y muestra la respuesta con sus métricas desde la opción 2 del CLI.
@@ -114,37 +114,37 @@ El adaptador de Simple Call lanzará este error cuando no exista ninguna selecci
 
 ## Criterios de aceptación
 
-- [ ] Existe `SimpleCallInteractionPort` en la capa de aplicación.
-- [ ] Existe `SimpleCallUseCase` como caso de uso independiente.
-- [ ] Su constructor recibe `GuardrailsService` y `LlmClientFactory`.
-- [ ] El caso de uso no recibe un `LlmClient`.
-- [ ] El caso solicita la selección mediante `SimpleCallInteractionPort`.
-- [ ] El caso crea el cliente mediante `LlmClientFactory.create(selection)`.
-- [ ] No existir selecciones disponibles produce `LLM_SELECTION_UNAVAILABLE`.
-- [ ] Cancelar explícitamente la selección devuelve `status: "cancelled"`.
-- [ ] Ctrl+C o EOF cierran la sesión limpiamente.
-- [ ] La pregunta se solicita después de seleccionar el modelo.
-- [ ] Una pregunta vacía muestra `Debe ingresar una pregunta.` y vuelve a solicitarla.
-- [ ] Las preguntas vacías no consumen guardrails ni llamadas LLM.
-- [ ] Guardrails valida la pregunta antes de crear el cliente.
-- [ ] Un rechazo devuelve `status: "rejected"` con el `GuardrailResult`.
-- [ ] Un rechazo no crea un cliente ni llama al proveedor.
-- [ ] Una pregunta segura se envía usando únicamente `{ prompt: sanitized }`.
-- [ ] Simple Call no agrega historial, system prompt, tools ni límites fijos.
-- [ ] Una ejecución correcta devuelve `status: "completed"`, `sanitizedQuestion` y `LlmResponse`.
-- [ ] La CLI muestra solamente una vista abreviada de la pregunta.
-- [ ] La CLI muestra la respuesta completa y las métricas de la llamada.
-- [ ] La fábrica concreta inyecta el limitador y tracker compartidos en cada cliente.
-- [ ] La llamada actualiza el resumen de consumo de la sesión.
-- [ ] La opción `2. Simple Call` ejecuta el flujo real.
-- [ ] Las demás opciones provisionales mantienen su comportamiento.
-- [ ] Un fallo técnico presenta una alerta segura y regresa al menú.
-- [ ] No se muestran credenciales, prompts completos ni detalles internos.
-- [ ] El flujo reutiliza la interfaz `readline/promises` del menú.
-- [ ] No se agregan dependencias, persistencia ni variables de entorno.
-- [ ] Las pruebas no requieren red, credenciales ni proveedores activos.
-- [ ] Los nuevos símbolos cumplen las reglas JSDoc, comentarios y barrels.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] Existe `SimpleCallInteractionPort` en la capa de aplicación.
+- [x] Existe `SimpleCallUseCase` como caso de uso independiente.
+- [x] Su constructor recibe `GuardrailsService` y `LlmClientFactory`.
+- [x] El caso de uso no recibe un `LlmClient`.
+- [x] El caso solicita la selección mediante `SimpleCallInteractionPort`.
+- [x] El caso crea el cliente mediante `LlmClientFactory.create(selection)`.
+- [x] No existir selecciones disponibles produce `LLM_SELECTION_UNAVAILABLE`.
+- [x] Cancelar explícitamente la selección devuelve `status: "cancelled"`.
+- [x] Ctrl+C o EOF cierran la sesión limpiamente.
+- [x] La pregunta se solicita después de seleccionar el modelo.
+- [x] Una pregunta vacía muestra `Debe ingresar una pregunta.` y vuelve a solicitarla.
+- [x] Las preguntas vacías no consumen guardrails ni llamadas LLM.
+- [x] Guardrails valida la pregunta antes de crear el cliente.
+- [x] Un rechazo devuelve `status: "rejected"` con el `GuardrailResult`.
+- [x] Un rechazo no crea un cliente ni llama al proveedor.
+- [x] Una pregunta segura se envía usando únicamente `{ prompt: sanitized }`.
+- [x] Simple Call no agrega historial, system prompt, tools ni límites fijos.
+- [x] Una ejecución correcta devuelve `status: "completed"`, `sanitizedQuestion` y `LlmResponse`.
+- [x] La CLI muestra solamente una vista abreviada de la pregunta.
+- [x] La CLI muestra la respuesta completa y las métricas de la llamada.
+- [x] La fábrica concreta inyecta el limitador y tracker compartidos en cada cliente.
+- [x] La llamada actualiza el resumen de consumo de la sesión.
+- [x] La opción `2. Simple Call` ejecuta el flujo real.
+- [x] Las demás opciones provisionales mantienen su comportamiento.
+- [x] Un fallo técnico presenta una alerta segura y regresa al menú.
+- [x] No se muestran credenciales, prompts completos ni detalles internos.
+- [x] El flujo reutiliza la interfaz `readline/promises` del menú.
+- [x] No se agregan dependencias, persistencia ni variables de entorno.
+- [x] Las pruebas no requieren red, credenciales ni proveedores activos.
+- [x] Los nuevos símbolos cumplen las reglas JSDoc, comentarios y barrels.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
 
 ## Decisiones tomadas y descartadas
 

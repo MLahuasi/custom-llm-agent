@@ -13,6 +13,7 @@ import type {
   LlmSelection,
   LlmSelectorService,
 } from '../../application/index.js';
+import { selectionUnavailableError } from '../../application/index.js';
 
 /** Dependencies used to render one independent LLM selection flow. */
 export interface LlmSelectorDependencies {
@@ -108,8 +109,7 @@ async function chooseProvider(
 ): Promise<string | null> {
   const providers = selector.listAvailableProviders();
   if (providers.length === 0) {
-    output.write('No hay proveedores LLM habilitados.\n');
-    return null;
+    throw selectionUnavailableError();
   }
 
   return chooseOption(
@@ -139,8 +139,7 @@ async function chooseModel(
 ): Promise<string | null> {
   const models = selector.listAvailableModelOptions(provider);
   if (models.length === 0) {
-    output.write('No hay modelos activos para el proveedor seleccionado.\n');
-    return null;
+    throw selectionUnavailableError();
   }
 
   return chooseOption(

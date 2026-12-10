@@ -49,6 +49,7 @@ function createCatalog(): LlmCatalogReader {
       type: 'chat',
       inputPricePerMillion: null,
       outputPricePerMillion: null,
+      toolCalling: false,
       isActive: true,
       updatedAt: '2026-12-10T00:00:00.000Z',
     }],

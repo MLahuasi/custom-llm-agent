@@ -43,6 +43,18 @@ function createSelector() {
 }
 
 describe('CLI LLM selector', () => {
+  it('rejects when no provider selection is available', async () => {
+    const selector = {
+      listAvailableProviders: () => [],
+    };
+
+    await expect(runLlmSelector({
+      selector: selector as never,
+      input: new PassThrough(),
+      output: new PassThrough(),
+    })).rejects.toMatchObject({ code: 'LLM_SELECTION_UNAVAILABLE' });
+  });
+
   it('returns the selected provider and model in order', async () => {
     const input = new PassThrough();
     const output = new PassThrough();
