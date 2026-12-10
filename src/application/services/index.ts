@@ -47,6 +47,7 @@ export {
   invalidModelTypeError,
   modelNotAvailableError,
   providerNotEnabledError,
+  selectionUnavailableError,
 } from './llm-selection/index.js';
 export type { LlmSelectionErrorCode } from './llm-selection/index.js';
 export type {
