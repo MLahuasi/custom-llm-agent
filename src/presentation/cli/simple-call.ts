@@ -44,11 +44,23 @@ export class SimpleCallCliInteraction implements SimpleCallInteractionPort {
    * @returns Trimmed question or null when readline is closed or fails.
    */
   public async askQuestion(): Promise<string | null> {
-    try {
-      return (await this.dependencies.readline.question('Ingresa tu pregunta: ')).trim();
-    } catch {
-      // Readline closure and input failures return control to the menu safely.
-      return null;
+    while (true) {
+      let question: string;
+
+      try {
+        question = await this.dependencies.readline.question('Ingresa tu pregunta: ');
+      } catch {
+        // Readline closure and input failures return control to the menu safely.
+        return null;
+      }
+
+      const trimmedQuestion = question.trim();
+      if (trimmedQuestion.length > 0) {
+        return trimmedQuestion;
+      }
+
+      // Empty input is retried without reaching guardrails or an LLM client.
+      this.output.write('Debe ingresar una pregunta.\n');
     }
   }
 }
