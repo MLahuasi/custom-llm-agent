@@ -1,7 +1,9 @@
 import type {
   LlmSelectorService,
+  SimpleCallResult,
   SimpleCallInteractionPort,
 } from '../../application/index.js';
+import { preview } from '../../application/index.js';
 import { runLlmSelector } from './llm-selector.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
@@ -12,6 +14,9 @@ export interface SimpleCallCliInteractionDependencies {
   readonly readline: ReadlineInterface;
   readonly output?: Writable;
 }
+
+/** Writes one Simple Call result without exposing a complete user prompt. */
+export type SimpleCallWrite = (message: string) => void;
 
 /** Adapts the shared CLI readline interface to the Simple Call port. */
 export class SimpleCallCliInteraction implements SimpleCallInteractionPort {
@@ -63,4 +68,45 @@ export class SimpleCallCliInteraction implements SimpleCallInteractionPort {
       this.output.write('Debe ingresar una pregunta.\n');
     }
   }
+}
+
+/** Renders the response and physical usage returned by Simple Call.
+ *
+ * @param result Result returned by the Simple Call use case.
+ * @param write Output callback owned by the current CLI session.
+ */
+export function writeSimpleCallResult(
+  result: SimpleCallResult,
+  write: SimpleCallWrite,
+): void {
+  if (result.status === 'cancelled') {
+    write('Simple Call cancelado.\n');
+    return;
+  }
+
+  if (result.status === 'rejected') {
+    write('⚠️ La pregunta fue rechazada por Guardrails.\n');
+    if (result.guardrail.code) {
+      write(`Código: ${result.guardrail.code}\n`);
+    }
+    if (result.guardrail.patternId) {
+      write(`Patrón: ${result.guardrail.patternId}\n`);
+    }
+    if (result.guardrail.reason) {
+      write(`Razón: ${preview(result.guardrail.reason)}\n`);
+    }
+    write(`Pregunta sanitizada: ${preview(result.guardrail.sanitized)}\n`);
+    return;
+  }
+
+  const { response } = result;
+  const { usage } = response;
+  write('\n=== Simple Call ===\n');
+  write(`Pregunta: ${preview(result.sanitizedQuestion)}\n`);
+  write(`Respuesta:\n${response.text}\n`);
+  write(`Proveedor: ${usage.provider}\n`);
+  write(`Modelo: ${usage.model}\n`);
+  write(`Requests físicos: ${usage.providerRequests}\n`);
+  write(`Tokens de entrada: ${usage.inputTokens}\n`);
+  write(`Tokens de salida: ${usage.outputTokens}\n`);
 }

@@ -27,5 +27,7 @@ export { runLlmSelector } from './cli/index.js';
 export type { LlmSelectorDependencies } from './cli/index.js';
 export {
   SimpleCallCliInteraction,
+  writeSimpleCallResult,
   type SimpleCallCliInteractionDependencies,
+  type SimpleCallWrite,
 } from './cli/index.js';
