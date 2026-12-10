@@ -4,7 +4,7 @@
 
 This repository contains a private Node.js ESM console application written in TypeScript. Its current entrypoint is `src/main.ts`, and the compiled entrypoint is `dist/main.js`.
 
-The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection and in-memory LLM usage control, and a provisional CLI menu. Functional agent use cases, RAG, and calls from the menu remain out of scope until later approved specs.
+The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection and in-memory LLM usage control, and a CLI menu with the approved Simple Call use case plus provisional options. Functional agent use cases, RAG and the remaining menu calls remain out of scope until later approved specs.
 
 ## Runtime and package manager
 
@@ -71,6 +71,10 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - `LlmSelectorService`, `LlmClientFactory`, and `runLlmSelector` must remain
   separate: selection does not import SDKs, the factory returns only `LlmClient`,
   and the CLI selector does not connect to the provisional menu.
+- `SimpleCallUseCase` receives `GuardrailsService` and `LlmClientFactory`, while
+  `SimpleCallCliInteraction` implements the interaction port using the menu's
+  shared readline interface. The factory must receive the shared limiter and
+  tracker when composed by `main.ts`.
 
 ## Technical decision protocol
 

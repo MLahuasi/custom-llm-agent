@@ -8,9 +8,8 @@ Este proyecto contiene el bootstrap técnico, el contrato LLM neutral y adaptado
 para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutrales
 de guardrails y seguimiento de consumo en memoria. Al iniciar, compone una instancia
 de cada servicio, inicializa el catálogo LLM local y muestra un menú CLI interactivo
-con diez opciones provisionales más una opción de mantenimiento.
-Las opciones muestran el caso seleccionado, permiten regresar con Enter y todavía
-no ejecutan casos de uso reales.
+con una opción funcional de Simple Call, nueve opciones provisionales y una opción
+de mantenimiento.
 
 Los casos de uso de agentes, RAG y persistencia vectorial se incorporarán en specs
 posteriores. Los adaptadores ya encapsulan el chat, el streaming y la ejecución de
@@ -117,14 +116,17 @@ La configuración de OpenCode usa `CONTEXT7_API_KEY` desde el entorno del proces
 
 `src/main.ts` carga el entorno y compone una sola instancia por ejecución de
 `GuardrailsService`, `GuardrailsUseCase`, `LlmUsageLimiterService` y
-`LlmUsageTrackerService`. El caso de uso recibe el servicio de Guardrails por
-inyección y se entrega al menú CLI. Los ejemplos usan servicios aislados para no
-consumir el rate limit de la sesión.
+`LlmUsageTrackerService`. También compone `LlmSelectorService`,
+`LlmClientFactory` y `SimpleCallUseCase`; la fábrica recibe el limiter y tracker
+compartidos. El caso de uso recibe Guardrails y la fábrica por inyección y se
+entrega al menú CLI. Los ejemplos usan servicios aislados para no consumir el
+rate limit de la sesión.
 
 El menú muestra estas opciones provisionales:
 
 1. `Security - Guardrails`
-2. `Simple Call`
+2. `Simple Call` — selecciona proveedor/modelo, valida la pregunta con Guardrails,
+   ejecuta una llamada neutral y muestra respuesta y métricas.
 3. `System Prompt`
 4. `Streaming Response`
 5. `Chat`
@@ -135,7 +137,10 @@ El menú muestra estas opciones provisionales:
 10. `Orchestrate Llms`
 11. `Mantenimiento: catálogo LLM`
 
-El submenú de Guardrails ofrece `Ejemplos`, `Validar Prompt` y `Volver`.
+El submenú de Guardrails ofrece `Ejemplos`, `Validar Prompt` y `Volver`. Simple
+Call solicita la selección y la pregunta mediante una única sesión de readline;
+las preguntas vacías se reintentan y los prompts se muestran únicamente mediante
+vistas abreviadas.
 Muestra alertas seguras ante rechazos o errores recuperables sin cerrar el menú.
 
 La opción `0. Salir`, Ctrl+C, EOF y el cierre de `readline` terminan la sesión

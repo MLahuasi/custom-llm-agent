@@ -14,6 +14,10 @@ Esta capa contiene la interfaz de consola de la aplicación.
   limiter y tracker explícitamente.
 - Ofrecer `runLlmSelector` como flujo independiente para escoger proveedor y
   modelo sin crear clientes ni conectarse al menú provisional.
+- Adaptar `SimpleCallInteractionPort` mediante `SimpleCallCliInteraction`,
+  reutilizando la interfaz `readline/promises` compartida.
+- Mostrar la respuesta completa y las métricas de una ejecución Simple Call sin
+  exponer el prompt completo ni detalles internos de errores.
 
 ## Reglas
 
@@ -22,8 +26,8 @@ Esta capa contiene la interfaz de consola de la aplicación.
 - El menú muestra diez casos provisionales y una opción separada de mantenimiento
   del catálogo; Enter vuelve al menú y `0`, Ctrl+C, EOF o el cierre de `readline`
   terminan la sesión limpiamente.
-- Los casos de uso reales y las llamadas LLM desde el menú no pertenecen aún a
-  esta capa.
+- Simple Call es el primer caso de uso real conectado al menú; su lógica permanece
+  en aplicación y esta capa solo coordina entrada, selección y presentación.
 - `runLlmSelector` recibe el servicio de selección y las dependencias de entrada
   y salida por inyección. Devuelve una selección neutral o `null` al cancelar con
   `0`, Ctrl+C, EOF o cierre de `readline`.
