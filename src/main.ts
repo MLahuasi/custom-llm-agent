@@ -8,6 +8,7 @@ import {
   LlmUsageLimiterService,
   LlmUsageTrackerService,
   SimpleCallUseCase,
+  SystemPromptUseCase,
 } from "./application/index.js";
 import {
   LlmClientFactory,
@@ -39,6 +40,7 @@ const tracker = new LlmUsageTrackerService(catalog);
 const selector = new LlmSelectorService(catalog);
 const llmFactory = new LlmClientFactory(catalog, { limiter, tracker });
 const simpleCallUseCase = new SimpleCallUseCase(guardrails, llmFactory);
+const systemPromptUseCase = new SystemPromptUseCase(guardrails, llmFactory);
 const catalogImporter = new ImportLlmCatalogUseCase(catalog);
 
 const loadCatalogSnapshot = async (
@@ -64,6 +66,7 @@ try {
   await runMenu({
     guardrailsUseCase,
     simpleCallUseCase,
+    systemPromptUseCase,
     selector,
     limiter,
     tracker,

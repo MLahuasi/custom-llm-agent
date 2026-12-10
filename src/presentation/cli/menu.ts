@@ -9,6 +9,7 @@ import type {
   LlmUsageLimiterService,
   LlmUsageTrackerService,
   SimpleCallUseCase,
+  SystemPromptUseCase,
 } from '../../application/index.js';
 import {
   runLlmCatalogMaintenance,
@@ -21,6 +22,10 @@ import {
   SimpleCallCliInteraction,
   writeSimpleCallResult,
 } from './simple-call.js';
+import {
+  SystemPromptCliInteraction,
+  writeSystemPromptResult,
+} from './system-prompt.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -50,6 +55,7 @@ export interface MenuDependencies {
   readonly readline?: ReadlineInterface;
   readonly guardrailsUseCase?: GuardrailsUseCase;
   readonly simpleCallUseCase?: SimpleCallUseCase;
+  readonly systemPromptUseCase?: SystemPromptUseCase;
   readonly selector?: LlmSelectorService;
   readonly limiter?: LlmUsageLimiterService;
   readonly tracker?: LlmUsageTrackerService;
@@ -168,6 +174,34 @@ export async function runMenu(
           // Keep provider and factory failures inside the interactive menu.
           output.write(
             '⚠️ No se pudo ejecutar Simple Call. Inténtalo nuevamente.\n',
+          );
+          if (error instanceof AppError) {
+            output.write(`Código: ${error.code}\n`);
+          }
+        }
+        continue;
+      }
+
+      if (
+        selection === '3' &&
+        dependencies.systemPromptUseCase &&
+        dependencies.selector
+      ) {
+        try {
+          const interaction = new SystemPromptCliInteraction({
+            selector: dependencies.selector,
+            readline,
+            output,
+          });
+          const result = await dependencies.systemPromptUseCase.execute(
+            interaction,
+          );
+          writeSystemPromptResult(result, (message) => output.write(message));
+          printSessionUsage(dependencies, output);
+        } catch (error: unknown) {
+          // Keep provider and factory failures inside the interactive menu.
+          output.write(
+            '⚠️ No se pudo ejecutar System Prompt. Inténtalo nuevamente.\n',
           );
           if (error instanceof AppError) {
             output.write(`Código: ${error.code}\n`);
