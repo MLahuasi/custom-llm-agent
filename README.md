@@ -169,6 +169,69 @@ en los clientes. La opción reutiliza el selector y la interfaz `readline/promis
 compartida, y vuelve inmediatamente al menú al completar, cancelar, rechazar o
 recuperar un error.
 
+Al iniciar la revisión se muestra una explicación breve del propósito del flujo:
+
+```text
+╔══════════════════════════╗
+║      System Prompt       ║
+╚══════════════════════════╝
+🧠 System prompt configurado para analizar código fuente.
+
+✅ Ejecutando revisión ...
+```
+
+Después se imprime una sola vez el código problemático dentro de un bloque
+`javascript`. La respuesta del modelo se muestra completa y puede incluir las
+secciones definidas por el system prompt: resumen, fortalezas, sugerencias, bugs,
+seguridad, código sugerido, puntuación y comentario final. El system prompt no se
+imprime en la consola.
+
+Una ejecución exitosa muestra las métricas normalizadas de la llamada:
+
+````text
+Código con problemas:
+```javascript
+<código fijo del caso de uso>
+```
+Respuesta: <revisión completa del modelo>
+--------------------------------------------------
+🧾 Tokens Entrada: 461
+🧾 Tokens Salida: 579
+🏢 Proveedor: openai
+🤖 Modelo: gpt-5.6-luna
+📡 Requests físicos: 1
+--------------------------------------------------
+````
+
+Los valores de tokens dependen del proveedor y modelo seleccionados. En el ejemplo
+anterior, cambiar a Ollama selecciona un modelo local y puede mostrar precios de
+`$0.000000/M tokens`; seleccionar OpenAI muestra el precio configurado en el
+catálogo. Cada ejecución realiza una sola request física y el consumo acumulado se
+actualiza en la sesión:
+
+```text
+📊 Requests
+   • Requests sesión: 2
+   • Requests disponibles: 18
+
+🧠 Consumo acumulado
+   • Tokens entrada: 971
+   • Tokens salida: 934
+   • Tokens totales: 1905
+
+🤖 Consumo por modelo
+   • ollama / qwen2.5-coder:7b
+     Requests sesión: 1
+   • openai / gpt-5.6-luna
+     Requests sesión: 1
+```
+
+La revisión no solicita texto adicional al usuario: únicamente proveedor y modelo.
+Si se cancela cualquiera de las dos selecciones no se crea el cliente ni se realiza
+una request. Si Guardrails rechaza el prompt fijo, se informa el rechazo sin llamar
+al proveedor. Los errores técnicos se presentan como alertas seguras y el menú
+queda disponible para otra ejecución.
+
 ### Caso de uso Simple Call
 
 La opción `2. Simple Call` ejecuta una consulta independiente contra un modelo

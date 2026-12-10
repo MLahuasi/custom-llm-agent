@@ -88,6 +88,7 @@ export function writeSystemPromptResult(
   write('\n╔══════════════════════════╗\n');
   write('║      System Prompt       ║\n');
   write('╚══════════════════════════╝\n');
+  write('🧠 System prompt configurado para analizar código fuente.\n\n');
   write('✅ Ejecutando revisión ...\n\n');
   write(`${ANSI_BLUE}Código con problemas:${ANSI_RESET}\n`);
   write(`\`\`\`javascript\n${result.problematicCode}\`\`\`\n`);
