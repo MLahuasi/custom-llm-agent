@@ -9,3 +9,7 @@ export type {
   GuardrailsExampleCase,
   GuardrailsExampleReport,
 } from './security/index.js';
+export {
+  SimpleCallUseCase,
+  type SimpleCallResult,
+} from './simple-call/index.js';

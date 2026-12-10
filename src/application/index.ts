@@ -39,6 +39,10 @@ export {
   type GuardrailsExampleCase,
   type GuardrailsExampleReport,
 } from './use-cases/index.js';
+export {
+  SimpleCallUseCase,
+  type SimpleCallResult,
+} from './use-cases/index.js';
 
 export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
