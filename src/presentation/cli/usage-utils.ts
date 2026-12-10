@@ -7,6 +7,12 @@ import type {
 /** Writes one formatted usage line to the selected CLI output. */
 export type UsageOutput = (line: string) => void;
 
+const ANSI_RESET = '\u001B[0m';
+const ANSI_CYAN = '\u001B[36m';
+const ANSI_GREEN = '\u001B[32m';
+const ANSI_MAGENTA = '\u001B[35m';
+const ANSI_YELLOW = '\u001B[33m';
+
 /** Formats a duration in milliseconds using readable compound units.
  *
  * @param durationMs Duration to format, in milliseconds.
@@ -88,18 +94,62 @@ export function printLlmUsage(
 ): void {
   const limitStats = limiter.getStats();
   const usage = getSessionUsage(tracker);
-  const cost = usage.totalCost === null
-    ? 'not available'
-    : `$${usage.totalCost.toFixed(6)}`;
+  // Print the request section with the current rolling-window state.
+  output('');
+  output(color('📊 Requests', ANSI_CYAN));
+  output(`   • Requests sesión: ${usage.providerRequests}`);
+  output(`   • Requests últimos ${formatWindow(limitStats.windowMs)}: ${limitStats.used}`);
+  output(`   • Requests disponibles: ${limitStats.remaining}`);
 
-  // Print a stable summary that can be shown after every provisional menu option.
-  output('LLM usage:');
-  output(`Session requests: ${usage.providerRequests}`);
-  output(`Window: ${formatWindow(limitStats.windowMs)}`);
-  output(
-    `Available requests: ${limitStats.remaining}/${limitStats.maxRequests}`,
-  );
-  output(`Input tokens: ${usage.inputTokens}`);
-  output(`Output tokens: ${usage.outputTokens}`);
-  output(`Estimated cost: ${cost}`);
+  if (limitStats.remaining === 0 && limitStats.retryAfterMs > 0) {
+    output(`   • Próxima request disponible en: ${formatDuration(limitStats.retryAfterMs)}`);
+  }
+
+  // Print accumulated tokens independently from the request limiter.
+  output('');
+  output(color('🧠 Consumo acumulado', ANSI_MAGENTA));
+  output(`   • Tokens entrada: ${usage.inputTokens}`);
+  output(`   • Tokens salida: ${usage.outputTokens}`);
+  output(`   • Tokens totales: ${usage.inputTokens + usage.outputTokens}`);
+
+  // Preserve unknown costs as N/D rather than presenting them as zero.
+  output('');
+  output(color('💰 Costo estimado', ANSI_YELLOW));
+  output(`   • Total sesión: ${formatCost(usage.totalCost)} USD`);
+
+  const models = tracker.getSummaryByModel();
+  if (models.length > 0) {
+    output('');
+    output(color('🤖 Consumo por modelo', ANSI_GREEN));
+
+    for (const model of models) {
+      output(`   • ${model.provider} / ${model.model}`);
+      output(`     Requests sesión: ${model.providerRequests}`);
+      output(
+        `     Tokens: ${model.inputTokens} entrada / ${model.outputTokens} salida`,
+      );
+      output(`     Costo: ${formatCost(model.totalCost)} USD`);
+    }
+  }
+
+  output('');
+}
+
+/** Formats a nullable cost without converting unknown values to zero.
+ *
+ * @param cost Cost in USD, or null when catalog prices are incomplete.
+ * @returns Formatted cost or N/D.
+ */
+function formatCost(cost: number | null): string {
+  return cost === null ? 'N/D' : `$${cost.toFixed(6)}`;
+}
+
+/** Applies one ANSI color to a presentation label.
+ *
+ * @param value Text to color.
+ * @param code ANSI color code.
+ * @returns Colored text with a reset suffix.
+ */
+function color(value: string, code: string): string {
+  return `${code}${value}${ANSI_RESET}`;
 }

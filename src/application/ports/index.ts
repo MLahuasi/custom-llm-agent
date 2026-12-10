@@ -27,3 +27,4 @@ export type {
   LlmCatalogSnapshotValidator,
   LlmCatalogSnapshotWriter,
 } from './llm-catalog/index.js';
+export type { SimpleCallInteractionPort } from './simple-call/index.js';

@@ -5,15 +5,22 @@ import {
 import type { Readable, Writable } from 'node:stream';
 import type {
   GuardrailsUseCase,
+  LlmSelectorService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
+  SimpleCallUseCase,
 } from '../../application/index.js';
 import {
   runLlmCatalogMaintenance,
   type LlmCatalogMaintenanceDependencies,
 } from './llm-catalog.js';
+import { AppError } from '../../shared/index.js';
 import { printLlmUsage } from './usage-utils.js';
 import { runGuardrailsMenu } from './guardrails.js';
+import {
+  SimpleCallCliInteraction,
+  writeSimpleCallResult,
+} from './simple-call.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -42,6 +49,8 @@ export interface MenuDependencies {
   readonly output?: Writable;
   readonly readline?: ReadlineInterface;
   readonly guardrailsUseCase?: GuardrailsUseCase;
+  readonly simpleCallUseCase?: SimpleCallUseCase;
+  readonly selector?: LlmSelectorService;
   readonly limiter?: LlmUsageLimiterService;
   readonly tracker?: LlmUsageTrackerService;
   readonly catalogMaintenance?: LlmCatalogMaintenanceDependencies;
@@ -121,6 +130,7 @@ export async function runMenu(
           (prompt) => askQuestion(readline, closedPromise, prompt),
           (message) => output.write(message),
         );
+        printSessionUsage(dependencies, output);
         continue;
       }
 
@@ -135,6 +145,34 @@ export async function runMenu(
           ask: (prompt) => askQuestion(readline, closedPromise, prompt),
           write: (message) => output.write(message),
         });
+        printSessionUsage(dependencies, output);
+        continue;
+      }
+
+      if (selection === '2') {
+        if (!dependencies.simpleCallUseCase || !dependencies.selector) {
+          output.write('Simple Call no está disponible.\n');
+          continue;
+        }
+
+        try {
+          const interaction = new SimpleCallCliInteraction({
+            selector: dependencies.selector,
+            readline,
+            output,
+          });
+          const result = await dependencies.simpleCallUseCase.execute(interaction);
+          writeSimpleCallResult(result, (message) => output.write(message));
+          printSessionUsage(dependencies, output);
+        } catch (error: unknown) {
+          // Keep provider and factory failures inside the interactive menu.
+          output.write(
+            '⚠️ No se pudo ejecutar Simple Call. Inténtalo nuevamente.\n',
+          );
+          if (error instanceof AppError) {
+            output.write(`Código: ${error.code}\n`);
+          }
+        }
         continue;
       }
 
@@ -152,7 +190,6 @@ export async function runMenu(
           return;
         }
 
-        // Show the shared in-memory usage state after returning from the option.
         printSessionUsage(dependencies, output);
       } catch {
         // Keep recoverable sub-menu failures from terminating the main menu.
@@ -213,10 +250,14 @@ async function askQuestion(
  * @param output Stream receiving the rendered menu.
  */
 function writeMainMenu(output: Writable): void {
-  // Render the exact option names agreed by the specification.
-  output.write('\n=== Custom LLM Agent ===\n');
+  // Render the application banner and the current use-case section.
+  output.write('\n\u001B[36m╔══════════════════════════╗\u001B[0m\n');
+  output.write('\u001B[36m║        IA Agents         ║\u001B[0m\n');
+  output.write('\u001B[36m╚══════════════════════════╝\u001B[0m\n');
+  output.write('\n\u001B[38;5;208mSeleccione un caso de uso:\u001B[0m\n\n');
   for (const option of MENU_OPTIONS) {
-    output.write(`${option.value}. ${option.label}\n`);
+    output.write(`\u001B[32m${option.value}\u001B[0m. ${option.label}\n`);
   }
-  output.write('0. Salir\n');
+  output.write('\u001B[90m────────────────────────────────────────\u001B[0m\n');
+  output.write('\u001B[32m0\u001B[0m. Salir\n');
 }

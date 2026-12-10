@@ -6,12 +6,55 @@ import { runLlmSelector } from '../../../src/presentation/index.js';
 function createSelector() {
   return {
     listAvailableProviders: () => ['anthropic', 'openai'],
-    listAvailableModels: (provider: string) =>
-      provider === 'openai' ? ['gpt-mini', 'gpt-pro'] : ['claude-sonnet'],
+    listAvailableModelOptions: (provider: string) => provider === 'openai'
+      ? [
+          {
+            provider,
+            model: 'gpt-mini',
+            type: 'chat' as const,
+            inputPricePerMillion: 1,
+            outputPricePerMillion: 2,
+            toolCalling: true,
+            isActive: true,
+            updatedAt: '2026-12-10T00:00:00.000Z',
+          },
+          {
+            provider,
+            model: 'gpt-pro',
+            type: 'chat' as const,
+            inputPricePerMillion: 3,
+            outputPricePerMillion: 4,
+            toolCalling: false,
+            isActive: true,
+            updatedAt: '2026-12-10T00:00:00.000Z',
+          },
+        ]
+      : [{
+          provider,
+          model: 'claude-sonnet',
+          type: 'chat' as const,
+          inputPricePerMillion: 2,
+          outputPricePerMillion: 3,
+          toolCalling: true,
+          isActive: true,
+          updatedAt: '2026-12-10T00:00:00.000Z',
+        }],
   };
 }
 
 describe('CLI LLM selector', () => {
+  it('rejects when no provider selection is available', async () => {
+    const selector = {
+      listAvailableProviders: () => [],
+    };
+
+    await expect(runLlmSelector({
+      selector: selector as never,
+      input: new PassThrough(),
+      output: new PassThrough(),
+    })).rejects.toMatchObject({ code: 'LLM_SELECTION_UNAVAILABLE' });
+  });
+
   it('returns the selected provider and model in order', async () => {
     const input = new PassThrough();
     const output = new PassThrough();
@@ -26,6 +69,11 @@ describe('CLI LLM selector', () => {
     input.write('1\n');
 
     await expect(promise).resolves.toEqual({ provider: 'openai', model: 'gpt-mini' });
+    const text = output.read()?.toString() ?? '';
+    expect(text).toContain(
+      'gpt-mini \u001B[31m—\u001B[0m entrada: $1.000000/M tokens, salida: $2.000000/M tokens',
+    );
+    expect(text).toContain('tool_calling=yes');
   });
 
   it('returns null when the user cancels', async () => {

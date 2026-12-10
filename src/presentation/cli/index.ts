@@ -25,3 +25,9 @@ export type {
 } from './guardrails.js';
 export { runLlmSelector } from './llm-selector.js';
 export type { LlmSelectorDependencies } from './llm-selector.js';
+export {
+  SimpleCallCliInteraction,
+  writeSimpleCallResult,
+  type SimpleCallCliInteractionDependencies,
+  type SimpleCallWrite,
+} from './simple-call.js';

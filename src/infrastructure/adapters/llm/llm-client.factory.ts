@@ -8,6 +8,7 @@ import type {
   LlmClient,
   LlmClientFactory as LlmClientFactoryPort,
   LlmSelection,
+  LlmExecutionDependencies,
 } from '../../../application/index.js';
 import {
   incompleteConfigurationError,
@@ -29,8 +30,12 @@ export class LlmClientFactory implements LlmClientFactoryPort {
   /** Creates a factory backed by the active model catalog.
    *
    * @param catalog Reader used to validate active chat models.
+   * @param dependencies Optional shared policies for limiting and tracking calls.
    */
-  public constructor(private readonly catalog: LlmCatalogReader) {}
+  public constructor(
+    private readonly catalog: LlmCatalogReader,
+    private readonly dependencies: LlmExecutionDependencies = {},
+  ) {}
 
   /** Creates a new provider adapter for one active chat model.
    *
@@ -79,7 +84,12 @@ export class LlmClientFactory implements LlmClientFactoryPort {
       'anthropic',
       ENVIRONMENT_VARIABLES.anthropicApiKey,
     );
-    return new AnthropicClient(new Anthropic({ apiKey }), model);
+    return new AnthropicClient(
+      new Anthropic({ apiKey }),
+      model,
+      undefined,
+      this.dependencies,
+    );
   }
 
   /** Creates an OpenAI adapter using the current API key.
@@ -95,7 +105,13 @@ export class LlmClientFactory implements LlmClientFactoryPort {
     );
     // Embedding configuration is optional and does not affect chat client creation.
     const embeddingModel = optionalEnv(ENVIRONMENT_VARIABLES.openAiEmbeddingModel);
-    return new OpenAiClient(new OpenAI({ apiKey }), model, embeddingModel);
+    return new OpenAiClient(
+      new OpenAI({ apiKey }),
+      model,
+      embeddingModel,
+      undefined,
+      this.dependencies,
+    );
   }
 
   /** Creates a Gemini adapter using the current API key.
@@ -109,7 +125,12 @@ export class LlmClientFactory implements LlmClientFactoryPort {
       'gemini',
       ENVIRONMENT_VARIABLES.geminiApiKey,
     );
-    return new GeminiClient(new GoogleGenAI({ apiKey }), model);
+    return new GeminiClient(
+      new GoogleGenAI({ apiKey }),
+      model,
+      undefined,
+      this.dependencies,
+    );
   }
 
   /** Creates a Groq adapter using the current API key.
@@ -123,7 +144,12 @@ export class LlmClientFactory implements LlmClientFactoryPort {
       'groq',
       ENVIRONMENT_VARIABLES.groqApiKey,
     );
-    return new GroqClient(new Groq({ apiKey }), model);
+    return new GroqClient(
+      new Groq({ apiKey }),
+      model,
+      undefined,
+      this.dependencies,
+    );
   }
 
   /** Creates an Ollama adapter using the current base URL.
@@ -141,10 +167,16 @@ export class LlmClientFactory implements LlmClientFactoryPort {
     // Add authentication only when an optional key is configured.
     const apiKey = optionalEnv(ENVIRONMENT_VARIABLES.ollamaApiKey);
     if (apiKey) {
-      return new OllamaClient(host, model, {}, createBearerFetch(apiKey));
+      return new OllamaClient(
+        host,
+        model,
+        {},
+        createBearerFetch(apiKey),
+        this.dependencies,
+      );
     }
 
-    return new OllamaClient(host, model);
+    return new OllamaClient(host, model, {}, fetch, this.dependencies);
   }
 
   /** Reads required provider configuration without exposing its value.

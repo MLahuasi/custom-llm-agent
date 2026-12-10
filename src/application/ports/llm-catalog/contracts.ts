@@ -8,6 +8,7 @@ export interface LlmCatalogModel {
   type: LlmCatalogModelType;
   inputPricePerMillion: number | null;
   outputPricePerMillion: number | null;
+  toolCalling: boolean;
   isActive: boolean;
   updatedAt: string;
 }
@@ -19,6 +20,7 @@ export interface LlmCatalogSnapshotEntry {
   type: LlmCatalogModelType;
   inputPricePerMillion: number | null;
   outputPricePerMillion: number | null;
+  toolCalling: boolean;
 }
 
 /** Snapshot metadata required to create an import plan. */

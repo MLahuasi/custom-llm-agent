@@ -5,5 +5,6 @@ export {
   invalidModelTypeError,
   modelNotAvailableError,
   providerNotEnabledError,
+  selectionUnavailableError,
 } from './errors.js';
 export type { LlmSelectionErrorCode } from './errors.js';

@@ -11,6 +11,13 @@ Cada ejemplo de agente LLM, RAG, Function Calling o Tools deberá implementarse 
 - Devolver resultados definidos por la aplicación.
 - Convertir errores técnicos en errores útiles para el flujo de aplicación.
 
+## Simple Call
+
+`SimpleCallUseCase` coordina una selección de modelo, una pregunta de usuario,
+Guardrails y una llamada neutral mediante `LlmClientFactory`. Devuelve estados
+tipados `completed`, `rejected` o `cancelled`; no recibe un `LlmClient` ya creado
+ni contiene lógica específica de consola.
+
 ## Reglas
 
 - No importa SDKs concretos de proveedores.

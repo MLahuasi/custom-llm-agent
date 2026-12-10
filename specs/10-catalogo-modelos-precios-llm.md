@@ -49,7 +49,7 @@ Se crearán:
 La plantilla utilizará estas columnas mínimas:
 
 ```text
-provider,model,type,input_price_per_million,output_price_per_million
+provider,model,type,input_price_per_million,output_price_per_million,tool_calling
 ```
 
 Reglas de las columnas:
@@ -59,6 +59,7 @@ Reglas de las columnas:
 - `type`: `chat` o `embedding`.
 - `input_price_per_million`: número decimal no negativo o vacío.
 - `output_price_per_million`: número decimal no negativo o vacío.
+- `tool_calling`: `yes` o `no`, según el soporte declarado para llamadas a herramientas.
 - No se permiten filas duplicadas por `provider`, `model` y `type`.
 - El archivo puede contener cabecera, valores entre comillas y líneas vacías.
 
@@ -72,6 +73,7 @@ model TEXT NOT NULL,
 type TEXT NOT NULL CHECK (type IN ('chat', 'embedding')),
 input_price_per_million REAL,
 output_price_per_million REAL,
+tool_calling INTEGER NOT NULL CHECK (tool_calling IN (0, 1)),
 is_active INTEGER NOT NULL,
 updated_at TEXT NOT NULL,
 PRIMARY KEY (provider, model, type)

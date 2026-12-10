@@ -17,7 +17,7 @@ import {
 } from "../../../../shared/index.js";
 import { parseLlmCatalogCsv } from "./csv-reader.js";
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 /** Default versioned CSV used to initialize a brand-new catalog database. */
 export const DEFAULT_LLM_CATALOG_SEED_PATH = "data/llm-model-catalog.csv";
@@ -28,6 +28,7 @@ interface CatalogModelRow {
   type: LlmCatalogModelType;
   input_price_per_million: number | null;
   output_price_per_million: number | null;
+  tool_calling: number;
   is_active: number;
   updated_at: string;
 }
@@ -84,19 +85,19 @@ export class SqliteLlmCatalogAdapter implements LlmCatalogPort {
 
     // Prepare every recurring query once so callers never interpolate values into SQL.
     this.listActiveStatement = this.database.prepare(
-      "SELECT provider, model, type, input_price_per_million, output_price_per_million, is_active, updated_at FROM llm_models WHERE is_active = 1 ORDER BY provider, model, type",
+      "SELECT provider, model, type, input_price_per_million, output_price_per_million, tool_calling, is_active, updated_at FROM llm_models WHERE is_active = 1 ORDER BY provider, model, type",
     );
     this.listActiveByProviderStatement = this.database.prepare(
-      "SELECT provider, model, type, input_price_per_million, output_price_per_million, is_active, updated_at FROM llm_models WHERE is_active = 1 AND provider = ? ORDER BY provider, model, type",
+      "SELECT provider, model, type, input_price_per_million, output_price_per_million, tool_calling, is_active, updated_at FROM llm_models WHERE is_active = 1 AND provider = ? ORDER BY provider, model, type",
     );
     this.listActiveByTypeStatement = this.database.prepare(
-      "SELECT provider, model, type, input_price_per_million, output_price_per_million, is_active, updated_at FROM llm_models WHERE is_active = 1 AND type = ? ORDER BY provider, model, type",
+      "SELECT provider, model, type, input_price_per_million, output_price_per_million, tool_calling, is_active, updated_at FROM llm_models WHERE is_active = 1 AND type = ? ORDER BY provider, model, type",
     );
     this.listActiveByProviderAndTypeStatement = this.database.prepare(
-      "SELECT provider, model, type, input_price_per_million, output_price_per_million, is_active, updated_at FROM llm_models WHERE is_active = 1 AND provider = ? AND type = ? ORDER BY provider, model, type",
+      "SELECT provider, model, type, input_price_per_million, output_price_per_million, tool_calling, is_active, updated_at FROM llm_models WHERE is_active = 1 AND provider = ? AND type = ? ORDER BY provider, model, type",
     );
     this.findActiveStatement = this.database.prepare(
-      "SELECT provider, model, type, input_price_per_million, output_price_per_million, is_active, updated_at FROM llm_models WHERE provider = ? AND model = ? AND type = ? AND is_active = 1",
+      "SELECT provider, model, type, input_price_per_million, output_price_per_million, tool_calling, is_active, updated_at FROM llm_models WHERE provider = ? AND model = ? AND type = ? AND is_active = 1",
     );
     this.getPriceStatement = this.database.prepare(
       "SELECT input_price_per_million, output_price_per_million FROM llm_models WHERE provider = ? AND model = ? AND type = ? AND is_active = 1",
@@ -105,10 +106,10 @@ export class SqliteLlmCatalogAdapter implements LlmCatalogPort {
       "SELECT input_price_per_million, output_price_per_million FROM llm_models WHERE provider = ? AND model = ? AND is_active = 1 ORDER BY type LIMIT 1",
     );
     this.listAllStatement = this.database.prepare(
-      "SELECT provider, model, type, input_price_per_million, output_price_per_million, is_active, updated_at FROM llm_models",
+      "SELECT provider, model, type, input_price_per_million, output_price_per_million, tool_calling, is_active, updated_at FROM llm_models",
     );
     this.upsertModelStatement = this.database.prepare(
-      "INSERT INTO llm_models (provider, model, type, input_price_per_million, output_price_per_million, is_active, updated_at) VALUES (@provider, @model, @type, @inputPricePerMillion, @outputPricePerMillion, 1, @updatedAt) ON CONFLICT(provider, model, type) DO UPDATE SET input_price_per_million = excluded.input_price_per_million, output_price_per_million = excluded.output_price_per_million, is_active = 1, updated_at = excluded.updated_at",
+      "INSERT INTO llm_models (provider, model, type, input_price_per_million, output_price_per_million, tool_calling, is_active, updated_at) VALUES (@provider, @model, @type, @inputPricePerMillion, @outputPricePerMillion, @toolCalling, 1, @updatedAt) ON CONFLICT(provider, model, type) DO UPDATE SET input_price_per_million = excluded.input_price_per_million, output_price_per_million = excluded.output_price_per_million, tool_calling = excluded.tool_calling, is_active = 1, updated_at = excluded.updated_at",
     );
     this.deactivateModelStatement = this.database.prepare(
       "UPDATE llm_models SET is_active = 0, updated_at = @updatedAt WHERE provider = @provider AND model = @model AND type = @type AND is_active = 1",
@@ -247,6 +248,7 @@ export class SqliteLlmCatalogAdapter implements LlmCatalogPort {
         !before.isActive ||
         before.inputPricePerMillion !== row.inputPricePerMillion ||
         before.outputPricePerMillion !== row.outputPricePerMillion
+        || before.toolCalling !== row.toolCalling
       ) {
         changes.push({ ...changeFor(row, "updated", before), after: row });
       }
@@ -286,6 +288,7 @@ export class SqliteLlmCatalogAdapter implements LlmCatalogPort {
           type: row.type,
           inputPricePerMillion: row.inputPricePerMillion,
           outputPricePerMillion: row.outputPricePerMillion,
+          toolCalling: row.toolCalling ? 1 : 0,
           updatedAt: plan.metadata.importedAt,
         });
       }
@@ -336,6 +339,7 @@ export class SqliteLlmCatalogAdapter implements LlmCatalogPort {
         type TEXT NOT NULL CHECK (type IN ('chat', 'embedding')),
         input_price_per_million REAL,
         output_price_per_million REAL,
+        tool_calling INTEGER NOT NULL DEFAULT 0 CHECK (tool_calling IN (0, 1)),
         is_active INTEGER NOT NULL CHECK (is_active IN (0, 1)),
         updated_at TEXT NOT NULL,
         PRIMARY KEY (provider, model, type)
@@ -347,8 +351,19 @@ export class SqliteLlmCatalogAdapter implements LlmCatalogPort {
         source_path TEXT NOT NULL,
         content_hash TEXT NOT NULL
       );
-      PRAGMA user_version = ${SCHEMA_VERSION};
     `);
+
+    // Add the capability column to databases created with schema version 1.
+    const columns = this.database.pragma("table_info(llm_models)") as Array<{
+      name: string;
+    }>;
+    if (!columns.some((column) => column.name === "tool_calling")) {
+      this.database.exec(
+        "ALTER TABLE llm_models ADD COLUMN tool_calling INTEGER NOT NULL DEFAULT 0 CHECK (tool_calling IN (0, 1))",
+      );
+    }
+
+    this.database.exec(`PRAGMA user_version = ${SCHEMA_VERSION};`);
   }
 }
 
@@ -364,6 +379,7 @@ function mapModelRow(row: CatalogModelRow): LlmCatalogModel {
     type: row.type,
     inputPricePerMillion: row.input_price_per_million,
     outputPricePerMillion: row.output_price_per_million,
+    toolCalling: row.tool_calling === 1,
     isActive: row.is_active === 1,
     updatedAt: row.updated_at,
   };
@@ -442,6 +458,7 @@ function readSeedSnapshot(seedPath: string): SeedSnapshot {
     type: row.type,
     inputPricePerMillion: row.inputPricePerMillion,
     outputPricePerMillion: row.outputPricePerMillion,
+    toolCalling: row.toolCalling,
   }));
 
   return {

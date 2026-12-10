@@ -6,6 +6,7 @@ export const LLM_SELECTION_ERROR_CODES = {
   modelNotAvailable: 'LLM_MODEL_NOT_AVAILABLE',
   invalidModelType: 'LLM_INVALID_MODEL_TYPE',
   incompleteConfiguration: 'LLM_INCOMPLETE_CONFIGURATION',
+  selectionUnavailable: 'LLM_SELECTION_UNAVAILABLE',
 } as const;
 
 /** Union of stable LLM selection error codes. */
@@ -66,5 +67,16 @@ export function incompleteConfigurationError(
     `The configuration for LLM provider '${provider}' is incomplete.`,
     LLM_SELECTION_ERROR_CODES.incompleteConfiguration,
     { context: { provider, variableName } },
+  );
+}
+
+/** Creates a safe error when no selectable LLM model is available.
+ *
+ * @returns Safe application error with a stable code.
+ */
+export function selectionUnavailableError(): AppError {
+  return new AppError(
+    'No selectable LLM models are currently available.',
+    LLM_SELECTION_ERROR_CODES.selectionUnavailable,
   );
 }

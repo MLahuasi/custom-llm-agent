@@ -14,7 +14,7 @@ puertos de aplicación. `data/llm-model-catalog.csv` es la fuente versionada y
 `data/llm-model-catalog.template.csv` documenta la cabecera mínima:
 
 ```text
-provider,model,type,input_price_per_million,output_price_per_million
+provider,model,type,input_price_per_million,output_price_per_million,tool_calling
 ```
 
 La base `data/llm-catalog.sqlite` (o la ruta de `LLM_CATALOG_DB_PATH`) contiene
@@ -22,6 +22,7 @@ La base `data/llm-catalog.sqlite` (o la ruta de `LLM_CATALOG_DB_PATH`) contiene
 permiten previsualización y aplican altas, cambios y desactivaciones en una única
 transacción. Si falla una fila o el parsing, SQLite revierte la operación completa.
 Los modelos omitidos se conservan como inactivos para mantener trazabilidad.
+`tool_calling` se persiste como una capacidad booleana del modelo.
 
 ## Reglas
 

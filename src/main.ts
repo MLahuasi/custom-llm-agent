@@ -4,10 +4,13 @@ import {
   getLlmUsageConfig,
   GuardrailsUseCase,
   GuardrailsService,
+  LlmSelectorService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
+  SimpleCallUseCase,
 } from "./application/index.js";
 import {
+  LlmClientFactory,
   parseLlmCatalogCsv,
   SqliteLlmCatalogAdapter,
 } from "./infrastructure/index.js";
@@ -33,6 +36,9 @@ const catalog = new SqliteLlmCatalogAdapter(
   optionalEnv(ENVIRONMENT_VARIABLES.llmCatalogDbPath) ?? "data/llm-catalog.sqlite",
 );
 const tracker = new LlmUsageTrackerService(catalog);
+const selector = new LlmSelectorService(catalog);
+const llmFactory = new LlmClientFactory(catalog, { limiter, tracker });
+const simpleCallUseCase = new SimpleCallUseCase(guardrails, llmFactory);
 const catalogImporter = new ImportLlmCatalogUseCase(catalog);
 
 const loadCatalogSnapshot = async (
@@ -48,6 +54,7 @@ const loadCatalogSnapshot = async (
       type: row.type,
       inputPricePerMillion: row.inputPricePerMillion,
       outputPricePerMillion: row.outputPricePerMillion,
+      toolCalling: row.toolCalling,
     })),
     contentHash: createHash("sha256").update(content, "utf8").digest("hex"),
   };
@@ -56,6 +63,8 @@ const loadCatalogSnapshot = async (
 try {
   await runMenu({
     guardrailsUseCase,
+    simpleCallUseCase,
+    selector,
     limiter,
     tracker,
     catalogMaintenance: {

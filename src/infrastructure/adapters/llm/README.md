@@ -40,6 +40,11 @@ Gemini, Groq y Ollama. Antes de construir un SDK valida el proveedor y el modelo
 activo de tipo `chat` mediante el catálogo, y lee la configuración del proveedor
 inmediatamente antes de crear la instancia.
 
+La fábrica recibe opcionalmente `LlmExecutionDependencies` y las propaga a cada
+adaptador creado. La composición de la aplicación entrega las instancias
+compartidas de limiter y tracker para que todas las llamadas de la sesión respeten
+el presupuesto y actualicen las métricas.
+
 Cada llamada a `create(selection)` devuelve una instancia nueva. No existe caché
 implícito ni comprobación de salud o conectividad; la llamada real al proveedor
 gestiona los errores de red. La aplicación recibe únicamente `LlmClient`, por lo

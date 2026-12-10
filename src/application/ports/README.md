@@ -51,6 +51,13 @@ ejecución, sin filtrar credenciales, payloads sensibles ni detalles internos.
 - Puertos de entrada: contratos para ejecutar casos de uso.
 - Puertos de salida: contratos para LLMs, persistencia, embeddings y herramientas.
 
+### Interacción de Simple Call
+
+`SimpleCallInteractionPort` es el puerto de entrada específico del caso de uso.
+Expone `selectLlm()` para obtener una selección neutral y `askQuestion()` para
+recibir la pregunta del usuario. La aplicación depende del puerto y no importa
+`readline`, la CLI ni SDKs.
+
 ## Selección y fábrica de clientes
 
 `LlmSelection` identifica un proveedor y un modelo de chat del catálogo activo.

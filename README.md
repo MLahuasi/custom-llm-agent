@@ -8,9 +8,8 @@ Este proyecto contiene el bootstrap técnico, el contrato LLM neutral y adaptado
 para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutrales
 de guardrails y seguimiento de consumo en memoria. Al iniciar, compone una instancia
 de cada servicio, inicializa el catálogo LLM local y muestra un menú CLI interactivo
-con diez opciones provisionales más una opción de mantenimiento.
-Las opciones muestran el caso seleccionado, permiten regresar con Enter y todavía
-no ejecutan casos de uso reales.
+con una opción funcional de Simple Call, nueve opciones provisionales y una opción
+de mantenimiento.
 
 Los casos de uso de agentes, RAG y persistencia vectorial se incorporarán en specs
 posteriores. Los adaptadores ya encapsulan el chat, el streaming y la ejecución de
@@ -71,12 +70,14 @@ El catálogo versionado vive en `data/llm-model-catalog.csv` y su plantilla en
 `data/llm-model-catalog.template.csv`. La cabecera es:
 
 ```text
-provider,model,type,input_price_per_million,output_price_per_million
+provider,model,type,input_price_per_million,output_price_per_million,tool_calling
 ```
 
 `type` solo admite `chat` o `embedding`. Los precios son dólares por millón de
 tokens, deben ser decimales no negativos y pueden quedar vacíos; un precio vacío
-se conserva como `null`. No se permiten duplicados por proveedor, modelo y tipo.
+se conserva como `null`. `tool_calling` admite `yes` o `no` e identifica si el
+modelo declara soporte para llamadas a herramientas en laboratorios posteriores.
+No se permiten duplicados por proveedor, modelo y tipo.
 
 SQLite se guarda en `data/llm-catalog.sqlite` o en la ruta configurada mediante
 `LLM_CATALOG_DB_PATH`. El archivo no se versiona. Una base nueva crea el esquema y
@@ -117,14 +118,17 @@ La configuración de OpenCode usa `CONTEXT7_API_KEY` desde el entorno del proces
 
 `src/main.ts` carga el entorno y compone una sola instancia por ejecución de
 `GuardrailsService`, `GuardrailsUseCase`, `LlmUsageLimiterService` y
-`LlmUsageTrackerService`. El caso de uso recibe el servicio de Guardrails por
-inyección y se entrega al menú CLI. Los ejemplos usan servicios aislados para no
-consumir el rate limit de la sesión.
+`LlmUsageTrackerService`. También compone `LlmSelectorService`,
+`LlmClientFactory` y `SimpleCallUseCase`; la fábrica recibe el limiter y tracker
+compartidos. El caso de uso recibe Guardrails y la fábrica por inyección y se
+entrega al menú CLI. Los ejemplos usan servicios aislados para no consumir el
+rate limit de la sesión.
 
 El menú muestra estas opciones provisionales:
 
 1. `Security - Guardrails`
-2. `Simple Call`
+2. `Simple Call` — selecciona proveedor/modelo, valida la pregunta con Guardrails,
+   ejecuta una llamada neutral y muestra respuesta y métricas.
 3. `System Prompt`
 4. `Streaming Response`
 5. `Chat`
@@ -135,8 +139,66 @@ El menú muestra estas opciones provisionales:
 10. `Orchestrate Llms`
 11. `Mantenimiento: catálogo LLM`
 
-El submenú de Guardrails ofrece `Ejemplos`, `Validar Prompt` y `Volver`.
+El submenú de Guardrails ofrece `Ejemplos`, `Validar Prompt` y `Volver`. Simple
+Call solicita la selección y la pregunta mediante una única sesión de readline;
+las preguntas vacías se reintentan y los prompts se muestran únicamente mediante
+vistas abreviadas.
 Muestra alertas seguras ante rechazos o errores recuperables sin cerrar el menú.
+
+### Caso de uso Simple Call
+
+La opción `2. Simple Call` ejecuta una consulta independiente contra un modelo
+LLM seleccionado por el usuario. El flujo es:
+
+1. Seleccionar un proveedor habilitado.
+2. Seleccionar un modelo activo de tipo `chat`.
+3. Revisar el precio de entrada y salida mostrado por millón de tokens.
+4. Introducir la pregunta; las entradas vacías se vuelven a solicitar.
+5. Validar la pregunta mediante `GuardrailsService`.
+6. Crear el cliente mediante `LlmClientFactory` con el limiter y tracker de sesión.
+7. Ejecutar una llamada mínima con `{ prompt: preguntaSanitizada }`.
+8. Mostrar la respuesta completa y el uso de la llamada.
+
+Los proveedores se muestran alfabéticamente. Los modelos se ordenan por precio de
+entrada ascendente; los precios de salida se muestran como referencia y los
+precios desconocidos aparecen como `N/D` al final. La selección no realiza una
+petición de salud ni garantiza que la cuenta tenga acceso al modelo: la
+disponibilidad efectiva se valida cuando se ejecuta la llamada.
+
+Simple Call no utiliza historial, system prompt, streaming, tools ni RAG. Una
+ejecución exitosa muestra:
+
+```text
+────────────────────────────────────────
+=== Simple Call ===
+Pregunta: Cual es la diferencia entre C# y javascript?
+Respuesta:
+<respuesta completa del modelo>
+Proveedor: openai
+Modelo: gpt-4o-mini
+Requests físicos: 1
+Tokens de entrada: 18
+Tokens de salida: 624
+```
+
+Después del resultado se muestra el consumo acumulado de la sesión: requests,
+tokens de entrada y salida, tokens totales, costo estimado y desglose por modelo.
+El tracker se conserva durante toda la sesión; una consulta rechazada no borra el
+consumo anterior y no incrementa requests ni tokens.
+
+Cuando Guardrails rechaza una pregunta, se informa el código y patrón detectado,
+se muestra una vista abreviada de la entrada sanitizada y se indica explícitamente:
+
+```text
+⚠️ La pregunta fue rechazada por Guardrails.
+No se realizó ninguna llamada LLM.
+Código: PROMPT_INJECTION_DETECTED
+```
+
+Los errores técnicos regresan al menú sin exponer credenciales ni detalles
+internos. Se muestra únicamente un código estable, por ejemplo
+`LLM_PROVIDER_ERROR`. Cancelar con `0`, Ctrl+C, EOF o el cierre de readline
+regresa o termina el flujo limpiamente según el punto de interacción.
 
 La opción `0. Salir`, Ctrl+C, EOF y el cierre de `readline` terminan la sesión
 limpiamente. Al volver de una opción se imprime el estado de requests, ventana,

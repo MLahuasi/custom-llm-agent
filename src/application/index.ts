@@ -27,6 +27,7 @@ export type {
   LlmCatalogSnapshotValidator,
   LlmCatalogSnapshotWriter,
 } from './ports/index.js';
+export type { SimpleCallInteractionPort } from './ports/index.js';
 export {
   ImportLlmCatalogUseCase,
   type ImportLlmCatalogRequest,
@@ -37,6 +38,10 @@ export {
   GuardrailsUseCase,
   type GuardrailsExampleCase,
   type GuardrailsExampleReport,
+} from './use-cases/index.js';
+export {
+  SimpleCallUseCase,
+  type SimpleCallResult,
 } from './use-cases/index.js';
 
 export {
@@ -61,6 +66,7 @@ export {
   normalizeLlmLimit,
   providerNotEnabledError,
   preview,
+  selectionUnavailableError,
   validatePrompt,
   writeGuardrailResult,
 } from './services/index.js';
