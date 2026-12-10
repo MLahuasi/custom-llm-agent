@@ -93,14 +93,16 @@ describe('SystemPromptUseCase', () => {
     const interaction = createInteraction();
     const response = createResponse();
     const client = createClient(response);
+    const checkInput = vi.fn().mockReturnValue({
+      safe: true,
+      sanitized: 'prompt sanitizado',
+    });
+    const create = vi.fn().mockReturnValue(client);
     const guardrails = {
-      checkInput: vi.fn().mockReturnValue({
-        safe: true,
-        sanitized: 'prompt sanitizado',
-      }),
+      checkInput,
     } as unknown as GuardrailsService;
     const factory = {
-      create: vi.fn().mockReturnValue(client),
+      create,
     } as unknown as LlmClientFactory;
 
     const result = await new SystemPromptUseCase(guardrails, factory).execute(
@@ -112,11 +114,11 @@ describe('SystemPromptUseCase', () => {
       problematicCode: CODIGO_CON_PROBLEMAS,
       response,
     });
-    expect(guardrails.checkInput).toHaveBeenCalledWith(reviewPrompt);
-    expect(factory.create).toHaveBeenCalledWith(selection);
-    expect(
-      guardrails.checkInput.mock.invocationCallOrder[0],
-    ).toBeLessThan(factory.create.mock.invocationCallOrder[0]);
+    expect(checkInput).toHaveBeenCalledWith(reviewPrompt);
+    expect(create).toHaveBeenCalledWith(selection);
+    expect(checkInput.mock.invocationCallOrder[0]).toBeLessThan(
+      create.mock.invocationCallOrder[0],
+    );
     expect(client.ask).toHaveBeenCalledTimes(1);
     expect(client.ask).toHaveBeenCalledWith({
       prompt: 'prompt sanitizado',
