@@ -8,8 +8,8 @@ Este proyecto contiene el bootstrap técnico, el contrato LLM neutral y adaptado
 para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutrales
 de guardrails y seguimiento de consumo en memoria. Al iniciar, compone una instancia
 de cada servicio, inicializa el catálogo LLM local y muestra un menú CLI interactivo
-con una opción funcional de Simple Call, nueve opciones provisionales y una opción
-de mantenimiento.
+ con las opciones funcionales de Simple Call y System Prompt, ocho opciones
+ provisionales y una opción de mantenimiento.
 
 Los casos de uso de agentes, RAG y persistencia vectorial se incorporarán en specs
 posteriores. Los adaptadores ya encapsulan el chat, el streaming y la ejecución de
@@ -119,17 +119,18 @@ La configuración de OpenCode usa `CONTEXT7_API_KEY` desde el entorno del proces
 `src/main.ts` carga el entorno y compone una sola instancia por ejecución de
 `GuardrailsService`, `GuardrailsUseCase`, `LlmUsageLimiterService` y
 `LlmUsageTrackerService`. También compone `LlmSelectorService`,
-`LlmClientFactory` y `SimpleCallUseCase`; la fábrica recibe el limiter y tracker
-compartidos. El caso de uso recibe Guardrails y la fábrica por inyección y se
-entrega al menú CLI. Los ejemplos usan servicios aislados para no consumir el
-rate limit de la sesión.
+`LlmClientFactory`, `SimpleCallUseCase` y `SystemPromptUseCase`; la fábrica recibe
+el limiter y tracker compartidos. Los casos de uso reciben Guardrails y la fábrica
+por inyección y se entregan al menú CLI. Los ejemplos usan servicios aislados para
+no consumir el rate limit de la sesión.
 
 El menú muestra estas opciones provisionales:
 
 1. `Security - Guardrails`
 2. `Simple Call` — selecciona proveedor/modelo, valida la pregunta con Guardrails,
    ejecuta una llamada neutral y muestra respuesta y métricas.
-3. `System Prompt`
+3. `System Prompt` — revisa código fijo con `CODE_REVIEWER_PROMPT` mediante una
+   única llamada con `systemPrompt` y muestra respuesta y métricas.
 4. `Streaming Response`
 5. `Chat`
 6. `Read file and call LLM`
@@ -144,6 +145,92 @@ Call solicita la selección y la pregunta mediante una única sesión de readlin
 las preguntas vacías se reintentan y los prompts se muestran únicamente mediante
 vistas abreviadas.
 Muestra alertas seguras ante rechazos o errores recuperables sin cerrar el menú.
+
+### Caso de uso System Prompt
+
+La opción `3. System Prompt` ejecuta una revisión del código problemático incluido
+en `src/application/use-cases/system-prompt/problematic-code.ts`. El usuario solo
+selecciona proveedor y modelo:
+
+1. Seleccionar un proveedor habilitado y un modelo activo.
+2. Construir el prompt fijo con el código problemático.
+3. Validar el prompt completo mediante `GuardrailsService`.
+4. Crear el cliente mediante `LlmClientFactory.create(selection)`.
+5. Ejecutar una única llamada neutral:
+
+   ```ts
+   client.ask({ prompt: promptSanitizado, systemPrompt: CODE_REVIEWER_PROMPT });
+   ```
+
+6. Mostrar el código una sola vez, la respuesta completa y las métricas de uso.
+
+`CODE_REVIEWER_PROMPT` pertenece al caso de uso y no se configura en la fábrica ni
+en los clientes. La opción reutiliza el selector y la interfaz `readline/promises`
+compartida, y vuelve inmediatamente al menú al completar, cancelar, rechazar o
+recuperar un error.
+
+Al iniciar la revisión se muestra una explicación breve del propósito del flujo:
+
+```text
+╔══════════════════════════╗
+║      System Prompt       ║
+╚══════════════════════════╝
+🧠 System prompt configurado para analizar código fuente.
+
+✅ Ejecutando revisión ...
+```
+
+Después se imprime una sola vez el código problemático dentro de un bloque
+`javascript`. La respuesta del modelo se muestra completa y puede incluir las
+secciones definidas por el system prompt: resumen, fortalezas, sugerencias, bugs,
+seguridad, código sugerido, puntuación y comentario final. El system prompt no se
+imprime en la consola.
+
+Una ejecución exitosa muestra las métricas normalizadas de la llamada:
+
+````text
+Código con problemas:
+```javascript
+<código fijo del caso de uso>
+```
+Respuesta: <revisión completa del modelo>
+--------------------------------------------------
+🧾 Tokens Entrada: 461
+🧾 Tokens Salida: 579
+🏢 Proveedor: openai
+🤖 Modelo: gpt-5.6-luna
+📡 Requests físicos: 1
+--------------------------------------------------
+````
+
+Los valores de tokens dependen del proveedor y modelo seleccionados. En el ejemplo
+anterior, cambiar a Ollama selecciona un modelo local y puede mostrar precios de
+`$0.000000/M tokens`; seleccionar OpenAI muestra el precio configurado en el
+catálogo. Cada ejecución realiza una sola request física y el consumo acumulado se
+actualiza en la sesión:
+
+```text
+📊 Requests
+   • Requests sesión: 2
+   • Requests disponibles: 18
+
+🧠 Consumo acumulado
+   • Tokens entrada: 971
+   • Tokens salida: 934
+   • Tokens totales: 1905
+
+🤖 Consumo por modelo
+   • ollama / qwen2.5-coder:7b
+     Requests sesión: 1
+   • openai / gpt-5.6-luna
+     Requests sesión: 1
+```
+
+La revisión no solicita texto adicional al usuario: únicamente proveedor y modelo.
+Si se cancela cualquiera de las dos selecciones no se crea el cliente ni se realiza
+una request. Si Guardrails rechaza el prompt fijo, se informa el rechazo sin llamar
+al proveedor. Los errores técnicos se presentan como alertas seguras y el menú
+queda disponible para otra ejecución.
 
 ### Caso de uso Simple Call
 

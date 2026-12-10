@@ -58,11 +58,20 @@ Expone `selectLlm()` para obtener una selección neutral y `askQuestion()` para
 recibir la pregunta del usuario. La aplicación depende del puerto y no importa
 `readline`, la CLI ni SDKs.
 
+### Interacción de System Prompt
+
+`SystemPromptInteractionPort` expone únicamente `selectLlm()` porque el código y
+el prompt de revisión son fijos. `SystemPromptUseCase` valida ese prompt mediante
+Guardrails y envía el system prompt en `LlmClient.ask()`, no en la fábrica.
+
 ## Selección y fábrica de clientes
 
 `LlmSelection` identifica un proveedor y un modelo de chat del catálogo activo.
 `LlmClientFactory` recibe esa selección y devuelve únicamente un `LlmClient`; no
 expone SDKs, metadatos de infraestructura ni credenciales.
+
+El contrato de la fábrica no recibe `systemPrompt`. Los system prompts específicos
+de cada caso de uso permanecen en la solicitud neutral de `LlmClient`.
 
 La fábrica se invoca una vez por cliente que necesite un caso de uso. Las llamadas
 individuales crean instancias nuevas y no implican caché o singleton oculto; el

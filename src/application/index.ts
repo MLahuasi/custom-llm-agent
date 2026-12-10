@@ -28,6 +28,7 @@ export type {
   LlmCatalogSnapshotWriter,
 } from './ports/index.js';
 export type { SimpleCallInteractionPort } from './ports/index.js';
+export type { SystemPromptInteractionPort } from './ports/index.js';
 export {
   ImportLlmCatalogUseCase,
   type ImportLlmCatalogRequest,
@@ -42,6 +43,10 @@ export {
 export {
   SimpleCallUseCase,
   type SimpleCallResult,
+} from './use-cases/index.js';
+export {
+  SystemPromptUseCase,
+  type SystemPromptResult,
 } from './use-cases/index.js';
 
 export {
