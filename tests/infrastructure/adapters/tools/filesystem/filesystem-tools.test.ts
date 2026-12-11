@@ -31,11 +31,15 @@ async function createFixtureRoot(): Promise<string> {
   await mkdir(join(root, 'nested'));
   await mkdir(join(root, 'node_modules'));
   await mkdir(join(root, 'dist'));
+  await mkdir(join(root, 'build'));
+  await mkdir(join(root, 'coverage'));
   await mkdir(join(root, '.hidden-directory'));
   await writeFile(join(root, 'visible.ts'), 'alpha\nneedle\nomega\n', 'utf8');
   await writeFile(join(root, 'nested', 'target.txt'), 'nested target', 'utf8');
   await writeFile(join(root, 'node_modules', 'dependency.js'), 'needle', 'utf8');
   await writeFile(join(root, 'dist', 'generated.js'), 'needle', 'utf8');
+  await writeFile(join(root, 'build', 'output.js'), 'needle', 'utf8');
+  await writeFile(join(root, 'coverage', 'report.txt'), 'needle', 'utf8');
   await writeFile(join(root, '.hidden.txt'), 'needle', 'utf8');
   return root;
 }
@@ -194,6 +198,39 @@ describe('filesystem custom tools', () => {
       const linked = parseResult(await actions.readFile(toolCall('read_file', { file_path: 'external-link.txt' })));
       expect(linked.success).toBe(false);
     }
+  });
+
+  it('rejects direct access to hidden and excluded paths', async () => {
+    const root = await createFixtureRoot();
+    const actions = new FileSystemToolActions({
+      projectRoot: root,
+      maxFileSize: 100,
+      maxSearchResults: 10,
+      maxFileResults: 10,
+      contextLines: 1,
+    });
+
+    const hidden = parseResult(await actions.readFile(
+      toolCall('read_file', { file_path: '.hidden.txt' }),
+    ));
+    const dependency = parseResult(await actions.listFiles(
+      toolCall('list_files', { path: 'node_modules' }),
+    ));
+    const generated = parseResult(await actions.searchFileContent(
+      toolCall('search_file_content', { searchText: 'needle', path: 'dist' }),
+    ));
+    const build = parseResult(await actions.findFile(
+      toolCall('find_file', { file_name: 'output.js', path: 'build' }),
+    ));
+    const coverage = parseResult(await actions.findFile(
+      toolCall('find_file', { file_name: 'report.txt', path: 'coverage' }),
+    ));
+
+    expect(hidden.success).toBe(false);
+    expect(dependency.success).toBe(false);
+    expect(generated.success).toBe(false);
+    expect(build.success).toBe(false);
+    expect(coverage.success).toBe(false);
   });
 
   it('composes each filesystem handler as a neutral custom tool', async () => {

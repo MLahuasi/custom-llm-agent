@@ -94,6 +94,15 @@ export class FileSystemToolActions {
       );
     }
 
+    // Do not allow a caller to target an excluded path directly. Traversal
+    // already skips these entries, and this keeps every operation consistent.
+    if (relativeCandidate.split(sep).some((segment) => this.isExcludedEntry(segment))) {
+      throw new AppError(
+        'The requested filesystem path is not available.',
+        CUSTOM_TOOL_ERROR_CODES.pathRejected,
+      );
+    }
+
     return canonicalCandidate;
   }
 
