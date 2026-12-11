@@ -33,3 +33,23 @@ incluyen en resultados o errores.
 El servicio no crea clientes. Un futuro caso de uso compone ambas piezas mediante
 inyección: obtiene una selección con `LlmSelectorService` y solicita cada cliente
 por separado a `LlmClientFactory`.
+
+## Conversaciones reutilizables
+
+`conversation/` contiene `ConversationService`, una capacidad de aplicación en
+memoria para coordinar turnos secuenciales mediante el executor neutral
+`(request: LlmRequest) => Promise<LlmResponse>`. El servicio fija al construirlo el
+system prompt y los límites LLM, conserva únicamente mensajes `user` y `assistant`
+de turnos exitosos y expone estadísticas acumuladas de requests físicos, tokens,
+tools y contexto estimado.
+
+Cada turno recibe la pregunta actual únicamente en `LlmRequest.prompt`; el historial
+confirmado se envía separado y no se duplica. `tools` y `toolExecutor` deben
+proporcionarse juntos, y un segundo `send()` o `clear()` durante una ejecución se
+rechaza con un `AppError` de código estable. Los fallos del executor no modifican el
+historial ni las estadísticas.
+
+La estimación de contexto usa `Math.ceil(caracteres / 4)` sobre el system prompt y
+el historial confirmado. `clear()` elimina el historial y reinicia las estadísticas.
+El módulo no persiste conversaciones, no recorta el contexto, no cambia de modelo y
+no implementa casos de uso Chat o Agentic Loop.

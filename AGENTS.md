@@ -4,7 +4,7 @@
 
 This repository contains a private Node.js ESM console application written in TypeScript. Its current entrypoint is `src/main.ts`, and the compiled entrypoint is `dist/main.js`.
 
-The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection and in-memory LLM usage control, and a CLI menu with the approved Simple Call and System Prompt use cases plus provisional options. Functional agent use cases, RAG and the remaining menu calls remain out of scope until later approved specs.
+The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Simple Call and System Prompt use cases plus provisional options. Functional agent use cases, RAG and the remaining menu calls remain out of scope until later approved specs.
 
 ## Runtime and package manager
 
@@ -80,6 +80,15 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
   port using the menu's shared readline interface. Its `CODE_REVIEWER_PROMPT` is
   sent through `client.ask({ prompt, systemPrompt })`; it must not be added to
   `LlmClientFactory.create(selection)` or configured as a client default.
+- `ConversationService` is provider-neutral and receives a fixed executor through
+  its constructor. It stores only successful user/assistant turns in memory, sends
+  the current prompt only through `LlmRequest.prompt`, and rejects concurrent
+  `send()` or `clear()` operations with stable `AppError` codes.
+- Conversation configuration is validated at construction and per-turn tools must
+  include both `tools` and `toolExecutor`. Conversation statistics are defensive
+  views, context estimation uses `Math.ceil(characters / 4)`, and the module does
+  not provide persistence, automatic trimming, model switching, Chat, or Agentic
+  Loop integration.
 
 ## Technical decision protocol
 
