@@ -57,3 +57,22 @@ export type {
   LlmUsageLimiterOptions,
   LlmUsageSummary,
 } from './llm-usage/index.js';
+
+export {
+  CONVERSATION_ERROR_CODES,
+  ConversationService,
+  conversationSendInProgressError,
+  emptyConversationPromptError,
+  invalidConversationConfigurationError,
+  invalidConversationToolConfigurationError,
+  validateConversationOptions,
+  validateConversationPrompt,
+  validateConversationTurnOptions,
+} from './conversation/index.js';
+export type {
+  ConversationErrorCode,
+  ConversationExecutor,
+  ConversationOptions,
+  ConversationStats,
+  ConversationTurnOptions,
+} from './conversation/index.js';

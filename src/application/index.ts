@@ -74,6 +74,15 @@ export {
   selectionUnavailableError,
   validatePrompt,
   writeGuardrailResult,
+  CONVERSATION_ERROR_CODES,
+  ConversationService,
+  conversationSendInProgressError,
+  emptyConversationPromptError,
+  invalidConversationConfigurationError,
+  invalidConversationToolConfigurationError,
+  validateConversationOptions,
+  validateConversationPrompt,
+  validateConversationTurnOptions,
 } from './services/index.js';
 export type {
   ExecuteToolCallsOptions,
@@ -93,4 +102,9 @@ export type {
   LlmExecutionUsage,
   RateLimiterConfig,
   ToolExecutionResult,
+  ConversationErrorCode,
+  ConversationExecutor,
+  ConversationOptions,
+  ConversationStats,
+  ConversationTurnOptions,
 } from './services/index.js';
