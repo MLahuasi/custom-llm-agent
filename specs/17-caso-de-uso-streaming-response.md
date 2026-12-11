@@ -1,6 +1,6 @@
 # SPEC 17 — Caso de uso Streaming Response
 
-> **Estado:** Draft
+> **Estado:** Aprobado
 > **Depende de:** SPEC 11, SPEC 12, SPEC 14
 > **Fecha:** 2026-12-10
 > **Objetivo:** Implementar Streaming Response como un caso de uso interactivo que selecciona un LLM, valida una pregunta con Guardrails y transmite una única respuesta mediante `LlmClient.stream()` usando un prompt de documentación especializado.
@@ -62,16 +62,16 @@ interface StreamingResponseInteractionPort {
 ```ts
 type StreamingResponseResult =
   | {
-      status: 'completed';
+      status: "completed";
       sanitizedQuestion: string;
       response: LlmResponse;
     }
   | {
-      status: 'rejected';
+      status: "rejected";
       guardrail: GuardrailResult;
     }
   | {
-      status: 'cancelled';
+      status: "cancelled";
     };
 ```
 
@@ -166,14 +166,14 @@ El texto se mostrará durante los callbacks de streaming. El resultado completad
 
 ## Riesgos
 
-| Riesgo | Mitigación |
-| --- | --- |
-| La respuesta aparece duplicada. | Emitir chunks en callbacks y reservar `response.text` para el resultado y pruebas. |
-| La consola queda desordenada durante streaming. | Usar un único `Writable` compartido y un método `beginResponse()` explícito. |
-| El proveedor falla después de salida parcial. | Conservar el parcial, mostrar alerta segura y no mostrar métricas inventadas. |
-| Guardrails bloquea una pregunta legítima. | Devolver rechazo tipado y conservar el comportamiento heurístico existente. |
-| El system prompt se expone. | No imprimirlo; mantenerlo únicamente en el request neutral. |
-| Se introduce acoplamiento a tools. | No enviar `tools` ni `toolExecutor` y documentar el prompt como instrucción textual. |
+| Riesgo                                          | Mitigación                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------ |
+| La respuesta aparece duplicada.                 | Emitir chunks en callbacks y reservar `response.text` para el resultado y pruebas.   |
+| La consola queda desordenada durante streaming. | Usar un único `Writable` compartido y un método `beginResponse()` explícito.         |
+| El proveedor falla después de salida parcial.   | Conservar el parcial, mostrar alerta segura y no mostrar métricas inventadas.        |
+| Guardrails bloquea una pregunta legítima.       | Devolver rechazo tipado y conservar el comportamiento heurístico existente.          |
+| El system prompt se expone.                     | No imprimirlo; mantenerlo únicamente en el request neutral.                          |
+| Se introduce acoplamiento a tools.              | No enviar `tools` ni `toolExecutor` y documentar el prompt como instrucción textual. |
 
 ## Lo que **no** está incluido en este spec
 
@@ -184,3 +184,19 @@ El texto se mostrará durante los callbacks de streaming. El resultado completad
 - Persistencia.
 - Nuevos proveedores, SDKs, dependencias o variables de entorno.
 - Cambios en el contrato neutral o adaptadores LLM.
+
+---
+
+Plan
+
+1.  Crear puerto y barrels.
+2.  Crear prompt y barrel.
+3.  Crear StreamingResponseUseCase.
+4.  Añadir pruebas del caso.
+5.  Crear interacción CLI.
+6.  Implementar salida, métricas y errores parciales.
+7.  Integrar opción 4 del menú.
+8.  Componer el caso en src/main.ts.
+9.  Añadir pruebas del adaptador e integración.
+10. Actualizar documentación.
+11. Ejecutar typecheck, tests y build.
