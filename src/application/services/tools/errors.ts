@@ -1,5 +1,6 @@
 /** Stable error codes used by custom-tool validation and dispatch. */
 export const CUSTOM_TOOL_ERROR_CODES = {
+  invalidConfiguration: 'CUSTOM_TOOL_INVALID_CONFIGURATION',
   duplicateName: 'CUSTOM_TOOL_DUPLICATE_NAME',
   invalidArguments: 'CUSTOM_TOOL_INVALID_ARGUMENTS',
   invalidCall: 'CUSTOM_TOOL_INVALID_CALL',
