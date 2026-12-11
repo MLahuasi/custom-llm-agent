@@ -1,6 +1,6 @@
 # SPEC 16 — Registro reutilizable de custom tools
 
-> **Estado:** Draft
+> **Estado:** Aprobado
 > **Depende de:** SPEC 08, SPEC 12, SPEC 15
 > **Fecha:** 2026-12-10
 > **Objetivo:** Implementar un registro tipado de custom tools que separe definiciones JSON neutrales de handlers seguros y exponga las cuatro tools read-only de archivos para futuros casos de uso.
@@ -153,13 +153,13 @@ Los límites serán enteros positivos y se validarán durante la composición. L
 
 ## Riesgos
 
-| Riesgo | Mitigación |
-| --- | --- |
-| Path traversal o symlink escape. | Resolver `realpath` y comprobar pertenencia a la raíz canónica. |
-| Lectura de archivos demasiado grandes. | Validar tamaño antes de leer y truncar solo según contrato explícito. |
-| Exposición de estructura sensible. | Ignorar entradas ocultas y dependencias y limitar resultados. |
-| Handler incompatible con el contrato LLM. | Adaptar todos los resultados a strings serializados y tipos neutrales. |
-| Registro mutable durante una conversación. | Congelar definiciones y construir registros inmutables. |
+| Riesgo                                     | Mitigación                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| Path traversal o symlink escape.           | Resolver `realpath` y comprobar pertenencia a la raíz canónica.        |
+| Lectura de archivos demasiado grandes.     | Validar tamaño antes de leer y truncar solo según contrato explícito.  |
+| Exposición de estructura sensible.         | Ignorar entradas ocultas y dependencias y limitar resultados.          |
+| Handler incompatible con el contrato LLM.  | Adaptar todos los resultados a strings serializados y tipos neutrales. |
+| Registro mutable durante una conversación. | Congelar definiciones y construir registros inmutables.                |
 
 ## Lo que **no** está incluido en este spec
 
@@ -169,3 +169,18 @@ Los límites serán enteros positivos y se validarán durante la composición. L
 - Ejecución de comandos o acceso de red.
 - Nuevos contratos LLM, SDKs o dependencias.
 - Persistencia de resultados.
+
+---
+
+Plan
+
+1.  Contratos, códigos, registro y barrels de aplicación.
+2.  Adaptador filesystem con root y límites inyectados.
+3.  Resolución segura de rutas y exclusiones.
+4.  list_files y find_file.
+5.  read_file y search_file_content.
+6.  Registro y executor neutral.
+7.  Pruebas unitarias.
+8.  Barrels públicos explícitos.
+9.  Actualización de documentación.
+10. Ejecutar typecheck, tests y build.
