@@ -31,3 +31,6 @@ export type { SimpleCallInteractionPort } from './simple-call/index.js';
 export type {
   SystemPromptInteractionPort,
 } from './system-prompt/index.js';
+export type {
+  StreamingResponseInteractionPort,
+} from './streaming-response/index.js';

@@ -9,6 +9,7 @@ import type {
   LlmUsageLimiterService,
   LlmUsageTrackerService,
   SimpleCallUseCase,
+  StreamingResponseUseCase,
   SystemPromptUseCase,
 } from '../../application/index.js';
 import {
@@ -26,6 +27,11 @@ import {
   SystemPromptCliInteraction,
   writeSystemPromptResult,
 } from './system-prompt.js';
+import {
+  StreamingResponseCliInteraction,
+  writeStreamingResponseError,
+  writeStreamingResponseResult,
+} from './streaming-response.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -56,6 +62,7 @@ export interface MenuDependencies {
   readonly guardrailsUseCase?: GuardrailsUseCase;
   readonly simpleCallUseCase?: SimpleCallUseCase;
   readonly systemPromptUseCase?: SystemPromptUseCase;
+  readonly streamingResponseUseCase?: StreamingResponseUseCase;
   readonly selector?: LlmSelectorService;
   readonly limiter?: LlmUsageLimiterService;
   readonly tracker?: LlmUsageTrackerService;
@@ -206,6 +213,29 @@ export async function runMenu(
           if (error instanceof AppError) {
             output.write(`Código: ${error.code}\n`);
           }
+        }
+        continue;
+      }
+
+      if (
+        selection === '4' &&
+        dependencies.streamingResponseUseCase &&
+        dependencies.selector
+      ) {
+        try {
+          const interaction = new StreamingResponseCliInteraction({
+            selector: dependencies.selector,
+            readline,
+            output,
+          });
+          const result = await dependencies.streamingResponseUseCase.execute(
+            interaction,
+          );
+          writeStreamingResponseResult(result, (message) => output.write(message));
+          printSessionUsage(dependencies, output);
+        } catch (error) {
+          // Keep partial streamed output and return safely to the main menu.
+          writeStreamingResponseError((message) => output.write(message), error);
         }
         continue;
       }

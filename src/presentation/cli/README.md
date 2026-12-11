@@ -22,6 +22,14 @@ Esta capa contiene la interfaz de consola de la aplicación.
   reutilizando el selector y la interfaz `readline/promises` compartida.
 - Mostrar una sola vez el código problemático, la respuesta completa y las
   métricas de System Prompt sin imprimir `CODE_REVIEWER_PROMPT`.
+- Adaptar `StreamingResponseInteractionPort` mediante
+  `StreamingResponseCliInteraction`, reutilizando el selector, la interfaz
+  `readline/promises` y el `Writable` compartidos.
+- Presentar cada chunk de Streaming Response en tiempo real para validar la mejora
+  de experiencia de usuario, y mostrar únicamente la pregunta abreviada y métricas
+  al finalizar.
+- Conservar la salida parcial y mostrar una alerta segura cuando el proveedor falla
+  después de comenzar el streaming, sin inventar métricas ni exponer detalles.
 
 ## Reglas
 
@@ -30,7 +38,7 @@ Esta capa contiene la interfaz de consola de la aplicación.
 - El menú muestra diez casos provisionales y una opción separada de mantenimiento
   del catálogo; Enter vuelve al menú y `0`, Ctrl+C, EOF o el cierre de `readline`
   terminan la sesión limpiamente.
-- Simple Call y System Prompt son los casos de uso reales conectados al menú; su
+- Simple Call, System Prompt y Streaming Response son los casos de uso reales conectados al menú; su
   lógica permanece en aplicación y esta capa solo coordina entrada, selección y
   presentación.
 - `runLlmSelector` recibe el servicio de selección y las dependencias de entrada

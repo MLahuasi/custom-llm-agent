@@ -4,7 +4,7 @@ import type {
   Message,
   MessageParam,
 } from '@anthropic-ai/sdk/resources/messages.js';
-import { AppError } from '../../../../shared/index.js';
+import { AppError, createProviderError } from '../../../../shared/index.js';
 import { getLlmDefaults } from '../../../../shared/index.js';
 import type {
   LlmClient,
@@ -18,8 +18,6 @@ import {
   normalizeLlmLimit,
 } from '../../../../application/index.js';
 import { mapMessages, mapTools } from './mappers.js';
-
-const PROVIDER_ERROR_CODE = 'LLM_PROVIDER_ERROR';
 
 /** Implements the neutral LLM contract through Anthropic Messages API. */
 export class AnthropicClient implements LlmClient {
@@ -320,10 +318,7 @@ export class AnthropicClient implements LlmClient {
         throw error;
       }
 
-      throw new AppError(
-        'The LLM provider stream failed.',
-        'LLM_STREAM_PROVIDER_ERROR',
-      );
+      throw createProviderError(error, 'anthropic', 'stream');
     }
   }
 
@@ -351,11 +346,8 @@ export class AnthropicClient implements LlmClient {
         ...(system !== undefined ? { system } : {}),
         ...(tools.length > 0 ? { tools } : {}),
       });
-    } catch {
-      throw new AppError(
-        'The LLM provider request failed.',
-        PROVIDER_ERROR_CODE,
-      );
+    } catch (error) {
+      throw createProviderError(error, 'anthropic', 'request');
     }
   }
 

@@ -4,7 +4,7 @@
 
 This repository contains a private Node.js ESM console application written in TypeScript. Its current entrypoint is `src/main.ts`, and the compiled entrypoint is `dist/main.js`.
 
-The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Simple Call and System Prompt use cases plus provisional options. Functional agent use cases, RAG and the remaining menu calls remain out of scope until later approved specs.
+The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Simple Call, System Prompt and Streaming Response use cases plus provisional options. Functional agent use cases, RAG and the remaining menu calls remain out of scope until later approved specs.
 
 ## Runtime and package manager
 
@@ -80,6 +80,16 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
   port using the menu's shared readline interface. Its `CODE_REVIEWER_PROMPT` is
   sent through `client.ask({ prompt, systemPrompt })`; it must not be added to
   `LlmClientFactory.create(selection)` or configured as a client default.
+- `StreamingResponseUseCase` receives `GuardrailsService` and `LlmClientFactory`,
+  validates the question before creating the client, and performs exactly one
+  `client.stream()` call with `DOCUMENTATION_ASSISTANT_PROMPT`. It emits chunks
+  through `StreamingResponseInteractionPort`, does not send `tools` or
+  `toolExecutor`, and keeps the final `LlmResponse` only for metrics and
+  consumers.
+- `StreamingResponseCliInteraction` reuses the shared selector, readline and
+  `Writable`. It writes chunks directly to validate incremental delivery for the
+  user experience, never reprints `response.text`, and preserves partial output
+  when the provider fails after streaming has started.
 - `ConversationService` is provider-neutral and receives a fixed executor through
   its constructor. It stores only successful user/assistant turns in memory, sends
   the current prompt only through `LlmRequest.prompt`, and rejects concurrent

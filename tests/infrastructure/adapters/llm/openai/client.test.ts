@@ -167,6 +167,30 @@ describe('OpenAiClient', () => {
     });
   });
 
+  it('uses streamed deltas when the completed response omits output_text', async () => {
+    const sdk = createSdkMock();
+    const { output_text: _outputText, ...responseWithoutText } = response(
+      [],
+      'Hello world',
+    );
+    sdk.responses.create.mockReturnValue(
+      streamEvents([
+        { type: 'response.output_text.delta', delta: 'Hello world' },
+        { type: 'response.completed', response: responseWithoutText },
+      ]),
+    );
+    const client = new OpenAiClient(sdk, 'gpt-test', 'text-embedding-test');
+
+    await expect(client.stream({ prompt: 'Say hello' })).resolves.toMatchObject({
+      text: 'Hello world',
+      usage: {
+        providerRequests: 1,
+        inputTokens: 2,
+        outputTokens: 3,
+      },
+    });
+  });
+
   it('preserves embedding order and returns vectors only', async () => {
     const sdk = createSdkMock();
     sdk.embeddings.create.mockResolvedValue({

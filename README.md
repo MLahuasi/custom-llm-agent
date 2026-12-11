@@ -8,8 +8,8 @@ Este proyecto contiene el bootstrap técnico, el contrato LLM neutral y adaptado
 para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutrales
 de guardrails y seguimiento de consumo en memoria. Al iniciar, compone una instancia
 de cada servicio, inicializa el catálogo LLM local y muestra un menú CLI interactivo
- con las opciones funcionales de Simple Call y System Prompt, ocho opciones
- provisionales y una opción de mantenimiento.
+con las opciones funcionales de Simple Call, System Prompt y Streaming Response,
+seis opciones provisionales y una opción de mantenimiento.
 
 Los casos de uso de agentes, RAG y persistencia vectorial se incorporarán en specs
 posteriores. Los adaptadores ya encapsulan el chat, el streaming y la ejecución de
@@ -205,7 +205,8 @@ La configuración de OpenCode usa `CONTEXT7_API_KEY` desde el entorno del proces
 `src/main.ts` carga el entorno y compone una sola instancia por ejecución de
 `GuardrailsService`, `GuardrailsUseCase`, `LlmUsageLimiterService` y
 `LlmUsageTrackerService`. También compone `LlmSelectorService`,
-`LlmClientFactory`, `SimpleCallUseCase` y `SystemPromptUseCase`; la fábrica recibe
+`LlmClientFactory`, `SimpleCallUseCase`, `SystemPromptUseCase` y
+`StreamingResponseUseCase`; la fábrica recibe
 el limiter y tracker compartidos. Los casos de uso reciben Guardrails y la fábrica
 por inyección y se entregan al menú CLI. Los ejemplos usan servicios aislados para
 no consumir el rate limit de la sesión.
@@ -217,7 +218,8 @@ El menú muestra estas opciones provisionales:
    ejecuta una llamada neutral y muestra respuesta y métricas.
 3. `System Prompt` — revisa código fijo con `CODE_REVIEWER_PROMPT` mediante una
    única llamada con `systemPrompt` y muestra respuesta y métricas.
-4. `Streaming Response`
+4. `Streaming Response` — valida la entrega incremental de una única respuesta,
+   mostrando cada chunk en tiempo real y las métricas al finalizar.
 5. `Chat`
 6. `Read file and call LLM`
 7. `Agentic Loop with tools`
@@ -317,6 +319,108 @@ Si se cancela cualquiera de las dos selecciones no se crea el cliente ni se real
 una request. Si Guardrails rechaza el prompt fijo, se informa el rechazo sin llamar
 al proveedor. Los errores técnicos se presentan como alertas seguras y el menú
 queda disponible para otra ejecución.
+
+### Caso de uso Streaming Response
+
+La opción `4. Streaming Response` selecciona un proveedor y modelo, solicita una
+pregunta y transmite una única respuesta mediante `LlmClient.stream()`. Su objetivo
+es validar la experiencia de usuario de la entrega incremental, no comparar una
+llamada normal con una streaming.
+
+El flujo es:
+
+1. Seleccionar un proveedor habilitado y un modelo activo.
+2. Solicitar una pregunta; las entradas vacías se reintentan sin consumir Guardrails
+   ni crear un cliente.
+3. Validar la pregunta mediante el `GuardrailsService` inyectado.
+4. Crear el cliente mediante `LlmClientFactory.create(selection)`.
+5. Ejecutar una única solicitud:
+
+   ```ts
+   client.stream({
+     prompt: preguntaSanitizada,
+     systemPrompt: DOCUMENTATION_ASSISTANT_PROMPT,
+     onChunk: (chunk) => interaction.writeChunk(chunk),
+   });
+   ```
+
+6. Escribir cada chunk directamente en la salida compartida.
+7. Mostrar la pregunta abreviada y las métricas normalizadas, sin volver a imprimir
+   `response.text`.
+
+`DOCUMENTATION_ASSISTANT_PROMPT` vive en
+`src/application/use-cases/streaming-response/prompts/` y contiene instrucciones
+textuales sobre las tools filesystem existentes. Esta ejecución no envía `tools` ni
+`toolExecutor`; el prompt no habilita capacidades que no estén presentes en la
+solicitud.
+
+Si el proveedor falla después de emitir chunks, la salida parcial se conserva, se
+muestra una alerta segura y no se inventan métricas finales. La cancelación, el
+rechazo por Guardrails y los errores recuperables regresan inmediatamente al menú.
+
+#### Ejemplos de ejecución verificados
+
+La misma pregunta puede producir respuestas y métricas distintas según el modelo.
+Estos ejemplos corresponden a ejecuciones reales del flujo y muestran que la
+respuesta se entrega incrementalmente antes del bloque final de métricas:
+
+**Anthropic — `claude-haiku-5-5`**
+
+```text
+Pregunta: Para que sirve do while en un lenguaje de programación?
+Respuesta en tiempo real: Un bucle `do while` ejecuta un bloque de código al menos una vez...
+Proveedor: anthropic
+Modelo: claude-haiku-5-5
+Requests físicos: 1
+Tokens Entrada: 1133
+Tokens Salida: 648
+```
+
+**Groq — `openai/gpt-oss-20b`**
+
+```text
+Pregunta: para que sirve for en un lenguaje de programación?
+Respuesta en tiempo real: El `for` es una construcción de control de flujo...
+Proveedor: groq
+Modelo: openai/gpt-oss-20b
+Requests físicos: 1
+Tokens Entrada: 709
+Tokens Salida: 711
+```
+
+**Ollama — `qwen2.5-coder:3b`**
+
+```text
+Pregunta: para que sirve foreach en un lenguaje de programación?
+Respuesta en tiempo real: En la programación, un bucle `foreach` es una estructura...
+Proveedor: ollama
+Modelo: qwen2.5-coder:3b
+Requests físicos: 1
+Tokens Entrada: 722
+Tokens Salida: 740
+```
+
+**OpenAI — `gpt-6-luna`**
+
+```text
+Pregunta: Cual es el uso de break en lenguajes de programación?
+Respuesta en tiempo real: `break` se usa para interrumpir y salir inmediatamente...
+Proveedor: openai
+Modelo: gpt-6-luna
+Requests físicos: 1
+Tokens Entrada: 650
+Tokens Salida: 157
+```
+
+El ejemplo de Gemini se excluye porque la ejecución no entregó texto ni métricas.
+Para diagnosticarlo, `GeminiClient` registra temporalmente solo metadatos seguros:
+cantidad de chunks, cantidad de chunks con texto, tipo del último texto y presencia
+de usage/candidates. `OllamaClient` registra los mismos datos equivalentes, además
+de `done`, tipo de contenido, llamadas a tools y contadores de tokens. Las trazas
+no incluyen prompts, respuestas, credenciales ni payloads. Si ambos contadores de
+chunks quedan en cero, la falla ocurre al abrir el stream o antes de recibir el
+primer evento; si son mayores que cero, la forma del evento o sus métricas señalan
+la etapa concreta que debe corregirse.
 
 ### Caso de uso Simple Call
 

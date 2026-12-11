@@ -26,6 +26,17 @@ llamada con `CODE_REVIEWER_PROMPT` en `LlmRequest.systemPrompt`. Devuelve estado
 tipados `completed`, `rejected` o `cancelled`; no configura prompts predeterminados
 en `LlmClientFactory` ni contiene lógica específica de consola.
 
+## Streaming Response
+
+`StreamingResponseUseCase` coordina la selección, la pregunta del usuario, la
+validación mediante Guardrails y una única llamada `LlmClient.stream()`. Valida la
+entrega incremental mediante el puerto `StreamingResponseInteractionPort`, que
+recibe cada chunk sin transformarlo. El caso envía la pregunta sanitizada y
+`DOCUMENTATION_ASSISTANT_PROMPT` en la solicitud neutral, pero no envía `tools` ni
+`toolExecutor`. Devuelve estados tipados `completed`, `rejected` o `cancelled` y
+conserva el `LlmResponse` final para métricas y consumidores, sin conocer la
+consola.
+
 ## Reglas
 
 - No importa SDKs concretos de proveedores.

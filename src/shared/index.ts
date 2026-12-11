@@ -11,6 +11,7 @@ export {
   requiredEnv,
 } from "./utils/index.js";
 export { handleError } from "./utils/index.js";
+export { createProviderError } from './utils/index.js';
 export { SUPPORTED_LLM_PROVIDERS } from "./utils/index.js";
 export {
   DEFAULT_LLM_MAX_ITERATIONS,

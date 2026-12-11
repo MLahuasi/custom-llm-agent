@@ -1,6 +1,10 @@
 import { GoogleGenAI } from '@google/genai';
 import type { Content, GenerateContentResponse } from '@google/genai';
-import { AppError, getLlmDefaults } from '../../../../shared/index.js';
+import {
+  AppError,
+  createProviderError,
+  getLlmDefaults,
+} from '../../../../shared/index.js';
 import type {
   LlmClient,
   LlmRequest,
@@ -18,8 +22,6 @@ import {
   mapToolResult,
   mapTools,
 } from './mappers.js';
-
-const PROVIDER_ERROR_CODE = 'LLM_PROVIDER_ERROR';
 
 /** Implements Gemini content generation through the neutral LLM contract. */
 export class GeminiClient implements LlmClient {
@@ -177,6 +179,12 @@ export class GeminiClient implements LlmClient {
       'maxToolCalls',
     );
 
+    let streamChunkCount = 0;
+    let textChunkCount = 0;
+    let lastChunkTextType: string | undefined;
+    let lastChunkHasUsage = false;
+    let lastChunkHasCandidates = false;
+
     try {
       // Preserve model and function-response contents across stream iterations.
       const contents = [...mappedMessages.contents];
@@ -203,9 +211,14 @@ export class GeminiClient implements LlmClient {
 
         // Reconstruct text, function calls, model parts, and usage from each chunk.
         for await (const chunk of stream) {
+          streamChunkCount += 1;
+          lastChunkTextType = typeof chunk.text;
+          lastChunkHasUsage = chunk.usageMetadata !== undefined;
+          lastChunkHasCandidates = chunk.candidates !== undefined;
           validateResponse(chunk);
           const text = chunk.text ?? '';
           if (text.length > 0) {
+            textChunkCount += 1;
             textParts.push(text);
             if (request.onChunk !== undefined) {
               callbackPromises.push(Promise.resolve(request.onChunk(text)));
@@ -310,6 +323,15 @@ export class GeminiClient implements LlmClient {
         'LLM_MAX_ITERATIONS_EXCEEDED',
       );
     } catch (error) {
+      // Trace only response shape metadata; never log prompts, chunks, credentials, or payloads.
+      /* console.error('[Gemini streaming trace]', {
+        errorCode: error instanceof AppError ? error.code : 'LLM_STREAM_PROVIDER_ERROR',
+        streamChunkCount,
+        textChunkCount,
+        lastChunkTextType,
+        lastChunkHasUsage,
+        lastChunkHasCandidates,
+      }); */
       if (error instanceof AppError) {
         throw error;
       }
@@ -348,11 +370,8 @@ export class GeminiClient implements LlmClient {
           ...(tools.length > 0 ? { tools: [{ functionDeclarations: tools }] } : {}),
         },
       });
-    } catch {
-      throw new AppError(
-        'The LLM provider request failed.',
-        PROVIDER_ERROR_CODE,
-      );
+    } catch (error) {
+      throw createProviderError(error, 'gemini', 'request');
     }
   }
 
@@ -383,11 +402,15 @@ export class GeminiClient implements LlmClient {
           ...(tools.length > 0 ? { tools: [{ functionDeclarations: tools }] } : {}),
         },
       });
-    } catch {
-      throw new AppError(
-        'The LLM provider stream failed.',
-        'LLM_STREAM_PROVIDER_ERROR',
-      );
+    } catch (error) {
+      // Trace stream-opening failures without exposing provider details or credentials.
+      /* console.error('[Gemini streaming trace]', {
+        stage: 'open_stream',
+        errorType: error instanceof Error ? error.constructor.name : typeof error,
+        errorName: error instanceof Error ? error.name : undefined,
+        status: readProviderStatus(error),
+      }); */
+      throw createProviderError(error, 'gemini', 'stream');
     }
   }
 
@@ -493,6 +516,24 @@ function normalizeTokenCount(value: unknown, name: string): number {
  */
 function normalizeText(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Reads the HTTP status exposed by provider SDK errors without logging the error payload.
+ * @param error Unknown provider error.
+ * @returns HTTP status when the provider exposes one.
+ */
+function readProviderStatus(error: unknown): number | undefined {
+  if (
+    error !== null
+    && typeof error === 'object'
+    && 'status' in error
+    && typeof error.status === 'number'
+  ) {
+    return error.status;
+  }
+
+  return undefined;
 }
 
 /**

@@ -37,3 +37,10 @@ export {
   type SystemPromptCliInteractionDependencies,
   type SystemPromptWrite,
 } from './cli/index.js';
+export {
+  StreamingResponseCliInteraction,
+  writeStreamingResponseError,
+  writeStreamingResponseResult,
+  type StreamingResponseCliInteractionDependencies,
+  type StreamingResponseWrite,
+} from './cli/index.js';

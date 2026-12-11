@@ -1,6 +1,6 @@
 # SPEC 17 — Caso de uso Streaming Response
 
-> **Estado:** Draft
+> **Estado:** Implementado
 > **Depende de:** SPEC 11, SPEC 12, SPEC 14
 > **Fecha:** 2026-12-10
 > **Objetivo:** Implementar Streaming Response como un caso de uso interactivo que selecciona un LLM, valida una pregunta con Guardrails y transmite una única respuesta mediante `LlmClient.stream()` usando un prompt de documentación especializado.
@@ -62,16 +62,16 @@ interface StreamingResponseInteractionPort {
 ```ts
 type StreamingResponseResult =
   | {
-      status: 'completed';
+      status: "completed";
       sanitizedQuestion: string;
       response: LlmResponse;
     }
   | {
-      status: 'rejected';
+      status: "rejected";
       guardrail: GuardrailResult;
     }
   | {
-      status: 'cancelled';
+      status: "cancelled";
     };
 ```
 
@@ -114,35 +114,35 @@ El texto se mostrará durante los callbacks de streaming. El resultado completad
 
 ## Criterios de aceptación
 
-- [ ] Existe `StreamingResponseUseCase` como caso de uso independiente.
-- [ ] Existe `StreamingResponseInteractionPort` en la capa de aplicación.
-- [ ] El constructor del caso recibe `GuardrailsService` y `LlmClientFactory`.
-- [ ] El caso solicita selección y pregunta mediante el puerto.
-- [ ] Una selección cancelada devuelve `status: 'cancelled'`.
-- [ ] Una pregunta vacía se reintenta y no consume Guardrails ni LLM.
-- [ ] Guardrails valida la pregunta antes de crear el cliente.
-- [ ] Un rechazo devuelve `status: 'rejected'` y no crea cliente ni llama al proveedor.
-- [ ] La fábrica se invoca como `factory.create(selection)`.
-- [ ] La ejecución realiza exactamente una llamada `client.stream()`.
-- [ ] La solicitud contiene la pregunta sanitizada en `prompt`.
-- [ ] La solicitud contiene `DOCUMENTATION_ASSISTANT_PROMPT` en `systemPrompt`.
-- [ ] La solicitud no contiene `tools` ni `toolExecutor`.
-- [ ] `onChunk` delega cada chunk al puerto de interacción.
-- [ ] `beginResponse()` se ejecuta una sola vez por ejecución completada.
-- [ ] Los chunks se muestran en tiempo real y no se duplica `response.text` al final.
-- [ ] El resultado completado incluye pregunta sanitizada y `LlmResponse`.
-- [ ] La CLI muestra tokens, proveedor, modelo y requests físicos.
-- [ ] La CLI no muestra el contenido completo del system prompt.
-- [ ] Un fallo posterior a chunks conserva el parcial y muestra una alerta segura.
-- [ ] Un fallo técnico no termina la aplicación ni expone detalles internos.
-- [ ] La opción `4. Streaming Response` ejecuta el flujo real.
-- [ ] El flujo vuelve inmediatamente al menú al completar, cancelar o rechazar.
-- [ ] Se reutiliza la interfaz readline compartida.
-- [ ] El limiter y tracker compartidos registran la ejecución mediante la fábrica.
-- [ ] No se usan conversaciones, historial, tools ni persistencia.
-- [ ] Las pruebas no requieren red, credenciales ni proveedores activos.
-- [ ] Se actualizan README locales, `README.md`, `AGENTS.md` y `ARCHITECTURE.md`.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] Existe `StreamingResponseUseCase` como caso de uso independiente.
+- [x] Existe `StreamingResponseInteractionPort` en la capa de aplicación.
+- [x] El constructor del caso recibe `GuardrailsService` y `LlmClientFactory`.
+- [x] El caso solicita selección y pregunta mediante el puerto.
+- [x] Una selección cancelada devuelve `status: 'cancelled'`.
+- [x] Una pregunta vacía se reintenta y no consume Guardrails ni LLM.
+- [x] Guardrails valida la pregunta antes de crear el cliente.
+- [x] Un rechazo devuelve `status: 'rejected'` y no crea cliente ni llama al proveedor.
+- [x] La fábrica se invoca como `factory.create(selection)`.
+- [x] La ejecución realiza exactamente una llamada `client.stream()`.
+- [x] La solicitud contiene la pregunta sanitizada en `prompt`.
+- [x] La solicitud contiene `DOCUMENTATION_ASSISTANT_PROMPT` en `systemPrompt`.
+- [x] La solicitud no contiene `tools` ni `toolExecutor`.
+- [x] `onChunk` delega cada chunk al puerto de interacción.
+- [x] `beginResponse()` se ejecuta una sola vez por ejecución completada.
+- [x] Los chunks se muestran en tiempo real y no se duplica `response.text` al final.
+- [x] El resultado completado incluye pregunta sanitizada y `LlmResponse`.
+- [x] La CLI muestra tokens, proveedor, modelo y requests físicos.
+- [x] La CLI no muestra el contenido completo del system prompt.
+- [x] Un fallo posterior a chunks conserva el parcial y muestra una alerta segura.
+- [x] Un fallo técnico no termina la aplicación ni expone detalles internos.
+- [x] La opción `4. Streaming Response` ejecuta el flujo real.
+- [x] El flujo vuelve inmediatamente al menú al completar, cancelar o rechazar.
+- [x] Se reutiliza la interfaz readline compartida.
+- [x] El limiter y tracker compartidos registran la ejecución mediante la fábrica.
+- [x] No se usan conversaciones, historial, tools ni persistencia.
+- [x] Las pruebas no requieren red, credenciales ni proveedores activos.
+- [x] Se actualizan README locales, `README.md`, `AGENTS.md` y `ARCHITECTURE.md`.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
 
 ## Decisiones tomadas y descartadas
 
@@ -166,14 +166,14 @@ El texto se mostrará durante los callbacks de streaming. El resultado completad
 
 ## Riesgos
 
-| Riesgo | Mitigación |
-| --- | --- |
-| La respuesta aparece duplicada. | Emitir chunks en callbacks y reservar `response.text` para el resultado y pruebas. |
-| La consola queda desordenada durante streaming. | Usar un único `Writable` compartido y un método `beginResponse()` explícito. |
-| El proveedor falla después de salida parcial. | Conservar el parcial, mostrar alerta segura y no mostrar métricas inventadas. |
-| Guardrails bloquea una pregunta legítima. | Devolver rechazo tipado y conservar el comportamiento heurístico existente. |
-| El system prompt se expone. | No imprimirlo; mantenerlo únicamente en el request neutral. |
-| Se introduce acoplamiento a tools. | No enviar `tools` ni `toolExecutor` y documentar el prompt como instrucción textual. |
+| Riesgo                                          | Mitigación                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------ |
+| La respuesta aparece duplicada.                 | Emitir chunks en callbacks y reservar `response.text` para el resultado y pruebas.   |
+| La consola queda desordenada durante streaming. | Usar un único `Writable` compartido y un método `beginResponse()` explícito.         |
+| El proveedor falla después de salida parcial.   | Conservar el parcial, mostrar alerta segura y no mostrar métricas inventadas.        |
+| Guardrails bloquea una pregunta legítima.       | Devolver rechazo tipado y conservar el comportamiento heurístico existente.          |
+| El system prompt se expone.                     | No imprimirlo; mantenerlo únicamente en el request neutral.                          |
+| Se introduce acoplamiento a tools.              | No enviar `tools` ni `toolExecutor` y documentar el prompt como instrucción textual. |
 
 ## Lo que **no** está incluido en este spec
 
@@ -184,3 +184,5 @@ El texto se mostrará durante los callbacks de streaming. El resultado completad
 - Persistencia.
 - Nuevos proveedores, SDKs, dependencias o variables de entorno.
 - Cambios en el contrato neutral o adaptadores LLM.
+
+---

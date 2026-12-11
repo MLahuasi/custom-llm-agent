@@ -162,6 +162,22 @@ describe('GeminiClient', () => {
     });
   });
 
+  it('normalizes an HTTP 400 while opening the stream into a safe cause', async () => {
+    const sdk = createSdkMock();
+    sdk.models.generateContentStream.mockRejectedValue({
+      name: 'ApiError',
+      status: 400,
+      message: 'sensitive provider payload',
+    });
+    const client = new GeminiClient(sdk, 'gemini-test');
+
+    await expect(client.stream({ prompt: 'Say hello' })).rejects.toMatchObject({
+      code: 'LLM_PROVIDER_INVALID_REQUEST',
+      message: 'El proveedor rechazó los parámetros de la solicitud.',
+      context: { provider: 'gemini', status: 400 },
+    });
+  });
+
   it('deduplicates streamed function calls and accumulates iteration usage', async () => {
     const sdk = createSdkMock();
     let streamNumber = 0;

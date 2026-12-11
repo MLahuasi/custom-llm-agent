@@ -17,3 +17,7 @@ export {
   SystemPromptUseCase,
   type SystemPromptResult,
 } from './system-prompt/index.js';
+export {
+  StreamingResponseUseCase,
+  type StreamingResponseResult,
+} from './streaming-response/index.js';
