@@ -14,6 +14,7 @@ import {
   LIST_FILES_DEFINITION,
   READ_FILE_DEFINITION,
   SEARCH_FILE_CONTENT_DEFINITION,
+  createFileSystemToolRegistry,
   createFindFileTool,
   createListFilesTool,
   createReadFileTool,
@@ -44,8 +45,11 @@ function toolCall(name: string, argumentsValue: Record<string, unknown>) {
   return { id: `${name}-test`, name, arguments: argumentsValue };
 }
 
-/** Parses a serialized filesystem result. */
-function parseResult(value: string): Record<string, any> {
+/** Parses a serialized filesystem result returned through the neutral contract. */
+function parseResult(value: unknown): Record<string, any> {
+  if (typeof value !== 'string') {
+    throw new TypeError('Expected a serialized filesystem result.');
+  }
   return JSON.parse(value) as Record<string, any>;
 }
 
@@ -206,5 +210,32 @@ describe('filesystem custom tools', () => {
     expect(parseResult(await createFindFileTool(actions).execute(toolCall('find_file', { file_name: 'visible.ts' }))).success).toBe(true);
     expect(parseResult(await createReadFileTool(actions).execute(toolCall('read_file', { file_path: 'visible.ts' }))).success).toBe(true);
     expect(parseResult(await createSearchFileContentTool(actions).execute(toolCall('search_file_content', { searchText: 'needle' }))).success).toBe(true);
+  });
+
+  it('connects the filesystem tools to the application registry and executor', async () => {
+    const root = await createFixtureRoot();
+    const registry = createFileSystemToolRegistry({
+      projectRoot: root,
+      maxFileSize: 100,
+      maxSearchResults: 10,
+      maxFileResults: 10,
+      contextLines: 1,
+    });
+
+    expect(registry.definitions.map((definition) => definition.name)).toEqual([
+      'list_files',
+      'find_file',
+      'read_file',
+      'search_file_content',
+    ]);
+
+    const result = parseResult(
+      (await registry.executor.execute(toolCall('read_file', { file_path: 'visible.ts' }))) as string,
+    );
+    expect(result).toMatchObject({
+      success: true,
+      operation: 'read_file',
+      filePath: 'visible.ts',
+    });
   });
 });

@@ -26,3 +26,4 @@ export {
   createSearchFileContentTool,
 } from './tools/index.js';
 export type { FileToolOptions } from './tools/index.js';
+export { createFileSystemToolRegistry } from './tools/index.js';

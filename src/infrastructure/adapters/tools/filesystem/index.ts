@@ -3,6 +3,7 @@ export {
   FileSystemToolActions,
 } from './filesystem-tool-actions.js';
 export type { FileToolOptions } from './contracts.js';
+export { createFileSystemToolRegistry } from './filesystem-tool-registry.js';
 export {
   FIND_FILE_DEFINITION,
   LIST_FILES_DEFINITION,

@@ -198,6 +198,11 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
   infrastructure. The registry freezes definitions, rejects duplicate names and
   delegates multi-call behavior to `executeToolCalls()` rather than duplicating
   the neutral execution policy.
+- `createFileSystemToolRegistry(options)` is the infrastructure composition root
+  for the current filesystem catalog. It creates one bounded
+  `FileSystemToolActions`, composes the four factories and returns the application
+  `CustomToolRegistry` contract. Consumers use only `definitions` and `executor`;
+  they do not access filesystem actions directly.
 - The current filesystem catalog contains exactly `list_files`, `find_file`,
   `read_file` and `search_file_content`. They are read-only, bounded by an
   injected project root and positive limits, serialize safe JSON results, and

@@ -17,6 +17,37 @@ El adaptador compone cuatro tools read-only:
 - `maxFileResults`: máximo de archivos listados, encontrados o recorridos.
 - `contextLines`: líneas antes y después de una coincidencia.
 
+`createFileSystemToolRegistry(options)` crea una única instancia de
+`FileSystemToolActions`, compone las cuatro factories y la entrega a
+`CustomToolRegistryService`. Por eso las definiciones filesystem y el executor
+neutral sí se conectan en la composición de infraestructura, sin mover acceso
+al disco a la capa de aplicación.
+
+### Flujo de composición
+
+```mermaid
+flowchart TD
+    Options["FileToolOptions<br/>projectRoot + límites"]
+    Composer["createFileSystemToolRegistry()"]
+    Actions["FileSystemToolActions"]
+    Factories["Factories filesystem"]
+    Tools["4 CustomTool<br/>definitions + handlers"]
+    Registry["CustomToolRegistryService<br/>application"]
+    Executor["LlmToolExecutor"]
+
+    Options --> Composer
+    Composer --> Actions
+    Composer --> Factories
+    Actions --> Factories
+    Factories --> Tools
+    Tools --> Registry
+    Registry --> Executor
+```
+
+El consumidor futuro recibe `registry.definitions` y `registry.executor`; no
+accede directamente a `FileSystemToolActions`. La ejecución de varias llamadas
+continúa delegándose en `executeToolCalls()`.
+
 Todos los límites son enteros positivos. Las rutas existentes se canonicalizan
 con `realpath` y se comparan con la raíz canónica; se rechazan traversal y
 symlinks que escapen. Los recorridos omiten entradas ocultas, `node_modules`,

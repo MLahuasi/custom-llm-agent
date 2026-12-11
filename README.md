@@ -37,6 +37,9 @@ se rechazan los escapes mediante `..` o symlinks externos y se excluyen entradas
 ocultas, `node_modules`, `dist`, `build` y `coverage`. Los resultados son strings
 JSON seguros; no se implementan tools de escritura, comandos, red o base de datos.
 Estas tools todavía no están conectadas al menú, Chat ni Agentic Loop.
+`createFileSystemToolRegistry(options)` compone las cuatro factories con una
+misma instancia de `FileSystemToolActions` y las registra mediante
+`CustomToolRegistryService`.
 
 #### Diagrama de composición y ejecución
 
@@ -56,6 +59,7 @@ flowchart LR
     end
 
     subgraph Infrastructure["Infraestructura: acciones filesystem"]
+        Composer["createFileSystemToolRegistry(options)"]
         Actions["FileSystemToolActions<br/>root + límites"]
         ListFactory["createListFilesTool()"]
         FindFactory["createFindFileTool()"]
@@ -66,6 +70,12 @@ flowchart LR
     LLM["Solicitud LLM futura"] -->|tools| Definition
     LLM -->|tool calls| Call
     Definition --> Registry
+    Composer -->|crea una instancia| Actions
+    Composer -->|compone| ListFactory
+    Composer -->|compone| FindFactory
+    Composer -->|compone| ReadFactory
+    Composer -->|compone| SearchFactory
+    Composer -->|entrega tools| Registry
     Actions --> ListFactory
     Actions --> FindFactory
     Actions --> ReadFactory
@@ -85,7 +95,9 @@ flowchart LR
 ```
 
 `CustomToolRegistryService` valida nombres únicos y congela las definiciones.
-`RegistryToolExecutor` delega una llamada al handler registrado; la política
+`createFileSystemToolRegistry(options)` es el punto de composición: comparte una
+instancia de `FileSystemToolActions` entre las cuatro factories y construye el
+registro neutral. `RegistryToolExecutor` delega una llamada al handler registrado; la política
 `executeToolCalls()` conserva la validación común, deduplicación, paralelismo y
 serialización segura.
 

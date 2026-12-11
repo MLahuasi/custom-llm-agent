@@ -67,3 +67,8 @@ La aplicación no conoce el sistema de archivos ni importa SDKs. Las acciones
 concretas se componen en infraestructura y devuelven resultados serializables
 para el modelo. El registro solo está preparado para futuros casos de uso y no
 se conecta todavía al menú, Chat o Agentic Loop.
+
+La composición concreta `createFileSystemToolRegistry()` vive en infraestructura:
+crea las acciones filesystem, registra las cuatro definiciones y devuelve el
+contrato `CustomToolRegistry`. Así, la aplicación recibe únicamente
+`definitions` y `executor`, sin depender de rutas ni APIs del sistema de archivos.
