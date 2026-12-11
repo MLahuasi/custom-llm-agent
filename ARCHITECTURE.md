@@ -190,6 +190,19 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
   [`src/application/services/README.md`](src/application/services/README.md),
   while provider-specific execution behavior is documented in the LLM adapter
   READMEs.
+- Custom tools are split between the application registry under
+  `src/application/services/tools/` and the filesystem adapter under
+  `src/infrastructure/adapters/tools/filesystem/`. The application exposes only
+  provider-neutral definitions, handlers and `LlmToolExecutor`; filesystem
+  access, `realpath` containment, exclusions and safety limits remain in
+  infrastructure. The registry freezes definitions, rejects duplicate names and
+  delegates multi-call behavior to `executeToolCalls()` rather than duplicating
+  the neutral execution policy.
+- The current filesystem catalog contains exactly `list_files`, `find_file`,
+  `read_file` and `search_file_content`. They are read-only, bounded by an
+  injected project root and positive limits, serialize safe JSON results, and
+  are not connected to the menu, Chat or Agentic Loop. Hidden entries and
+  `node_modules`, `dist`, `build` and `coverage` are excluded.
 - The obsolete infrastructure-level tool executor was removed after all adapters migrated to the application execution policy; provider-specific barrels expose only their clients and mappers.
 - The CLI entrypoint loads the environment, composes one guardrails service, one LLM usage limiter and one LLM usage tracker per process, then injects them into the provisional menu.
 - The provisional CLI uses one shared `readline/promises` interface for the main menu and submenus. `0`, Ctrl+C, EOF and the `close` event terminate the session; usage formatting receives services explicitly to keep the policy testable and avoid hidden singletons.
