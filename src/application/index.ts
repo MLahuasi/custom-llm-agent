@@ -84,6 +84,8 @@ export {
   validateConversationPrompt,
   validateConversationTurnOptions,
   CUSTOM_TOOL_ERROR_CODES,
+  CustomToolRegistryService,
+  executeRegisteredToolCalls,
 } from './services/index.js';
 export type {
   ExecuteToolCallsOptions,

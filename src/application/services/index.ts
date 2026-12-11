@@ -77,7 +77,11 @@ export type {
   ConversationTurnOptions,
 } from './conversation/index.js';
 
-export { CUSTOM_TOOL_ERROR_CODES } from './tools/index.js';
+export {
+  CUSTOM_TOOL_ERROR_CODES,
+  CustomToolRegistryService,
+  executeRegisteredToolCalls,
+} from './tools/index.js';
 export type {
   CustomTool,
   CustomToolErrorCode,
