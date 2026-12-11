@@ -32,3 +32,19 @@ export function invalidConversationConfigurationError(field: string): AppError {
     { context: { field } },
   );
 }
+
+/** Creates a safe error for an incomplete per-turn tools configuration. */
+export function invalidConversationToolConfigurationError(): AppError {
+  return new AppError(
+    'Tools and their executor must be configured together.',
+    CONVERSATION_ERROR_CODES.invalidToolConfiguration,
+  );
+}
+
+/** Creates a safe error when a conversation operation is already in progress. */
+export function conversationSendInProgressError(): AppError {
+  return new AppError(
+    'A conversation turn is already in progress.',
+    CONVERSATION_ERROR_CODES.sendInProgress,
+  );
+}

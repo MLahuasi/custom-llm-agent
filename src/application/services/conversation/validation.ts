@@ -1,7 +1,11 @@
-import type { ConversationOptions } from './contracts.js';
+import type {
+  ConversationOptions,
+  ConversationTurnOptions,
+} from './contracts.js';
 import {
   emptyConversationPromptError,
   invalidConversationConfigurationError,
+  invalidConversationToolConfigurationError,
 } from './errors.js';
 
 const CONVERSATION_LIMIT_FIELDS = [
@@ -57,5 +61,25 @@ export function validateConversationOptions(
 export function validateConversationPrompt(prompt: string): void {
   if (typeof prompt !== 'string' || prompt.trim().length === 0) {
     throw emptyConversationPromptError();
+  }
+}
+
+/** Validates that tools and their executor are provided as a complete pair.
+ *
+ * @param options Per-turn options to validate.
+ * @throws AppError when only one tools capability is provided.
+ */
+export function validateConversationTurnOptions(
+  options: ConversationTurnOptions | undefined,
+): void {
+  if (options === undefined) {
+    return;
+  }
+
+  const hasTools = options.tools !== undefined;
+  const hasToolExecutor = options.toolExecutor !== undefined;
+
+  if (hasTools !== hasToolExecutor) {
+    throw invalidConversationToolConfigurationError();
   }
 }
