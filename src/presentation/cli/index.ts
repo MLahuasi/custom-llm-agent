@@ -39,3 +39,7 @@ export type {
   SystemPromptCliInteractionDependencies,
   SystemPromptWrite,
 } from './system-prompt.js';
+export {
+  StreamingResponseCliInteraction,
+  type StreamingResponseCliInteractionDependencies,
+} from './streaming-response.js';
