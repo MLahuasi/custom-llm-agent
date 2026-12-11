@@ -5,6 +5,7 @@ export const CUSTOM_TOOL_ERROR_CODES = {
   invalidArguments: 'CUSTOM_TOOL_INVALID_ARGUMENTS',
   invalidCall: 'CUSTOM_TOOL_INVALID_CALL',
   executionFailed: 'CUSTOM_TOOL_EXECUTION_FAILED',
+  fileTooLarge: 'CUSTOM_TOOL_FILE_TOO_LARGE',
   pathRejected: 'CUSTOM_TOOL_PATH_REJECTED',
   unknownTool: 'CUSTOM_TOOL_UNKNOWN_TOOL',
 } as const;

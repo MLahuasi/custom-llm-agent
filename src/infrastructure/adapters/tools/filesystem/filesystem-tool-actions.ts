@@ -1,4 +1,4 @@
-import { readdir, realpath, stat } from 'node:fs/promises';
+import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 
 import {
@@ -238,6 +238,152 @@ export class FileSystemToolActions {
     }
   }
 
+  /**
+   * Reads one safe UTF-8 file after checking its size and file type.
+   *
+   * @param call Provider-neutral invocation containing file_path.
+   * @returns JSON result safe to send back to an LLM.
+   */
+  public async readFile(call: LlmToolCall): Promise<string> {
+    // Validate untrusted arguments before resolving or reading any path.
+    const argumentsResult = parseReadFileArguments(call?.arguments);
+    if (!argumentsResult.success) {
+      return serializeFailure('read_file', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+    }
+
+    try {
+      // Resolve the target and inspect its size before reading file contents.
+      const filePath = await this.resolveSafePath(argumentsResult.filePath);
+      const fileStats = await stat(filePath);
+      if (!fileStats.isFile()) {
+        return serializeFailure('read_file', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+      }
+      if (fileStats.size > this.options.maxFileSize) {
+        return serializeFailure('read_file', CUSTOM_TOOL_ERROR_CODES.fileTooLarge);
+      }
+
+      const content = await readFile(filePath, { encoding: 'utf8' });
+      return JSON.stringify({
+        success: true,
+        operation: 'read_file',
+        filePath: await this.toPublicPath(filePath),
+        content,
+      });
+    } catch {
+      return serializeFailure('read_file', CUSTOM_TOOL_ERROR_CODES.executionFailed);
+    }
+  }
+
+  /**
+   * Searches safe UTF-8 files and returns bounded line matches with context.
+   *
+   * @param call Provider-neutral invocation containing searchText and optional path.
+   * @returns JSON result safe to send back to an LLM.
+   */
+  public async searchFileContent(call: LlmToolCall): Promise<string> {
+    // Validate untrusted arguments before resolving or reading any path.
+    const argumentsResult = parseSearchArguments(call?.arguments);
+    if (!argumentsResult.success) {
+      return serializeFailure('search_file_content', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+    }
+
+    try {
+      // Resolve the starting path before deciding whether to inspect one file
+      // or traverse a bounded set of visible files.
+      const startingPath = await this.resolveSafePath(argumentsResult.path ?? '.');
+      const startingStats = await stat(startingPath);
+      const files = startingStats.isFile()
+        ? [startingPath]
+        : startingStats.isDirectory()
+          ? await this.collectVisibleFiles(startingPath)
+          : [];
+      const matches: SearchMatch[] = [];
+
+      // Read only files that pass the configured size limit and stop at the
+      // configured match limit without exposing filesystem failures.
+      for (const filePath of files) {
+        const fileStats = await stat(filePath);
+        if (!fileStats.isFile() || fileStats.size > this.options.maxFileSize) {
+          continue;
+        }
+        const content = await readFile(filePath, { encoding: 'utf8' });
+        const lines = content.split(/\r?\n/);
+        for (let index = 0; index < lines.length; index += 1) {
+          if (!lines[index].includes(argumentsResult.searchText)) {
+            continue;
+          }
+          matches.push({
+            filePath: await this.toPublicPath(filePath),
+            line: index + 1,
+            text: lines[index],
+            context: {
+              before: lines.slice(Math.max(0, index - this.options.contextLines), index),
+              after: lines.slice(index + 1, index + 1 + this.options.contextLines),
+            },
+          });
+          if (matches.length >= this.options.maxSearchResults) {
+            break;
+          }
+        }
+        if (matches.length >= this.options.maxSearchResults) {
+          break;
+        }
+      }
+
+      return JSON.stringify({
+        success: true,
+        operation: 'search_file_content',
+        searchText: argumentsResult.searchText,
+        matches,
+        truncated: matches.length >= this.options.maxSearchResults,
+      });
+    } catch {
+      return serializeFailure('search_file_content', CUSTOM_TOOL_ERROR_CODES.executionFailed);
+    }
+  }
+
+  /**
+   * Collects visible regular files below a safe directory.
+   *
+   * @param startingDirectory Canonical directory from which traversal begins.
+   * @returns Canonical regular file paths bounded by the configured limit.
+   */
+  private async collectVisibleFiles(startingDirectory: string): Promise<string[]> {
+    // Traverse canonical directories while avoiding cycles from internal links.
+    const pendingDirectories = [startingDirectory];
+    const visitedDirectories = new Set<string>();
+    const files: string[] = [];
+    while (pendingDirectories.length > 0 && files.length < this.options.maxFileResults) {
+      const directory = pendingDirectories.shift() as string;
+      if (visitedDirectories.has(directory)) {
+        continue;
+      }
+      visitedDirectories.add(directory);
+      const entries = await readdir(directory, { withFileTypes: true });
+      for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
+        if (this.isExcludedEntry(entry.name)) {
+          continue;
+        }
+        try {
+          // Validate every child before reading metadata or traversing it.
+          const safeEntry = await this.resolveSafePath(resolve(directory, entry.name));
+          const entryStats = await stat(safeEntry);
+          if (entryStats.isDirectory()) {
+            pendingDirectories.push(safeEntry);
+          } else if (entryStats.isFile()) {
+            files.push(safeEntry);
+          }
+        } catch {
+          // Unsafe or unavailable entries are omitted without exposing details.
+        }
+        if (files.length >= this.options.maxFileResults) {
+          break;
+        }
+      }
+    }
+    return files;
+  }
+
   /** Converts a canonical path to a root-relative model-facing path. */
   private async toPublicPath(canonicalPath: string): Promise<string> {
     const canonicalRoot = await realpath(this.options.projectRoot);
@@ -264,7 +410,7 @@ function isPositiveInteger(value: number): boolean {
 function parseListFilesArguments(argumentsValue: unknown):
   | { success: true; path?: string; extension?: string }
   | { success: false } {
-  if (!isArgumentsObject(argumentsValue)) {
+  if (!isArgumentsObject(argumentsValue) || !hasOnlyKeys(argumentsValue, ['path', 'extension'])) {
     return { success: false };
   }
   const pathValue = argumentsValue.path;
@@ -291,7 +437,7 @@ function parseListFilesArguments(argumentsValue: unknown):
 function parseFindFileArguments(argumentsValue: unknown):
   | { success: true; fileName: string; path?: string }
   | { success: false } {
-  if (!isArgumentsObject(argumentsValue)) {
+  if (!isArgumentsObject(argumentsValue) || !hasOnlyKeys(argumentsValue, ['file_name', 'path'])) {
     return { success: false };
   }
   const fileName = argumentsValue.file_name;
@@ -308,6 +454,47 @@ function parseFindFileArguments(argumentsValue: unknown):
   return { success: true, fileName, path: pathValue as string | undefined };
 }
 
+/** A bounded model-facing content match. */
+interface SearchMatch {
+  /** Root-relative path of the matching file. */
+  filePath: string;
+  /** One-based line number containing the match. */
+  line: number;
+  /** Complete matching line. */
+  text: string;
+  /** Bounded lines immediately before and after the match. */
+  context: { before: string[]; after: string[] };
+}
+
+/** Validates read_file arguments without touching the filesystem. */
+function parseReadFileArguments(argumentsValue: unknown):
+  | { success: true; filePath: string }
+  | { success: false } {
+  if (!isArgumentsObject(argumentsValue) || !hasOnlyKeys(argumentsValue, ['file_path'])) {
+    return { success: false };
+  }
+  const filePath = argumentsValue.file_path;
+  return typeof filePath === 'string' && filePath.trim().length > 0
+    ? { success: true, filePath }
+    : { success: false };
+}
+
+/** Validates search_file_content arguments without touching the filesystem. */
+function parseSearchArguments(argumentsValue: unknown):
+  | { success: true; searchText: string; path?: string }
+  | { success: false } {
+  if (!isArgumentsObject(argumentsValue) || !hasOnlyKeys(argumentsValue, ['searchText', 'path'])) {
+    return { success: false };
+  }
+  const searchText = argumentsValue.searchText;
+  const pathValue = argumentsValue.path;
+  return typeof searchText === 'string' &&
+    searchText.length > 0 &&
+    (pathValue === undefined || typeof pathValue === 'string')
+    ? { success: true, searchText, path: pathValue as string | undefined }
+    : { success: false };
+}
+
 /**
  * Checks that an untrusted tool argument payload is an object shape.
  *
@@ -316,6 +503,17 @@ function parseFindFileArguments(argumentsValue: unknown):
  */
 function isArgumentsObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Checks that an argument object contains no unsupported keys.
+ *
+ * @param value Argument object to inspect.
+ * @param allowedKeys Supported argument names.
+ * @returns Whether every supplied key is supported.
+ */
+function hasOnlyKeys(value: Record<string, unknown>, allowedKeys: string[]): boolean {
+  return Object.keys(value).every((key) => allowedKeys.includes(key));
 }
 
 /**

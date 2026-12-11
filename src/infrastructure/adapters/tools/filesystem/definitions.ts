@@ -49,3 +49,55 @@ export function createListFilesTool(actions: FileSystemToolActions): CustomTool 
 export function createFindFileTool(actions: FileSystemToolActions): CustomTool {
   return { definition: FIND_FILE_DEFINITION, execute: (call) => actions.findFile(call) };
 }
+
+/** Neutral definition for reading one bounded file. */
+export const READ_FILE_DEFINITION: LlmToolDefinition = Object.freeze({
+  name: 'read_file',
+  description: 'Read a visible UTF-8 file inside the project root.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      file_path: { type: 'string', description: 'Project-relative file path.' },
+    },
+    required: ['file_path'],
+    additionalProperties: false,
+  },
+});
+
+/** Neutral definition for bounded content search. */
+export const SEARCH_FILE_CONTENT_DEFINITION: LlmToolDefinition = Object.freeze({
+  name: 'search_file_content',
+  description: 'Search visible project files and return bounded line context.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      searchText: { type: 'string', description: 'Text to find.' },
+      path: { type: 'string', description: 'Optional project-relative file or directory path.' },
+    },
+    required: ['searchText'],
+    additionalProperties: false,
+  },
+});
+
+/**
+ * Composes the read_file tool with filesystem actions.
+ *
+ * @param actions Filesystem actions bounded by the composed project root.
+ * @returns A neutral custom tool for reading files.
+ */
+export function createReadFileTool(actions: FileSystemToolActions): CustomTool {
+  return { definition: READ_FILE_DEFINITION, execute: (call) => actions.readFile(call) };
+}
+
+/**
+ * Composes the search_file_content tool with filesystem actions.
+ *
+ * @param actions Filesystem actions bounded by the composed project root.
+ * @returns A neutral custom tool for searching file contents.
+ */
+export function createSearchFileContentTool(actions: FileSystemToolActions): CustomTool {
+  return {
+    definition: SEARCH_FILE_CONTENT_DEFINITION,
+    execute: (call) => actions.searchFileContent(call),
+  };
+}

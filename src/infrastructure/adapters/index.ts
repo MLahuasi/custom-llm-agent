@@ -18,7 +18,11 @@ export {
   FIND_FILE_DEFINITION,
   FileSystemToolActions,
   LIST_FILES_DEFINITION,
+  READ_FILE_DEFINITION,
+  SEARCH_FILE_CONTENT_DEFINITION,
   createFindFileTool,
   createListFilesTool,
+  createReadFileTool,
+  createSearchFileContentTool,
 } from './tools/index.js';
 export type { FileToolOptions } from './tools/index.js';
