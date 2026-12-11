@@ -98,7 +98,10 @@ describe('Streaming Response CLI', () => {
 
     const streamedText = output.read()?.toString() ?? '';
     const finalText = lines.join('');
-    expect(streamedText).toContain('Validando respuesta incremental');
+    expect(streamedText).toContain('Respuesta incremental para mejorar la experiencia de usuario.');
+    expect(streamedText).toContain(
+      'Objetivo del agente: ayudar con documentación técnica, programación y análisis de código.',
+    );
     expect(streamedText).toContain('fragmento 1 fragmento 2');
     expect(finalText).not.toContain('Respuesta final que no debe volver a imprimirse.');
     expect(finalText).toContain('🏢 Proveedor: openai');
@@ -199,7 +202,8 @@ describe('Streaming Response CLI', () => {
 
     writeStreamingResponseError((message) => lines.push(message));
 
-    expect(lines.join('')).toContain('El proveedor no pudo completar el streaming.');
+    expect(lines.join('')).toContain('No se pudo completar el streaming.');
+    expect(lines.join('')).toContain('Causa: el proveedor no pudo iniciar o completar la respuesta.');
     expect(lines.join('')).not.toContain('stack');
   });
 });

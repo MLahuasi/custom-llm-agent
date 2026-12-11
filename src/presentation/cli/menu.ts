@@ -233,9 +233,9 @@ export async function runMenu(
           );
           writeStreamingResponseResult(result, (message) => output.write(message));
           printSessionUsage(dependencies, output);
-        } catch {
+        } catch (error) {
           // Keep partial streamed output and return safely to the main menu.
-          writeStreamingResponseError((message) => output.write(message));
+          writeStreamingResponseError((message) => output.write(message), error);
         }
         continue;
       }

@@ -7,7 +7,11 @@ import type {
   Options,
   ToolCall,
 } from 'ollama';
-import { AppError, getLlmDefaults } from '../../../../shared/index.js';
+import {
+  AppError,
+  createProviderError,
+  getLlmDefaults,
+} from '../../../../shared/index.js';
 import type {
   LlmClient,
   LlmRequest,
@@ -25,8 +29,6 @@ import {
   mapToolResult,
   mapTools,
 } from './mappers.js';
-
-const PROVIDER_ERROR_CODE = 'LLM_PROVIDER_ERROR';
 
 /** Configures Ollama generation and chat-level request options. */
 export interface OllamaChatOptions extends Partial<Options> {
@@ -170,7 +172,7 @@ export class OllamaClient implements LlmClient {
         throw error;
       }
 
-      throw new AppError('The LLM provider request failed.', PROVIDER_ERROR_CODE);
+      throw createProviderError(error, 'ollama', 'request');
     }
   }
 
@@ -273,7 +275,7 @@ export class OllamaClient implements LlmClient {
         throw error;
       }
 
-      throw new AppError('The LLM provider stream failed.', 'LLM_STREAM_PROVIDER_ERROR');
+      throw createProviderError(error, 'ollama', 'stream');
     }
   }
 
@@ -294,6 +296,11 @@ export class OllamaClient implements LlmClient {
     const callbackPromises: Promise<unknown>[] = [];
     let inputTokens = 0;
     let outputTokens = 0;
+    let streamChunkCount = 0;
+    let textChunkCount = 0;
+    let lastChunkDone: boolean | undefined;
+    let lastChunkContentType: string | undefined;
+    let lastChunkToolCallCount = 0;
 
     try {
       // Consume one limiter unit immediately before opening the physical stream.
@@ -307,8 +314,13 @@ export class OllamaClient implements LlmClient {
 
       // Read text, merge tool-call fragments, and retain the latest usage counts.
       for await (const chunk of response) {
+        streamChunkCount += 1;
+        lastChunkDone = chunk.done;
+        lastChunkContentType = typeof chunk.message?.content;
+        lastChunkToolCallCount = chunk.message?.tool_calls?.length ?? 0;
         validateResponse(chunk);
         if (chunk.message.content.length > 0) {
+          textChunkCount += 1;
           textParts.push(chunk.message.content);
           if (onChunk !== undefined) {
             callbackPromises.push(Promise.resolve(onChunk(chunk.message.content)));
@@ -334,11 +346,22 @@ export class OllamaClient implements LlmClient {
         outputTokens,
       };
     } catch (error) {
+      // Trace only stream-shape metadata; never log prompts, chunks, credentials, or payloads.
+      /* console.error('[Ollama streaming trace]', {
+        errorCode: error instanceof AppError ? error.code : 'LLM_STREAM_PROVIDER_ERROR',
+        streamChunkCount,
+        textChunkCount,
+        lastChunkDone,
+        lastChunkContentType,
+        lastChunkToolCallCount,
+        inputTokens,
+        outputTokens,
+      }); */
       if (error instanceof AppError) {
         throw error;
       }
 
-      throw new AppError('The LLM provider stream failed.', 'LLM_STREAM_PROVIDER_ERROR');
+      throw createProviderError(error, 'ollama', 'stream');
     }
   }
 

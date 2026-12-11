@@ -358,6 +358,70 @@ Si el proveedor falla después de emitir chunks, la salida parcial se conserva, 
 muestra una alerta segura y no se inventan métricas finales. La cancelación, el
 rechazo por Guardrails y los errores recuperables regresan inmediatamente al menú.
 
+#### Ejemplos de ejecución verificados
+
+La misma pregunta puede producir respuestas y métricas distintas según el modelo.
+Estos ejemplos corresponden a ejecuciones reales del flujo y muestran que la
+respuesta se entrega incrementalmente antes del bloque final de métricas:
+
+**Anthropic — `claude-haiku-5-5`**
+
+```text
+Pregunta: Para que sirve do while en un lenguaje de programación?
+Respuesta en tiempo real: Un bucle `do while` ejecuta un bloque de código al menos una vez...
+Proveedor: anthropic
+Modelo: claude-haiku-5-5
+Requests físicos: 1
+Tokens Entrada: 1133
+Tokens Salida: 648
+```
+
+**Groq — `openai/gpt-oss-20b`**
+
+```text
+Pregunta: para que sirve for en un lenguaje de programación?
+Respuesta en tiempo real: El `for` es una construcción de control de flujo...
+Proveedor: groq
+Modelo: openai/gpt-oss-20b
+Requests físicos: 1
+Tokens Entrada: 709
+Tokens Salida: 711
+```
+
+**Ollama — `qwen2.5-coder:3b`**
+
+```text
+Pregunta: para que sirve foreach en un lenguaje de programación?
+Respuesta en tiempo real: En la programación, un bucle `foreach` es una estructura...
+Proveedor: ollama
+Modelo: qwen2.5-coder:3b
+Requests físicos: 1
+Tokens Entrada: 722
+Tokens Salida: 740
+```
+
+**OpenAI — `gpt-6-luna`**
+
+```text
+Pregunta: Cual es el uso de break en lenguajes de programación?
+Respuesta en tiempo real: `break` se usa para interrumpir y salir inmediatamente...
+Proveedor: openai
+Modelo: gpt-6-luna
+Requests físicos: 1
+Tokens Entrada: 650
+Tokens Salida: 157
+```
+
+El ejemplo de Gemini se excluye porque la ejecución no entregó texto ni métricas.
+Para diagnosticarlo, `GeminiClient` registra temporalmente solo metadatos seguros:
+cantidad de chunks, cantidad de chunks con texto, tipo del último texto y presencia
+de usage/candidates. `OllamaClient` registra los mismos datos equivalentes, además
+de `done`, tipo de contenido, llamadas a tools y contadores de tokens. Las trazas
+no incluyen prompts, respuestas, credenciales ni payloads. Si ambos contadores de
+chunks quedan en cero, la falla ocurre al abrir el stream o antes de recibir el
+primer evento; si son mayores que cero, la forma del evento o sus métricas señalan
+la etapa concreta que debe corregirse.
+
 ### Caso de uso Simple Call
 
 La opción `2. Simple Call` ejecuta una consulta independiente contra un modelo

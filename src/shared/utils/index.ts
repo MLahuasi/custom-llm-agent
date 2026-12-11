@@ -11,6 +11,7 @@ export {
   requiredEnv,
 } from "./environment.js";
 export { handleError } from "./error-handler.js";
+export { createProviderError } from './provider-error.js';
 export { SUPPORTED_LLM_PROVIDERS } from "./llm-providers.js";
 export {
   DEFAULT_LLM_MAX_ITERATIONS,

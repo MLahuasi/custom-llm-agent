@@ -186,17 +186,3 @@ El texto se mostrará durante los callbacks de streaming. El resultado completad
 - Cambios en el contrato neutral o adaptadores LLM.
 
 ---
-
-Plan
-
-1.  Crear puerto y barrels.
-2.  Crear prompt y barrel.
-3.  Crear StreamingResponseUseCase.
-4.  Añadir pruebas del caso.
-5.  Crear interacción CLI.
-6.  Implementar salida, métricas y errores parciales.
-7.  Integrar opción 4 del menú.
-8.  Componer el caso en src/main.ts.
-9.  Añadir pruebas del adaptador e integración.
-10. Actualizar documentación.
-11. Ejecutar typecheck, tests y build.

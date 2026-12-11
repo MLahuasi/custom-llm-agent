@@ -5,6 +5,7 @@ import type {
   StreamingResponseInteractionPort,
 } from '../../application/index.js';
 import { preview } from '../../application/index.js';
+import { AppError } from '../../shared/index.js';
 import { runLlmSelector } from './llm-selector.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
@@ -81,7 +82,8 @@ export class StreamingResponseCliInteraction
     this.output.write('║    Streaming Response    ║\n');
     this.output.write('╚══════════════════════════╝\n');
     this.output.write(
-      '⚡ Validando respuesta incremental para mejorar la experiencia de usuario.\n\n',
+      '⚡ Respuesta incremental para mejorar la experiencia de usuario.\n' +
+        '🤖 Objetivo del agente: ayudar con documentación técnica, programación y análisis de código.\n\n',
     );
     this.output.write(`Pregunta: ${preview(question)}\n`);
     this.output.write('Respuesta en tiempo real: ');
@@ -150,8 +152,41 @@ export function writeStreamingResponseResult(
  */
 export function writeStreamingResponseError(
   write: StreamingResponseWrite,
+  error?: unknown,
 ): void {
   // The partial response remains visible; only a safe recovery message is added.
-  write('\n⚠️ El proveedor no pudo completar el streaming.\n');
+  write('\n⚠️ No se pudo completar el streaming.\n');
+  if (error instanceof AppError) {
+    write(`${streamingErrorCause(error)}\n`);
+    const providerMessage = error.context?.providerMessage;
+    if (typeof providerMessage === 'string') {
+      write(`Detalle del proveedor: ${providerMessage}\n`);
+    }
+    write(`Código: ${error.code}\n`);
+  } else {
+    write('Causa: el proveedor no pudo iniciar o completar la respuesta.\n');
+  }
   write('La respuesta parcial se conserva. No se muestran métricas finales.\n');
+}
+
+/**
+ * Converts a normalized provider error into a safe explanation for the CLI user.
+ * @param error Application error raised by the streaming use case.
+ * @returns User-facing cause without provider payloads or credentials.
+ */
+function streamingErrorCause(error: AppError): string {
+  switch (error.code) {
+    case 'LLM_PROVIDER_INVALID_REQUEST':
+      return 'Causa: el proveedor rechazó los parámetros de la solicitud.';
+    case 'LLM_PROVIDER_AUTHENTICATION_ERROR':
+      return 'Causa: las credenciales o permisos del proveedor no son válidos.';
+    case 'LLM_PROVIDER_MODEL_NOT_FOUND':
+      return 'Causa: el modelo seleccionado no está disponible para el proveedor.';
+    case 'LLM_PROVIDER_RATE_LIMITED':
+      return 'Causa: se alcanzó el límite de uso o la cuota del proveedor.';
+    case 'LLM_PROVIDER_UNAVAILABLE':
+      return 'Causa: el proveedor no está disponible temporalmente.';
+    default:
+      return 'Causa: el proveedor no pudo iniciar o completar la respuesta.';
+  }
 }

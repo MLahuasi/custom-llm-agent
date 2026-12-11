@@ -5,7 +5,7 @@ import type {
   ResponseFunctionToolCall,
   ResponseInput,
 } from 'openai/resources/responses/responses.js';
-import { AppError } from '../../../../shared/index.js';
+import { AppError, createProviderError } from '../../../../shared/index.js';
 import { getLlmDefaults } from '../../../../shared/index.js';
 import type {
   EmbeddingClient,
@@ -25,8 +25,6 @@ import {
   mapToolResult,
   mapTools,
 } from './mappers.js';
-
-const PROVIDER_ERROR_CODE = 'LLM_PROVIDER_ERROR';
 
 /** Implements chat and embeddings through the OpenAI Responses API. */
 export class OpenAiClient implements LlmClient, EmbeddingClient {
@@ -288,13 +286,18 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         request.onChunk,
       );
       const response = streamed.response;
-      validateResponse(response);
+      // Streaming reconstructs text from deltas, so output_text may be absent.
+      validateResponse(response, false);
       const usage = normalizeUsage(response);
       usageAccumulator.addRequest(usage.inputTokens, usage.outputTokens);
 
       // Prefer streamed text while retaining the completed response as fallback.
       const responseText = normalizeText(
-        streamed.text.length > 0 ? streamed.text : response.output_text,
+        streamed.text.length > 0
+          ? streamed.text
+          : typeof response.output_text === 'string'
+            ? response.output_text
+            : '',
       );
       if (responseText.length > 0) {
         textParts.push(responseText);
@@ -384,11 +387,8 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         ...(instructions !== undefined ? { instructions } : {}),
         ...(tools.length > 0 ? { tools } : {}),
       });
-    } catch {
-      throw new AppError(
-        'The LLM provider request failed.',
-        PROVIDER_ERROR_CODE,
-      );
+    } catch (error) {
+      throw createProviderError(error, 'openai', 'request');
     }
   }
 
@@ -408,6 +408,11 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     maxTokens: number | undefined,
     onChunk: LlmRequest['onChunk'],
   ): Promise<StreamResult> {
+    let lastEventType: string | undefined;
+    let textDeltaCount = 0;
+    let receivedCompletedEvent = false;
+    let response: Response | undefined;
+
     try {
       // Consume one limiter unit immediately before opening the physical stream.
       this.dependencies.limiter?.consume();
@@ -422,11 +427,13 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       const callbackPromises: Promise<unknown>[] = [];
       const toolCalls = new Map<number, ResponseFunctionToolCall>();
       let text = '';
-      let response: Response | undefined;
 
       // Reconstruct text, function-call arguments, and the completed response event.
       for await (const event of stream) {
+        lastEventType = event.type;
+
         if (event.type === 'response.output_text.delta') {
+          textDeltaCount += 1;
           text += event.delta;
           if (onChunk !== undefined) {
             callbackPromises.push(Promise.resolve(onChunk(event.delta)));
@@ -453,6 +460,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         }
 
         if (event.type === 'response.completed') {
+          receivedCompletedEvent = true;
           response = event.response;
           continue;
         }
@@ -480,14 +488,20 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         toolCalls: [...toolCalls.values()],
       };
     } catch (error) {
+      // Trace only safe stream metadata; never log prompts, chunks, credentials, or payloads.
+      /* console.error('[OpenAI streaming trace]', {
+        errorCode: error instanceof AppError ? error.code : 'LLM_STREAM_PROVIDER_ERROR',
+        lastEventType,
+        textDeltaCount,
+        receivedCompletedEvent,
+        responseStatus: response?.status,
+      }); */
+
       if (error instanceof AppError) {
         throw error;
       }
 
-      throw new AppError(
-        'The LLM provider stream failed.',
-        'LLM_STREAM_PROVIDER_ERROR',
-      );
+      throw createProviderError(error, 'openai', 'stream');
     }
   }
 
@@ -525,16 +539,34 @@ function normalizeText(text: string): string {
 /**
  * Validates the safe Responses fields consumed by the adapter.
  * @param response OpenAI response to validate.
+ * @param requireOutputText Whether the completed response must include output_text.
  */
-function validateResponse(response: Response): void {
+function validateResponse(response: Response, requireOutputText = true): void {
   if (response.status !== undefined && response.status !== 'completed') {
+    /* console.error('[OpenAI streaming trace]', {
+      stage: 'validateResponse',
+      reason: 'incomplete_status',
+      responseStatus: response.status,
+      outputIsArray: Array.isArray(response.output),
+      outputTextType: typeof response.output_text,
+    }); */
     throw new AppError(
       'The LLM provider returned an incomplete response.',
       'LLM_PROVIDER_ERROR',
     );
   }
 
-  if (!Array.isArray(response.output) || typeof response.output_text !== 'string') {
+  if (
+    !Array.isArray(response.output) ||
+    (requireOutputText && typeof response.output_text !== 'string')
+  ) {
+    /* console.error('[OpenAI streaming trace]', {
+      stage: 'validateResponse',
+      reason: 'invalid_shape',
+      responseStatus: response.status,
+      outputIsArray: Array.isArray(response.output),
+      outputTextType: typeof response.output_text,
+    }); */
     throw new AppError(
       'The LLM provider returned an invalid response.',
       'LLM_INVALID_RESPONSE',
@@ -557,6 +589,12 @@ function normalizeUsage(response: Response): {
   }
 
   if (!isNonNegativeInteger(usage.input_tokens) || !isNonNegativeInteger(usage.output_tokens)) {
+    /* console.error('[OpenAI streaming trace]', {
+      stage: 'normalizeUsage',
+      reason: 'invalid_usage_shape',
+      inputTokensType: typeof usage.input_tokens,
+      outputTokensType: typeof usage.output_tokens,
+    }); */
     throw new AppError(
       'The LLM provider returned invalid usage metrics.',
       'LLM_INVALID_RESPONSE',

@@ -4,7 +4,11 @@ import type {
   ChatCompletionMessageToolCall,
   ChatCompletionMessageParam,
 } from 'groq-sdk/resources/chat/completions.js';
-import { AppError, getLlmDefaults } from '../../../../shared/index.js';
+import {
+  AppError,
+  createProviderError,
+  getLlmDefaults,
+} from '../../../../shared/index.js';
 import type {
   LlmClient,
   LlmRequest,
@@ -22,8 +26,6 @@ import {
   mapToolResult,
   mapTools,
 } from './mappers.js';
-
-const PROVIDER_ERROR_CODE = 'LLM_PROVIDER_ERROR';
 
 /** Implements Groq Chat Completions through the neutral LLM contract. */
 export class GroqClient implements LlmClient {
@@ -163,10 +165,7 @@ export class GroqClient implements LlmClient {
         throw error;
       }
 
-      throw new AppError(
-        'The LLM provider request failed.',
-        PROVIDER_ERROR_CODE,
-      );
+      throw createProviderError(error, 'groq', 'request');
     }
   }
 
@@ -278,10 +277,7 @@ export class GroqClient implements LlmClient {
         throw error;
       }
 
-      throw new AppError(
-        'The LLM provider stream failed.',
-        'LLM_STREAM_PROVIDER_ERROR',
-      );
+      throw createProviderError(error, 'groq', 'stream');
     }
   }
 
@@ -306,11 +302,8 @@ export class GroqClient implements LlmClient {
         max_completion_tokens: maxTokens ?? this.defaultMaxTokens,
         ...(tools.length > 0 ? { tools } : {}),
       });
-    } catch {
-      throw new AppError(
-        'The LLM provider request failed.',
-        PROVIDER_ERROR_CODE,
-      );
+    } catch (error) {
+      throw createProviderError(error, 'groq', 'request');
     }
   }
 
@@ -394,10 +387,7 @@ export class GroqClient implements LlmClient {
         throw error;
       }
 
-      throw new AppError(
-        'The LLM provider stream failed.',
-        'LLM_STREAM_PROVIDER_ERROR',
-      );
+      throw createProviderError(error, 'groq', 'stream');
     }
   }
 
