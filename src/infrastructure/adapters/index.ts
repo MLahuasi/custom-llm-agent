@@ -13,5 +13,12 @@ export {
   readLlmCatalogCsv,
   SqliteLlmCatalogAdapter,
 } from './persistence/index.js';
-export { FileSystemToolActions } from './tools/index.js';
+export {
+  EXCLUDED_DIRECTORY_NAMES,
+  FIND_FILE_DEFINITION,
+  FileSystemToolActions,
+  LIST_FILES_DEFINITION,
+  createFindFileTool,
+  createListFilesTool,
+} from './tools/index.js';
 export type { FileToolOptions } from './tools/index.js';

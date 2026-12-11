@@ -1,9 +1,10 @@
-import { realpath } from 'node:fs/promises';
+import { readdir, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 
 import {
   CUSTOM_TOOL_ERROR_CODES,
 } from '../../../../application/index.js';
+import type { LlmToolCall } from '../../../../application/index.js';
 import { AppError } from '../../../../shared/index.js';
 import type { FileToolOptions } from './contracts.js';
 
@@ -48,7 +49,11 @@ export class FileSystemToolActions {
     });
   }
 
-  /** Returns the immutable options used by the filesystem tool composition. */
+  /**
+   * Returns the immutable options used by the filesystem tool composition.
+   *
+   * @returns Validated filesystem root and safety limits.
+   */
   public getOptions(): Readonly<FileToolOptions> {
     return this.options;
   }
@@ -106,9 +111,232 @@ export class FileSystemToolActions {
       EXCLUDED_DIRECTORY_NAMES.has(entryName)
     );
   }
+
+  /**
+   * Lists visible regular files directly inside a safe directory.
+   *
+   * @param call Provider-neutral invocation containing optional path and extension.
+   * @returns JSON result safe to send back to an LLM.
+   */
+  public async listFiles(call: LlmToolCall): Promise<string> {
+    // Validate untrusted arguments before resolving or reading any path.
+    const argumentsResult = parseListFilesArguments(call?.arguments);
+    if (!argumentsResult.success) {
+      return serializeFailure('list_files', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+    }
+
+    try {
+      // Resolve and validate the directory before reading any entries.
+      const directory = await this.resolveSafePath(argumentsResult.path ?? '.');
+      if (!(await stat(directory)).isDirectory()) {
+        return serializeFailure('list_files', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+      }
+
+      const entries = await readdir(directory, { withFileTypes: true });
+      const files: string[] = [];
+      for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
+        // Hidden and dependency/build entries are never traversed or returned.
+        if (this.isExcludedEntry(entry.name)) {
+          continue;
+        }
+        if (argumentsResult.extension && !matchesExtension(entry.name, argumentsResult.extension)) {
+          continue;
+        }
+
+        const entryPath = resolve(directory, entry.name);
+        try {
+          const safeEntry = await this.resolveSafePath(entryPath);
+          if ((await stat(safeEntry)).isFile()) {
+            files.push(await this.toPublicPath(safeEntry));
+          }
+        } catch {
+          // Unsafe or unavailable entries are omitted without exposing details.
+        }
+        if (files.length >= this.options.maxFileResults) {
+          break;
+        }
+      }
+
+      return JSON.stringify({
+        success: true,
+        operation: 'list_files',
+        files,
+        truncated: files.length >= this.options.maxFileResults,
+      });
+    } catch {
+      return serializeFailure('list_files', CUSTOM_TOOL_ERROR_CODES.executionFailed);
+    }
+  }
+
+  /**
+   * Finds visible files by exact basename under a safe directory.
+   *
+   * @param call Provider-neutral invocation containing file_name and optional path.
+   * @returns JSON result safe to send back to an LLM.
+   */
+  public async findFile(call: LlmToolCall): Promise<string> {
+    // Validate untrusted arguments before resolving or traversing any path.
+    const argumentsResult = parseFindFileArguments(call?.arguments);
+    if (!argumentsResult.success) {
+      return serializeFailure('find_file', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+    }
+
+    try {
+      // Resolve and validate the starting directory before traversal.
+      const startingDirectory = await this.resolveSafePath(argumentsResult.path ?? '.');
+      if (!(await stat(startingDirectory)).isDirectory()) {
+        return serializeFailure('find_file', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+      }
+
+      // Traverse breadth-first while retaining canonical directories to avoid
+      // repeated work and cycles through internal symlinks.
+      const pendingDirectories = [startingDirectory];
+      const visitedDirectories = new Set<string>();
+      const files: string[] = [];
+      while (pendingDirectories.length > 0 && files.length < this.options.maxFileResults) {
+        // Read one safe directory and validate every child before using it.
+        const directory = pendingDirectories.shift() as string;
+        if (visitedDirectories.has(directory)) {
+          continue;
+        }
+        visitedDirectories.add(directory);
+        const entries = await readdir(directory, { withFileTypes: true });
+        for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
+          if (this.isExcludedEntry(entry.name)) {
+            continue;
+          }
+
+          const entryPath = resolve(directory, entry.name);
+          let safeEntry: string;
+          try {
+            safeEntry = await this.resolveSafePath(entryPath);
+          } catch {
+            continue;
+          }
+
+          // Resolve metadata only after the child has passed the root check.
+          const entryStats = await stat(safeEntry);
+          if (entryStats.isDirectory()) {
+            pendingDirectories.push(safeEntry);
+          } else if (entryStats.isFile() && entry.name === argumentsResult.fileName) {
+            files.push(await this.toPublicPath(safeEntry));
+            if (files.length >= this.options.maxFileResults) {
+              break;
+            }
+          }
+        }
+      }
+
+      return JSON.stringify({
+        success: true,
+        operation: 'find_file',
+        files,
+        truncated: files.length >= this.options.maxFileResults,
+      });
+    } catch {
+      return serializeFailure('find_file', CUSTOM_TOOL_ERROR_CODES.executionFailed);
+    }
+  }
+
+  /** Converts a canonical path to a root-relative model-facing path. */
+  private async toPublicPath(canonicalPath: string): Promise<string> {
+    const canonicalRoot = await realpath(this.options.projectRoot);
+    return relative(canonicalRoot, canonicalPath) || '.';
+  }
 }
 
-/** Checks whether a configured safety limit is a positive integer. */
+/**
+ * Checks whether a configured safety limit is a positive integer.
+ *
+ * @param value Candidate limit.
+ * @returns Whether the value is a positive integer.
+ */
 function isPositiveInteger(value: number): boolean {
   return Number.isInteger(value) && value > 0;
+}
+
+/**
+ * Validates list_files arguments without touching the filesystem.
+ *
+ * @param argumentsValue Untrusted tool arguments.
+ * @returns Parsed arguments or a validation failure.
+ */
+function parseListFilesArguments(argumentsValue: unknown):
+  | { success: true; path?: string; extension?: string }
+  | { success: false } {
+  if (!isArgumentsObject(argumentsValue)) {
+    return { success: false };
+  }
+  const pathValue = argumentsValue.path;
+  const extensionValue = argumentsValue.extension;
+  if (
+    (pathValue !== undefined && typeof pathValue !== 'string') ||
+    (extensionValue !== undefined && typeof extensionValue !== 'string')
+  ) {
+    return { success: false };
+  }
+  return {
+    success: true,
+    path: pathValue as string | undefined,
+    extension: extensionValue as string | undefined,
+  };
+}
+
+/**
+ * Validates find_file arguments without touching the filesystem.
+ *
+ * @param argumentsValue Untrusted tool arguments.
+ * @returns Parsed arguments or a validation failure.
+ */
+function parseFindFileArguments(argumentsValue: unknown):
+  | { success: true; fileName: string; path?: string }
+  | { success: false } {
+  if (!isArgumentsObject(argumentsValue)) {
+    return { success: false };
+  }
+  const fileName = argumentsValue.file_name;
+  const pathValue = argumentsValue.path;
+  if (
+    typeof fileName !== 'string' ||
+    fileName.trim().length === 0 ||
+    fileName.includes('/') ||
+    fileName.includes('\\') ||
+    (pathValue !== undefined && typeof pathValue !== 'string')
+  ) {
+    return { success: false };
+  }
+  return { success: true, fileName, path: pathValue as string | undefined };
+}
+
+/**
+ * Checks that an untrusted tool argument payload is an object shape.
+ *
+ * @param value Untrusted argument payload.
+ * @returns Whether the payload can be read as tool arguments.
+ */
+function isArgumentsObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Checks an optional extension against a file basename.
+ *
+ * @param fileName File basename to inspect.
+ * @param extension Requested extension.
+ * @returns Whether the basename ends with the requested extension.
+ */
+function matchesExtension(fileName: string, extension: string): boolean {
+  const normalizedExtension = extension.startsWith('.') ? extension : `.${extension}`;
+  return fileName.endsWith(normalizedExtension);
+}
+
+/**
+ * Serializes an internal operation failure without filesystem details.
+ *
+ * @param operation Public operation name.
+ * @param code Safe application error code.
+ * @returns JSON error result for the model.
+ */
+function serializeFailure(operation: string, code: string): string {
+  return JSON.stringify({ success: false, operation, error: { code } });
 }

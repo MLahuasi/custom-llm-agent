@@ -8,7 +8,12 @@ import type {
 export interface CustomTool {
   /** Definition exposed to an LLM provider. */
   readonly definition: LlmToolDefinition;
-  /** Executes one invocation after the registry has selected this tool. */
+  /**
+   * Executes one invocation after the registry has selected this tool.
+   *
+   * @param call Provider-neutral tool invocation.
+   * @returns Handler result suitable for the neutral tool executor.
+   */
   execute(call: LlmToolCall): Promise<unknown>;
 }
 
