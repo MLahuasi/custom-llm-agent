@@ -49,6 +49,10 @@ export {
   SystemPromptUseCase,
   type SystemPromptResult,
 } from './use-cases/index.js';
+export {
+  StreamingResponseUseCase,
+  type StreamingResponseResult,
+} from './use-cases/index.js';
 
 export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
