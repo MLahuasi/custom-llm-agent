@@ -1,6 +1,6 @@
 # SPEC 15 — Módulo reutilizable de conversaciones
 
-> **Estado:** Draft
+> **Estado:** Aprobado
 > **Depende de:** SPEC 08, SPEC 12, SPEC 14
 > **Fecha:** 2026-12-10
 > **Objetivo:** Implementar un servicio de conversaciones en memoria que reutilice el contrato neutral LLM para enviar turnos secuenciales, conservar historial exitoso y acumular estadísticas sin acoplarse a proveedores ni a la CLI.
@@ -60,9 +60,7 @@ La configuración se valida al construir el servicio. Cada límite definido debe
 ### Executor
 
 ```ts
-type ConversationExecutor = (
-  request: LlmRequest,
-) => Promise<LlmResponse>;
+type ConversationExecutor = (request: LlmRequest) => Promise<LlmResponse>;
 ```
 
 El executor se recibe en el constructor y no cambia durante la vida de la conversación. Puede envolver `LlmClient.ask()` o `LlmClient.stream()`.
@@ -99,10 +97,10 @@ El historial conserva únicamente mensajes `user` y `assistant` de turnos comple
 
 ```ts
 const CONVERSATION_ERROR_CODES = {
-  emptyPrompt: 'CONVERSATION_EMPTY_PROMPT',
-  invalidConfiguration: 'CONVERSATION_INVALID_CONFIGURATION',
-  invalidToolConfiguration: 'CONVERSATION_INVALID_TOOL_CONFIGURATION',
-  sendInProgress: 'CONVERSATION_SEND_IN_PROGRESS',
+  emptyPrompt: "CONVERSATION_EMPTY_PROMPT",
+  invalidConfiguration: "CONVERSATION_INVALID_CONFIGURATION",
+  invalidToolConfiguration: "CONVERSATION_INVALID_TOOL_CONFIGURATION",
+  sendInProgress: "CONVERSATION_SEND_IN_PROGRESS",
 } as const;
 ```
 
@@ -179,13 +177,13 @@ Los errores deben ser `AppError` y no incluir prompts, credenciales ni detalles 
 
 ## Riesgos
 
-| Riesgo | Mitigación |
-| --- | --- |
-| El historial crece sin límite. | Dejar el recorte fuera de esta spec y exponer la estimación de contexto. |
+| Riesgo                                      | Mitigación                                                                  |
+| ------------------------------------------- | --------------------------------------------------------------------------- |
+| El historial crece sin límite.              | Dejar el recorte fuera de esta spec y exponer la estimación de contexto.    |
 | Un executor reutilizado mezcla proveedores. | El consumidor crea una instancia por conversación y el executor queda fijo. |
-| Se duplican tipos neutrales. | Reutilizar exclusivamente `src/application/ports/llm/`. |
-| Una respuesta fallida deja estado parcial. | Confirmar historial y métricas solo después de completar el executor. |
-| Se exponen errores internos. | Usar códigos `AppError` estables y mensajes seguros. |
+| Se duplican tipos neutrales.                | Reutilizar exclusivamente `src/application/ports/llm/`.                     |
+| Una respuesta fallida deja estado parcial.  | Confirmar historial y métricas solo después de completar el executor.       |
+| Se exponen errores internos.                | Usar códigos `AppError` estables y mensajes seguros.                        |
 
 ## Lo que **no** está incluido en este spec
 
@@ -197,3 +195,16 @@ Los errores deben ser `AppError` y no incluir prompts, credenciales ni detalles 
 - Cambio de modelo durante una conversación.
 - Cambios a SDKs, adaptadores o contratos LLM.
 - Cambios funcionales en opciones del menú.
+
+---
+
+Plan
+
+1. Crear contratos, errores y barrel del módulo.
+2. Implementar validaciones seguras.
+3. Implementar send() con concurrencia, requests e historial.
+4. Implementar estadísticas, estimación de contexto y clear().
+5. Añadir pruebas unitarias.
+6. Exportar desde los barrels.
+7. Actualizar documentación.
+8. Ejecutar typecheck, tests y build.
