@@ -12,6 +12,7 @@ import {
   writeStreamingResponseError,
   writeStreamingResponseResult,
 } from '../../../src/presentation/index.js';
+import { AppError } from '../../../src/shared/index.js';
 
 /** Creates deterministic selector options for Streaming Response tests. */
 function createSelector(): LlmSelectorService {
@@ -205,5 +206,21 @@ describe('Streaming Response CLI', () => {
     expect(lines.join('')).toContain('No se pudo completar el streaming.');
     expect(lines.join('')).toContain('Causa: el proveedor no pudo iniciar o completar la respuesta.');
     expect(lines.join('')).not.toContain('stack');
+  });
+
+  it('exposes the sanitized provider cause for an unspecified error', () => {
+    const lines: string[] = [];
+    const error = new AppError(
+      'Internal provider error.',
+      'LLM_STREAM_PROVIDER_ERROR',
+      { context: { providerMessage: 'The model does not support streaming.' } },
+    );
+
+    writeStreamingResponseError((message) => lines.push(message), error);
+
+    expect(lines.join('')).toContain(
+      'Detalle del proveedor: The model does not support streaming.',
+    );
+    expect(lines.join('')).not.toContain('Internal provider error.');
   });
 });

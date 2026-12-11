@@ -3,12 +3,12 @@ import type {
   LlmSelectorService,
   StreamingResponseResult,
   StreamingResponseInteractionPort,
-} from '../../application/index.js';
-import { preview } from '../../application/index.js';
-import { AppError } from '../../shared/index.js';
-import { runLlmSelector } from './llm-selector.js';
-import type { Interface as ReadlineInterface } from 'node:readline/promises';
-import type { Writable } from 'node:stream';
+} from "../../application/index.js";
+import { preview } from "../../application/index.js";
+import { AppError } from "../../shared/index.js";
+import { runLlmSelector } from "./llm-selector.js";
+import type { Interface as ReadlineInterface } from "node:readline/promises";
+import type { Writable } from "node:stream";
 
 /** Dependencies required by the Streaming Response CLI interaction adapter. */
 export interface StreamingResponseCliInteractionDependencies {
@@ -18,9 +18,7 @@ export interface StreamingResponseCliInteractionDependencies {
 }
 
 /** Adapts the shared CLI session to the Streaming Response interaction port. */
-export class StreamingResponseCliInteraction
-  implements StreamingResponseInteractionPort
-{
+export class StreamingResponseCliInteraction implements StreamingResponseInteractionPort {
   private readonly output: Writable;
 
   /** Creates an interaction adapter using the menu's shared readline session.
@@ -55,7 +53,7 @@ export class StreamingResponseCliInteraction
 
       try {
         question = await this.dependencies.readline.question(
-          'Ingresa tu pregunta para validar el streaming: ',
+          "Ingresa tu pregunta para validar el streaming: ",
         );
       } catch {
         // Readline closure and input failures return control to the menu safely.
@@ -68,7 +66,7 @@ export class StreamingResponseCliInteraction
       }
 
       // Empty input is retried without reaching guardrails or an LLM client.
-      this.output.write('Debe ingresar una pregunta.\n');
+      this.output.write("Debe ingresar una pregunta.\n");
     }
   }
 
@@ -78,15 +76,15 @@ export class StreamingResponseCliInteraction
    */
   public beginResponse(question: string): void {
     // Explain that this execution validates incremental delivery for the user experience.
-    this.output.write('\n╔══════════════════════════╗\n');
-    this.output.write('║    Streaming Response    ║\n');
-    this.output.write('╚══════════════════════════╝\n');
+    this.output.write("\n╔══════════════════════════╗\n");
+    this.output.write("║    Streaming Response    ║\n");
+    this.output.write("╚══════════════════════════╝\n");
     this.output.write(
-      '⚡ Respuesta incremental para mejorar la experiencia de usuario.\n' +
-        '🤖 Objetivo del agente: ayudar con documentación técnica, programación y análisis de código.\n\n',
+      "⚡ Respuesta incremental para mejorar la experiencia de usuario.\n" +
+        "🤖 Objetivo del agente: ayudar con documentación técnica, programación y análisis de código.\n\n",
     );
     this.output.write(`Pregunta: ${preview(question)}\n`);
-    this.output.write('Respuesta en tiempo real: ');
+    this.output.write("Respuesta en tiempo real: ");
   }
 
   /** Writes one streamed chunk directly to the shared output stream.
@@ -110,15 +108,15 @@ export function writeStreamingResponseResult(
   result: StreamingResponseResult,
   write: StreamingResponseWrite,
 ): void {
-  if (result.status === 'cancelled') {
-    write('\nStreaming Response cancelado.\n');
+  if (result.status === "cancelled") {
+    write("\nStreaming Response cancelado.\n");
     return;
   }
 
-  if (result.status === 'rejected') {
-    write('\n\u001B[90m────────────────────────────────────────\u001B[0m\n');
-    write('⚠️ La pregunta fue rechazada por Guardrails.\n');
-    write('No se realizó ninguna llamada LLM.\n');
+  if (result.status === "rejected") {
+    write("\n\u001B[90m────────────────────────────────────────\u001B[0m\n");
+    write("⚠️ La pregunta fue rechazada por Guardrails.\n");
+    write("No se realizó ninguna llamada LLM.\n");
     if (result.guardrail.code) {
       write(`Código: ${result.guardrail.code}\n`);
     }
@@ -128,22 +126,20 @@ export function writeStreamingResponseResult(
     if (result.guardrail.reason) {
       write(`Razón: ${preview(result.guardrail.reason)}\n`);
     }
-    write(
-      `Pregunta sanitizada: ${preview(result.guardrail.sanitized)}\n`,
-    );
+    write(`Pregunta sanitizada: ${preview(result.guardrail.sanitized)}\n`);
     return;
   }
 
   const { usage } = result.response;
   // Finish the live section with metrics only; response.text was already streamed.
-  write('\n\n────────────────────────────────────────\n');
+  write("\n\n────────────────────────────────────────\n");
   write(`Pregunta: ${preview(result.sanitizedQuestion)}\n`);
   write(`🧾 Tokens Entrada: ${usage.inputTokens}\n`);
   write(`🧾 Tokens Salida: ${usage.outputTokens}\n`);
   write(`🏢 Proveedor: ${usage.provider}\n`);
   write(`🤖 Modelo: ${usage.model}\n`);
   write(`📡 Requests físicos: ${usage.providerRequests}\n`);
-  write('────────────────────────────────────────\n');
+  write("────────────────────────────────────────\n");
 }
 
 /** Writes a safe alert after a provider failure that may have emitted chunks.
@@ -155,18 +151,22 @@ export function writeStreamingResponseError(
   error?: unknown,
 ): void {
   // The partial response remains visible; only a safe recovery message is added.
-  write('\n⚠️ No se pudo completar el streaming.\n');
+  write("\n⚠️ No se pudo completar el streaming.\n");
   if (error instanceof AppError) {
     write(`${streamingErrorCause(error)}\n`);
-    const providerMessage = error.context?.providerMessage;
-    if (typeof providerMessage === 'string') {
-      write(`Detalle del proveedor: ${providerMessage}\n`);
+    // Expose the sanitized provider explanation only when no specific category exists.
+    if (
+      (error.code === "LLM_STREAM_PROVIDER_ERROR" ||
+        error.code === "LLM_PROVIDER_ERROR") &&
+      typeof error.context?.providerMessage === "string"
+    ) {
+      write(`Detalle del proveedor: ${error.context.providerMessage}\n`);
     }
     write(`Código: ${error.code}\n`);
   } else {
-    write('Causa: el proveedor no pudo iniciar o completar la respuesta.\n');
+    write("Causa: el proveedor no pudo iniciar o completar la respuesta.\n");
   }
-  write('La respuesta parcial se conserva. No se muestran métricas finales.\n');
+  write("La respuesta parcial se conserva. No se muestran métricas finales.\n");
 }
 
 /**
@@ -176,17 +176,17 @@ export function writeStreamingResponseError(
  */
 function streamingErrorCause(error: AppError): string {
   switch (error.code) {
-    case 'LLM_PROVIDER_INVALID_REQUEST':
-      return 'Causa: el proveedor rechazó los parámetros de la solicitud.';
-    case 'LLM_PROVIDER_AUTHENTICATION_ERROR':
-      return 'Causa: las credenciales o permisos del proveedor no son válidos.';
-    case 'LLM_PROVIDER_MODEL_NOT_FOUND':
-      return 'Causa: el modelo seleccionado no está disponible para el proveedor.';
-    case 'LLM_PROVIDER_RATE_LIMITED':
-      return 'Causa: se alcanzó el límite de uso o la cuota del proveedor.';
-    case 'LLM_PROVIDER_UNAVAILABLE':
-      return 'Causa: el proveedor no está disponible temporalmente.';
+    case "LLM_PROVIDER_INVALID_REQUEST":
+      return "Causa: el proveedor rechazó los parámetros de la solicitud.";
+    case "LLM_PROVIDER_AUTHENTICATION_ERROR":
+      return "Causa: las credenciales o permisos del proveedor no son válidos.";
+    case "LLM_PROVIDER_MODEL_NOT_FOUND":
+      return "Causa: el modelo seleccionado no está disponible para el proveedor.";
+    case "LLM_PROVIDER_RATE_LIMITED":
+      return "Causa: se alcanzó el límite de uso o la cuota del proveedor.";
+    case "LLM_PROVIDER_UNAVAILABLE":
+      return "Causa: el proveedor no está disponible temporalmente.";
     default:
-      return 'Causa: el proveedor no pudo iniciar o completar la respuesta.';
+      return "Causa: el proveedor no pudo iniciar o completar la respuesta.";
   }
 }
