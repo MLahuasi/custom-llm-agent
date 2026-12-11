@@ -41,5 +41,8 @@ export type {
 } from './system-prompt.js';
 export {
   StreamingResponseCliInteraction,
+  writeStreamingResponseError,
+  writeStreamingResponseResult,
   type StreamingResponseCliInteractionDependencies,
+  type StreamingResponseWrite,
 } from './streaming-response.js';

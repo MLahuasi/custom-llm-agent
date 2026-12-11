@@ -1,6 +1,7 @@
 import type {
   LlmSelection,
   LlmSelectorService,
+  StreamingResponseResult,
   StreamingResponseInteractionPort,
 } from '../../application/index.js';
 import { preview } from '../../application/index.js';
@@ -93,4 +94,64 @@ export class StreamingResponseCliInteraction
   public writeChunk(chunk: string): void {
     this.output.write(chunk);
   }
+}
+
+/** Writes one Streaming Response result without duplicating streamed text. */
+export type StreamingResponseWrite = (message: string) => void;
+
+/** Renders the final state and metrics after a Streaming Response execution.
+ *
+ * @param result Result returned by the Streaming Response use case.
+ * @param write Output callback owned by the current CLI session.
+ */
+export function writeStreamingResponseResult(
+  result: StreamingResponseResult,
+  write: StreamingResponseWrite,
+): void {
+  if (result.status === 'cancelled') {
+    write('\nStreaming Response cancelado.\n');
+    return;
+  }
+
+  if (result.status === 'rejected') {
+    write('\n\u001B[90m────────────────────────────────────────\u001B[0m\n');
+    write('⚠️ La pregunta fue rechazada por Guardrails.\n');
+    write('No se realizó ninguna llamada LLM.\n');
+    if (result.guardrail.code) {
+      write(`Código: ${result.guardrail.code}\n`);
+    }
+    if (result.guardrail.patternId) {
+      write(`Patrón: ${result.guardrail.patternId}\n`);
+    }
+    if (result.guardrail.reason) {
+      write(`Razón: ${preview(result.guardrail.reason)}\n`);
+    }
+    write(
+      `Pregunta sanitizada: ${preview(result.guardrail.sanitized)}\n`,
+    );
+    return;
+  }
+
+  const { usage } = result.response;
+  // Finish the live section with metrics only; response.text was already streamed.
+  write('\n\n────────────────────────────────────────\n');
+  write(`Pregunta: ${preview(result.sanitizedQuestion)}\n`);
+  write(`🧾 Tokens Entrada: ${usage.inputTokens}\n`);
+  write(`🧾 Tokens Salida: ${usage.outputTokens}\n`);
+  write(`🏢 Proveedor: ${usage.provider}\n`);
+  write(`🤖 Modelo: ${usage.model}\n`);
+  write(`📡 Requests físicos: ${usage.providerRequests}\n`);
+  write('────────────────────────────────────────\n');
+}
+
+/** Writes a safe alert after a provider failure that may have emitted chunks.
+ *
+ * @param write Output callback owned by the current CLI session.
+ */
+export function writeStreamingResponseError(
+  write: StreamingResponseWrite,
+): void {
+  // The partial response remains visible; only a safe recovery message is added.
+  write('\n⚠️ El proveedor no pudo completar el streaming.\n');
+  write('La respuesta parcial se conserva. No se muestran métricas finales.\n');
 }
