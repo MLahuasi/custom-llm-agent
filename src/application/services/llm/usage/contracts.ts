@@ -1,4 +1,4 @@
-export type { LlmUsage } from '../../ports/index.js';
+export type { LlmUsage } from '../../../ports/index.js';
 
 /** Configuration for the in-memory LLM request limiter. */
 export interface LlmUsageLimiterOptions {

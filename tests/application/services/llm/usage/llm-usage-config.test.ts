@@ -3,8 +3,8 @@ import {
   DEFAULT_LLM_MAX_REQUESTS,
   DEFAULT_LLM_USAGE_WINDOW_MS,
   getLlmUsageConfig,
-} from '../../../../src/application/index.js';
-import { AppError } from '../../../../src/shared/index.js';
+} from '../../../../../src/application/index.js';
+import { AppError } from '../../../../../src/shared/index.js';
 
 afterEach(() => {
   delete process.env.LLM_MAX_REQUESTS;

@@ -1,6 +1,6 @@
 # SPEC 15 — Módulo reutilizable de conversaciones
 
-> **Estado:** Draft
+> **Estado:** Implementado
 > **Depende de:** SPEC 08, SPEC 12, SPEC 14
 > **Fecha:** 2026-12-10
 > **Objetivo:** Implementar un servicio de conversaciones en memoria que reutilice el contrato neutral LLM para enviar turnos secuenciales, conservar historial exitoso y acumular estadísticas sin acoplarse a proveedores ni a la CLI.
@@ -60,9 +60,7 @@ La configuración se valida al construir el servicio. Cada límite definido debe
 ### Executor
 
 ```ts
-type ConversationExecutor = (
-  request: LlmRequest,
-) => Promise<LlmResponse>;
+type ConversationExecutor = (request: LlmRequest) => Promise<LlmResponse>;
 ```
 
 El executor se recibe en el constructor y no cambia durante la vida de la conversación. Puede envolver `LlmClient.ask()` o `LlmClient.stream()`.
@@ -99,10 +97,10 @@ El historial conserva únicamente mensajes `user` y `assistant` de turnos comple
 
 ```ts
 const CONVERSATION_ERROR_CODES = {
-  emptyPrompt: 'CONVERSATION_EMPTY_PROMPT',
-  invalidConfiguration: 'CONVERSATION_INVALID_CONFIGURATION',
-  invalidToolConfiguration: 'CONVERSATION_INVALID_TOOL_CONFIGURATION',
-  sendInProgress: 'CONVERSATION_SEND_IN_PROGRESS',
+  emptyPrompt: "CONVERSATION_EMPTY_PROMPT",
+  invalidConfiguration: "CONVERSATION_INVALID_CONFIGURATION",
+  invalidToolConfiguration: "CONVERSATION_INVALID_TOOL_CONFIGURATION",
+  sendInProgress: "CONVERSATION_SEND_IN_PROGRESS",
 } as const;
 ```
 
@@ -135,28 +133,28 @@ Los errores deben ser `AppError` y no incluir prompts, credenciales ni detalles 
 
 ## Criterios de aceptación
 
-- [ ] Existe `ConversationService` bajo `src/application/services/conversation/`.
-- [ ] El servicio recibe un executor neutral por constructor.
-- [ ] La configuración de system prompt y límites no puede mutarse después de construirlo.
-- [ ] Un prompt vacío produce `CONVERSATION_EMPTY_PROMPT` sin invocar el executor.
-- [ ] Un límite no entero o no positivo produce `CONVERSATION_INVALID_CONFIGURATION`.
-- [ ] Tools sin executor, o executor sin tools, producen `CONVERSATION_INVALID_TOOL_CONFIGURATION`.
-- [ ] Un segundo `send()` concurrente produce `CONVERSATION_SEND_IN_PROGRESS`.
-- [ ] `clear()` durante un envío produce `CONVERSATION_SEND_IN_PROGRESS`.
-- [ ] La pregunta actual aparece solo en `prompt` y no se duplica en `history`.
-- [ ] El historial solo contiene turnos que finalizaron correctamente.
-- [ ] Un fallo del executor no modifica historial ni estadísticas.
-- [ ] `onChunk` se propaga al request del executor cuando se proporciona.
-- [ ] El resultado del executor se devuelve sin alterar sus métricas normalizadas.
-- [ ] Las estadísticas acumulan turnos, requests físicos y tokens.
-- [ ] Las estadísticas registran tools usados y llamadas del último turno.
-- [ ] La estimación de contexto incluye system prompt e historial y usa `Math.ceil(caracteres / 4)`.
-- [ ] `clear()` reinicia historial, estadísticas y tools del último turno.
-- [ ] No se duplican los contratos existentes de `src/application/ports/llm/`.
-- [ ] No se agregan persistencia, SDKs, variables de entorno ni dependencias.
-- [ ] Las pruebas no requieren red, credenciales ni proveedores activos.
-- [ ] Se actualizan README locales, `README.md`, `AGENTS.md` y `ARCHITECTURE.md`.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] Existe `ConversationService` bajo `src/application/services/conversation/`.
+- [x] El servicio recibe un executor neutral por constructor.
+- [x] La configuración de system prompt y límites no puede mutarse después de construirlo.
+- [x] Un prompt vacío produce `CONVERSATION_EMPTY_PROMPT` sin invocar el executor.
+- [x] Un límite no entero o no positivo produce `CONVERSATION_INVALID_CONFIGURATION`.
+- [x] Tools sin executor, o executor sin tools, producen `CONVERSATION_INVALID_TOOL_CONFIGURATION`.
+- [x] Un segundo `send()` concurrente produce `CONVERSATION_SEND_IN_PROGRESS`.
+- [x] `clear()` durante un envío produce `CONVERSATION_SEND_IN_PROGRESS`.
+- [x] La pregunta actual aparece solo en `prompt` y no se duplica en `history`.
+- [x] El historial solo contiene turnos que finalizaron correctamente.
+- [x] Un fallo del executor no modifica historial ni estadísticas.
+- [x] `onChunk` se propaga al request del executor cuando se proporciona.
+- [x] El resultado del executor se devuelve sin alterar sus métricas normalizadas.
+- [x] Las estadísticas acumulan turnos, requests físicos y tokens.
+- [x] Las estadísticas registran tools usados y llamadas del último turno.
+- [x] La estimación de contexto incluye system prompt e historial y usa `Math.ceil(caracteres / 4)`.
+- [x] `clear()` reinicia historial, estadísticas y tools del último turno.
+- [x] No se duplican los contratos existentes de `src/application/ports/llm/`.
+- [x] No se agregan persistencia, SDKs, variables de entorno ni dependencias.
+- [x] Las pruebas no requieren red, credenciales ni proveedores activos.
+- [x] Se actualizan README locales, `README.md`, `AGENTS.md` y `ARCHITECTURE.md`.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
 
 ## Decisiones tomadas y descartadas
 
@@ -179,13 +177,13 @@ Los errores deben ser `AppError` y no incluir prompts, credenciales ni detalles 
 
 ## Riesgos
 
-| Riesgo | Mitigación |
-| --- | --- |
-| El historial crece sin límite. | Dejar el recorte fuera de esta spec y exponer la estimación de contexto. |
+| Riesgo                                      | Mitigación                                                                  |
+| ------------------------------------------- | --------------------------------------------------------------------------- |
+| El historial crece sin límite.              | Dejar el recorte fuera de esta spec y exponer la estimación de contexto.    |
 | Un executor reutilizado mezcla proveedores. | El consumidor crea una instancia por conversación y el executor queda fijo. |
-| Se duplican tipos neutrales. | Reutilizar exclusivamente `src/application/ports/llm/`. |
-| Una respuesta fallida deja estado parcial. | Confirmar historial y métricas solo después de completar el executor. |
-| Se exponen errores internos. | Usar códigos `AppError` estables y mensajes seguros. |
+| Se duplican tipos neutrales.                | Reutilizar exclusivamente `src/application/ports/llm/`.                     |
+| Una respuesta fallida deja estado parcial.  | Confirmar historial y métricas solo después de completar el executor.       |
+| Se exponen errores internos.                | Usar códigos `AppError` estables y mensajes seguros.                        |
 
 ## Lo que **no** está incluido en este spec
 
@@ -197,3 +195,5 @@ Los errores deben ser `AppError` y no incluir prompts, credenciales ni detalles 
 - Cambio de modelo durante una conversación.
 - Cambios a SDKs, adaptadores o contratos LLM.
 - Cambios funcionales en opciones del menú.
+
+---

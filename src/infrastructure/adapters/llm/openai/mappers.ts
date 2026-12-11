@@ -10,7 +10,7 @@ import type {
   LlmToolDefinition,
 } from '../../../../application/index.js';
 import { AppError } from '../../../../shared/index.js';
-import type { ToolExecutionResult } from '../../../../application/services/llm-execution/index.js';
+import type { ToolExecutionResult } from '../../../../application/index.js';
 
 /** Contains input items and instructions mapped for OpenAI Responses. */
 export interface OpenAiMappedMessages {

@@ -182,6 +182,10 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
 - `LlmUsageLimiterService` applies an in-memory rolling window and throws `AppError` with code `LLM_USAGE_LIMIT_EXCEEDED` when the configured request budget is exhausted.
 - `LlmUsageTrackerService` stores defensive copies for the current process, aggregates requests and tokens by provider/model, and represents unknown model prices as `null` rather than zero.
 - Application service and port surfaces use explicit named exports through `src/application/services/index.ts` and `src/application/index.ts`; no SDK types cross the application boundary.
+- LLM-specific application services are grouped under `src/application/services/llm/`, with separate `execution`, `selection`, and `usage` modules and an explicit `llm/index.ts` barrel. The CLI selector remains under presentation because it owns readline interaction.
+- `ConversationService` is an application-level, provider-neutral in-memory coordinator. It receives a fixed executor and immutable system-prompt/LLM-limit configuration, confirms only successful user/assistant turns, and exposes defensive history and statistics views.
+- Conversation requests carry the current question only in `LlmRequest.prompt`; confirmed history is passed separately. Tools and their executor are an all-or-nothing per-turn configuration, concurrent sends and clearing are rejected, and executor failures leave history and statistics unchanged.
+- Conversation context estimation uses `Math.ceil(characters / 4)` over the configured system prompt and confirmed history. Persistence, automatic trimming, model switching, Chat, and Agentic Loop remain outside the conversation module.
 - The provider-neutral execution policy is documented in
   [`src/application/services/README.md`](src/application/services/README.md),
   while provider-specific execution behavior is documented in the LLM adapter

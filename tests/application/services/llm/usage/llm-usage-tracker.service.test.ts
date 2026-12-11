@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { LlmCatalogReader } from '../../../../src/application/ports/index.js';
-import { LlmUsageTrackerService } from '../../../../src/application/services/llm-usage/llm-usage-tracker.service.js';
+import type { LlmCatalogReader } from '../../../../../src/application/ports/index.js';
+import { LlmUsageTrackerService } from '../../../../../src/application/services/llm/usage/llm-usage-tracker.service.js';
 
 const catalog: LlmCatalogReader = {
   listActiveModels: () => [],

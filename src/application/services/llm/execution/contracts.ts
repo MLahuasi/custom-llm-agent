@@ -3,7 +3,7 @@ import type {
   LlmToolDefinition,
   LlmToolExecutor,
   LlmUsage,
-} from '../../ports/index.js';
+} from '../../../ports/index.js';
 
 /** Stable application error codes shared by all LLM adapters. */
 export const LLM_ERROR_CODES = {

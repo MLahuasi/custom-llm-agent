@@ -303,13 +303,30 @@ infraestructura.
 `maxTokensTools` para separar el límite de respuestas directas del límite de cada
 iteración que utilice tools.
 
-La política compartida de `src/application/services/llm-execution/` valida límites,
+La política compartida de `src/application/services/llm/execution/` valida límites,
 ejecuta tools en paralelo conservando el orden, deduplica llamadas, serializa
 resultados de forma segura y acumula requests y tokens sin depender de SDKs.
 
 `LlmUsageTrackerService` consulta el catálogo SQLite y congela el precio al
 registrar cada consumo. Cuando falta un precio, el costo correspondiente y el total
 se devuelven como `null`; no se interpreta como costo cero.
+
+### Servicio reutilizable de conversaciones
+
+`ConversationService`, disponible desde `src/application/services/conversation/`,
+coordina conversaciones en memoria sin acoplarse a proveedores ni a la CLI. Recibe
+un executor neutral, fija el system prompt y los límites al construirse y conserva
+solo los turnos que terminan correctamente.
+
+La pregunta actual se envía mediante `LlmRequest.prompt`; el historial confirmado se
+envía en `history` sin duplicarla. El servicio soporta tools y `onChunk` por turno,
+rechaza configuraciones incompletas, evita envíos concurrentes y expone estadísticas
+de turnos, requests físicos, tokens, tools y contexto estimado. Los mensajes de tools
+internos no forman parte del historial público.
+
+El estado es exclusivamente en memoria. `clear()` reinicia historial y estadísticas;
+no existe todavía persistencia, recorte automático de contexto, cambio de modelo ni
+integración con las opciones Chat o Agentic Loop del menú.
 
 `src/infrastructure/adapters/llm/anthropic/` implementa `AnthropicClient` con
 `ask`, streaming, historial, ejecución iterativa de tools —incluido el ciclo

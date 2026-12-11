@@ -1,4 +1,4 @@
-import { AppError } from '../../../shared/index.js';
+import { AppError } from '../../../../shared/index.js';
 import type {
   LlmUsageLimitStats,
   LlmUsageLimiterOptions,

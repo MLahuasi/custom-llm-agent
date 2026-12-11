@@ -1,4 +1,4 @@
-import { AppError } from '../../../shared/index.js';
+import { AppError } from '../../../../shared/index.js';
 
 /** Stable error codes raised while selecting or configuring an LLM client. */
 export const LLM_SELECTION_ERROR_CODES = {

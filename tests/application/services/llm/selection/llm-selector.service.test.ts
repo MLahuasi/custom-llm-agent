@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { LlmCatalogModel, LlmCatalogReader } from '../../../../src/application/index.js';
-import { LlmSelectorService } from '../../../../src/application/index.js';
+import type { LlmCatalogModel, LlmCatalogReader } from '../../../../../src/application/index.js';
+import { LlmSelectorService } from '../../../../../src/application/index.js';
 
 /** Builds a catalog row for selector tests. */
 function model(

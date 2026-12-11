@@ -1,4 +1,4 @@
-import { AppError, ENVIRONMENT_VARIABLES, optionalEnv } from '../../../shared/index.js';
+import { AppError, ENVIRONMENT_VARIABLES, optionalEnv } from '../../../../shared/index.js';
 import type { LlmUsageLimiterOptions } from './contracts.js';
 
 /** Default maximum number of LLM requests allowed in the rolling window. */

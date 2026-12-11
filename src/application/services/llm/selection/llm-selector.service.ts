@@ -2,11 +2,11 @@ import type {
   LlmCatalogModel,
   LlmCatalogReader,
   LlmSelection,
-} from '../../ports/index.js';
+} from '../../../ports/index.js';
 import {
   ENVIRONMENT_VARIABLES,
   optionalEnv,
-} from '../../../shared/index.js';
+} from '../../../../shared/index.js';
 
 /** Selects active catalog models from providers configured for this process. */
 export class LlmSelectorService {
