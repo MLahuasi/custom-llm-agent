@@ -76,3 +76,14 @@ export type {
   ConversationStats,
   ConversationTurnOptions,
 } from './conversation/index.js';
+
+export {
+  CUSTOM_TOOL_ERROR_CODES,
+  CustomToolRegistryService,
+  executeRegisteredToolCalls,
+} from './tools/index.js';
+export type {
+  CustomTool,
+  CustomToolErrorCode,
+  CustomToolRegistry,
+} from './tools/index.js';

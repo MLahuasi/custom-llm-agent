@@ -8,6 +8,21 @@ Esta carpeta contiene implementaciones de puertos para sistemas externos.
   Ollama y OpenAI.
 - [`persistence/README.md`](persistence/README.md): adaptadores de SQLite y
   almacenamiento vectorial previsto.
+- [`tools/filesystem/`](tools/filesystem/): acciones de custom tools de archivos,
+  acotadas por una raíz y límites inyectados.
 
 Cada módulo mantiene aislados los tipos del SDK o de la tecnología externa y
 expone únicamente los contratos definidos por la aplicación.
+
+## Custom tools de filesystem
+
+`tools/filesystem/` implementa las acciones read-only que consume el registro
+neutral de aplicación. La composición valida una raíz de proyecto y estos
+límites positivos: tamaño máximo de archivo, máximo de resultados de búsqueda,
+máximo de archivos recorridos y líneas de contexto.
+
+El adaptador resuelve la raíz y cada recurso con `realpath`, comprueba que el
+resultado permanezca dentro de la raíz y omite entradas ocultas, `node_modules`,
+`dist`, `build` y `coverage`. Sus cuatro definiciones son `list_files`,
+`find_file`, `read_file` y `search_file_content`. No permite escritura,
+borrado, ejecución de comandos, red ni acceso a bases de datos.

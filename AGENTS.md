@@ -89,6 +89,18 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
   views, context estimation uses `Math.ceil(characters / 4)`, and the module does
   not provide persistence, automatic trimming, model switching, Chat, or Agentic
   Loop integration.
+- Custom tools remain split by layer: contracts, registry and neutral execution
+  composition belong under `src/application/services/tools/`; filesystem access
+  belongs under `src/infrastructure/adapters/tools/filesystem/`. Keep definitions
+  provider-neutral and reuse `executeToolCalls()` instead of creating a second
+  multi-call policy.
+- The filesystem catalog is limited to `list_files`, `find_file`, `read_file` and
+  `search_file_content`. Require an injected project root and positive safety
+  limits, canonicalize existing paths with `realpath`, reject traversal and
+  external symlinks, and exclude hidden entries plus `node_modules`, `dist`,
+  `build` and `coverage`. Keep results serializable and safe for the model.
+- Custom filesystem tools are read-only and are not integrated with the menu,
+  Chat or Agentic Loop until a later approved spec.
 
 ## Technical decision protocol
 

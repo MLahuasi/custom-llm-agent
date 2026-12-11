@@ -1,0 +1,124 @@
+import type {
+  CustomTool,
+  LlmToolDefinition,
+} from "../../../../application/index.js";
+import { FileSystemToolActions } from "./filesystem-tool-actions.js";
+
+/** Neutral definition for the visible-file listing tool. */
+export const LIST_FILES_DEFINITION: LlmToolDefinition = Object.freeze({
+  name: "list_files",
+  description:
+    "List visible files in a project directory, optionally filtered by extension.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      path: { type: "string", description: "Project-relative directory path." },
+      extension: { type: "string", description: "Optional file extension." },
+    },
+    additionalProperties: false,
+  },
+});
+
+/** Neutral definition for the exact-name file search tool. */
+export const FIND_FILE_DEFINITION: LlmToolDefinition = Object.freeze({
+  name: "find_file",
+  description:
+    "Find visible files by exact filename inside a project directory.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      file_name: { type: "string", description: "Exact filename to find." },
+      path: { type: "string", description: "Project-relative directory path." },
+    },
+    required: ["file_name"],
+    additionalProperties: false,
+  },
+});
+
+/** Neutral definition for reading one bounded file. */
+export const READ_FILE_DEFINITION: LlmToolDefinition = Object.freeze({
+  name: "read_file",
+  description: "Read a visible UTF-8 file inside the project root.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      file_path: { type: "string", description: "Project-relative file path." },
+    },
+    required: ["file_path"],
+    additionalProperties: false,
+  },
+});
+
+/** Neutral definition for bounded content search. */
+export const SEARCH_FILE_CONTENT_DEFINITION: LlmToolDefinition = Object.freeze({
+  name: "search_file_content",
+  description: "Search visible project files and return bounded line context.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      searchText: { type: "string", description: "Text to find." },
+      path: {
+        type: "string",
+        description: "Optional project-relative file or directory path.",
+      },
+    },
+    required: ["searchText"],
+    additionalProperties: false,
+  },
+});
+
+/**
+ * Composes the read_file tool with filesystem actions.
+ *
+ * @param actions Filesystem actions bounded by the composed project root.
+ * @returns A neutral custom tool for reading files.
+ */
+export function createReadFileTool(actions: FileSystemToolActions): CustomTool {
+  return {
+    definition: READ_FILE_DEFINITION,
+    execute: (call) => actions.readFile(call),
+  };
+}
+
+/**
+ * Composes the search_file_content tool with filesystem actions.
+ *
+ * @param actions Filesystem actions bounded by the composed project root.
+ * @returns A neutral custom tool for searching file contents.
+ */
+export function createSearchFileContentTool(
+  actions: FileSystemToolActions,
+): CustomTool {
+  return {
+    definition: SEARCH_FILE_CONTENT_DEFINITION,
+    execute: (call) => actions.searchFileContent(call),
+  };
+}
+
+/**
+ * Composes the find_file tool with filesystem actions.
+ *
+ * @param actions Filesystem actions bounded by the composed project root.
+ * @returns A neutral custom tool for finding files.
+ */
+export function createFindFileTool(actions: FileSystemToolActions): CustomTool {
+  return {
+    definition: FIND_FILE_DEFINITION,
+    execute: (call) => actions.findFile(call),
+  };
+}
+
+/**
+ * Composes the list_files tool with filesystem actions.
+ *
+ * @param actions Filesystem actions bounded by the composed project root.
+ * @returns A neutral custom tool for listing files.
+ */
+export function createListFilesTool(
+  actions: FileSystemToolActions,
+): CustomTool {
+  return {
+    definition: LIST_FILES_DEFINITION,
+    execute: (call) => actions.listFiles(call),
+  };
+}

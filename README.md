@@ -15,6 +15,92 @@ Los casos de uso de agentes, RAG y persistencia vectorial se incorporarán en sp
 posteriores. Los adaptadores ya encapsulan el chat, el streaming y la ejecución de
 tools necesarias para que esos casos de uso los orquesten.
 
+### Tools: registro reutilizable de custom tools
+
+La aplicación incluye un registro neutral y tipado para custom tools en
+`src/application/services/tools/`. El registro expone definiciones
+`LlmToolDefinition` y un executor compatible con la política común de
+`llm/execution`; no contiene acceso al sistema de archivos ni tipos de SDK.
+
+La composición de infraestructura en
+`src/infrastructure/adapters/tools/filesystem/` proporciona exactamente cuatro
+tools read-only:
+
+- `list_files(path?, extension?)` — lista archivos visibles con filtro opcional.
+- `find_file(file_name, path?)` — busca un nombre exacto.
+- `read_file(file_path)` — lee un archivo UTF-8 dentro de la raíz configurada.
+- `search_file_content(searchText, path?)` — busca texto con línea y contexto limitado.
+
+La composición recibe `projectRoot`, `maxFileSize`, `maxSearchResults`,
+`maxFileResults` y `contextLines`. Todas las rutas se resuelven con `realpath`,
+se rechazan los escapes mediante `..` o symlinks externos y se excluyen entradas
+ocultas, `node_modules`, `dist`, `build` y `coverage`. Los resultados son strings
+JSON seguros; no se implementan tools de escritura, comandos, red o base de datos.
+Estas tools todavía no están conectadas al menú, Chat ni Agentic Loop.
+`createFileSystemToolRegistry(options)` compone las cuatro factories con una
+misma instancia de `FileSystemToolActions` y las registra mediante
+`CustomToolRegistryService`.
+
+#### Diagrama de composición y ejecución
+
+El registro pertenece a la capa de aplicación. Las definiciones y factories de
+filesystem se componen en infraestructura, mientras que las llamadas múltiples
+reutilizan la política neutral existente:
+
+```mermaid
+flowchart LR
+    subgraph Application["Aplicación: contratos y política neutral"]
+        Definition["LlmToolDefinition"]
+        Call["LlmToolCall"]
+        Registry["CustomToolRegistryService"]
+        Executor["RegistryToolExecutor<br/>(LlmToolExecutor)"]
+        Policy["executeToolCalls()"]
+        Registered["CustomTool<br/>definition + execute()"]
+    end
+
+    subgraph Infrastructure["Infraestructura: acciones filesystem"]
+        Composer["createFileSystemToolRegistry(options)"]
+        Actions["FileSystemToolActions<br/>root + límites"]
+        ListFactory["createListFilesTool()"]
+        FindFactory["createFindFileTool()"]
+        ReadFactory["createReadFileTool()"]
+        SearchFactory["createSearchFileContentTool()"]
+    end
+
+    LLM["Solicitud LLM futura"] -->|tools| Definition
+    LLM -->|tool calls| Call
+    Definition --> Registry
+    Composer -->|crea una instancia| Actions
+    Composer -->|compone| ListFactory
+    Composer -->|compone| FindFactory
+    Composer -->|compone| ReadFactory
+    Composer -->|compone| SearchFactory
+    Composer -->|entrega tools| Registry
+    Actions --> ListFactory
+    Actions --> FindFactory
+    Actions --> ReadFactory
+    Actions --> SearchFactory
+    ListFactory --> Registered
+    FindFactory --> Registered
+    ReadFactory --> Registered
+    SearchFactory --> Registered
+    Registered --> Registry
+    Registry -->|definitions congeladas| Definition
+    Registry --> Executor
+    Executor -->|handler por nombre| Registered
+    Executor -->|una llamada| Actions
+    Call --> Policy
+    Registry -->|executor + definitions| Policy
+    Policy -->|resultados seguros en orden original| LLM
+```
+
+`CustomToolRegistryService` valida nombres únicos y congela las definiciones.
+`createFileSystemToolRegistry(options)` es el punto de composición: comparte una
+instancia de `FileSystemToolActions` entre las cuatro factories y construye el
+registro neutral. `RegistryToolExecutor` delega una llamada al handler registrado; la política
+`executeToolCalls()` conserva la validación común, deduplicación, paralelismo y
+serialización segura.
+
 ## Requisitos
 
 - Node.js `>=22.12.0`.

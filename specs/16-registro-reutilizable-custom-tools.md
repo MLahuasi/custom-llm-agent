@@ -1,6 +1,6 @@
 # SPEC 16 — Registro reutilizable de custom tools
 
-> **Estado:** Draft
+> **Estado:** Implementado
 > **Depende de:** SPEC 08, SPEC 12, SPEC 15
 > **Fecha:** 2026-12-10
 > **Objetivo:** Implementar un registro tipado de custom tools que separe definiciones JSON neutrales de handlers seguros y exponga las cuatro tools read-only de archivos para futuros casos de uso.
@@ -113,26 +113,26 @@ Los límites serán enteros positivos y se validarán durante la composición. L
 
 ## Criterios de aceptación
 
-- [ ] Existe un registro tipado que expone definiciones y `LlmToolExecutor`.
-- [ ] El registro rechaza nombres duplicados.
-- [ ] Las definiciones no exponen tipos de SDK.
-- [ ] Existen exactamente las cuatro tools read-only acordadas.
-- [ ] `list_files` lista archivos visibles y permite filtrar por extensión.
-- [ ] `find_file` busca por nombre exacto dentro de un directorio seguro.
-- [ ] `read_file` rechaza directorios, rutas externas y archivos sobre el límite.
-- [ ] `search_file_content` devuelve coincidencias con número de línea y contexto limitado.
-- [ ] Las cuatro tools rechazan argumentos inválidos sin acceder al sistema de archivos.
-- [ ] Ninguna tool permite escapar de la raíz mediante `..` o enlaces simbólicos.
-- [ ] Se excluyen `node_modules`, `dist`, `build`, coverage y entradas ocultas de los recorridos.
-- [ ] Los límites de archivo, resultados y contexto se validan al componer las tools.
-- [ ] Los handlers devuelven resultados serializables y no lanzan detalles internos al modelo.
-- [ ] Una tool desconocida produce un error seguro.
-- [ ] La ejecución de tools se delega a la política neutral existente y no se duplica.
-- [ ] No existen tools de escritura, comandos, red ni base de datos.
-- [ ] No se integra todavía ninguna opción del menú.
-- [ ] Las pruebas no requieren modificar archivos reales fuera de fixtures temporales controlados.
-- [ ] Se actualizan README locales, `README.md`, `AGENTS.md` y `ARCHITECTURE.md`.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] Existe un registro tipado que expone definiciones y `LlmToolExecutor`.
+- [x] El registro rechaza nombres duplicados.
+- [x] Las definiciones no exponen tipos de SDK.
+- [x] Existen exactamente las cuatro tools read-only acordadas.
+- [x] `list_files` lista archivos visibles y permite filtrar por extensión.
+- [x] `find_file` busca por nombre exacto dentro de un directorio seguro.
+- [x] `read_file` rechaza directorios, rutas externas y archivos sobre el límite.
+- [x] `search_file_content` devuelve coincidencias con número de línea y contexto limitado.
+- [x] Las cuatro tools rechazan argumentos inválidos sin acceder al sistema de archivos.
+- [x] Ninguna tool permite escapar de la raíz mediante `..` o enlaces simbólicos.
+- [x] Se excluyen `node_modules`, `dist`, `build`, coverage y entradas ocultas de los recorridos.
+- [x] Los límites de archivo, resultados y contexto se validan al componer las tools.
+- [x] Los handlers devuelven resultados serializables y no lanzan detalles internos al modelo.
+- [x] Una tool desconocida produce un error seguro.
+- [x] La ejecución de tools se delega a la política neutral existente y no se duplica.
+- [x] No existen tools de escritura, comandos, red ni base de datos.
+- [x] No se integra todavía ninguna opción del menú.
+- [x] Las pruebas no requieren modificar archivos reales fuera de fixtures temporales controlados.
+- [x] Se actualizan README locales, `README.md`, `AGENTS.md` y `ARCHITECTURE.md`.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
 
 ## Decisiones tomadas y descartadas
 
@@ -153,13 +153,13 @@ Los límites serán enteros positivos y se validarán durante la composición. L
 
 ## Riesgos
 
-| Riesgo | Mitigación |
-| --- | --- |
-| Path traversal o symlink escape. | Resolver `realpath` y comprobar pertenencia a la raíz canónica. |
-| Lectura de archivos demasiado grandes. | Validar tamaño antes de leer y truncar solo según contrato explícito. |
-| Exposición de estructura sensible. | Ignorar entradas ocultas y dependencias y limitar resultados. |
-| Handler incompatible con el contrato LLM. | Adaptar todos los resultados a strings serializados y tipos neutrales. |
-| Registro mutable durante una conversación. | Congelar definiciones y construir registros inmutables. |
+| Riesgo                                     | Mitigación                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| Path traversal o symlink escape.           | Resolver `realpath` y comprobar pertenencia a la raíz canónica.        |
+| Lectura de archivos demasiado grandes.     | Validar tamaño antes de leer y truncar solo según contrato explícito.  |
+| Exposición de estructura sensible.         | Ignorar entradas ocultas y dependencias y limitar resultados.          |
+| Handler incompatible con el contrato LLM.  | Adaptar todos los resultados a strings serializados y tipos neutrales. |
+| Registro mutable durante una conversación. | Congelar definiciones y construir registros inmutables.                |
 
 ## Lo que **no** está incluido en este spec
 
@@ -169,3 +169,5 @@ Los límites serán enteros positivos y se validarán durante la composición. L
 - Ejecución de comandos o acceso de red.
 - Nuevos contratos LLM, SDKs o dependencias.
 - Persistencia de resultados.
+
+---
