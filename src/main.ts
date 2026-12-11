@@ -8,6 +8,7 @@ import {
   LlmUsageLimiterService,
   LlmUsageTrackerService,
   SimpleCallUseCase,
+  StreamingResponseUseCase,
   SystemPromptUseCase,
 } from "./application/index.js";
 import {
@@ -34,13 +35,18 @@ const guardrails = new GuardrailsService(guardrailsConfig);
 const guardrailsUseCase = new GuardrailsUseCase(guardrails, guardrailsConfig);
 const limiter = new LlmUsageLimiterService(getLlmUsageConfig());
 const catalog = new SqliteLlmCatalogAdapter(
-  optionalEnv(ENVIRONMENT_VARIABLES.llmCatalogDbPath) ?? "data/llm-catalog.sqlite",
+  optionalEnv(ENVIRONMENT_VARIABLES.llmCatalogDbPath) ??
+    "data/llm-catalog.sqlite",
 );
 const tracker = new LlmUsageTrackerService(catalog);
 const selector = new LlmSelectorService(catalog);
 const llmFactory = new LlmClientFactory(catalog, { limiter, tracker });
 const simpleCallUseCase = new SimpleCallUseCase(guardrails, llmFactory);
 const systemPromptUseCase = new SystemPromptUseCase(guardrails, llmFactory);
+const streamingResponseUseCase = new StreamingResponseUseCase(
+  guardrails,
+  llmFactory,
+);
 const catalogImporter = new ImportLlmCatalogUseCase(catalog);
 
 const loadCatalogSnapshot = async (
@@ -67,6 +73,7 @@ try {
     guardrailsUseCase,
     simpleCallUseCase,
     systemPromptUseCase,
+    streamingResponseUseCase,
     selector,
     limiter,
     tracker,
