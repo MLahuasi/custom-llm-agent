@@ -1,6 +1,6 @@
 # SPEC 15 — Módulo reutilizable de conversaciones
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 08, SPEC 12, SPEC 14
 > **Fecha:** 2026-12-10
 > **Objetivo:** Implementar un servicio de conversaciones en memoria que reutilice el contrato neutral LLM para enviar turnos secuenciales, conservar historial exitoso y acumular estadísticas sin acoplarse a proveedores ni a la CLI.
@@ -133,28 +133,28 @@ Los errores deben ser `AppError` y no incluir prompts, credenciales ni detalles 
 
 ## Criterios de aceptación
 
-- [ ] Existe `ConversationService` bajo `src/application/services/conversation/`.
-- [ ] El servicio recibe un executor neutral por constructor.
-- [ ] La configuración de system prompt y límites no puede mutarse después de construirlo.
-- [ ] Un prompt vacío produce `CONVERSATION_EMPTY_PROMPT` sin invocar el executor.
-- [ ] Un límite no entero o no positivo produce `CONVERSATION_INVALID_CONFIGURATION`.
-- [ ] Tools sin executor, o executor sin tools, producen `CONVERSATION_INVALID_TOOL_CONFIGURATION`.
-- [ ] Un segundo `send()` concurrente produce `CONVERSATION_SEND_IN_PROGRESS`.
-- [ ] `clear()` durante un envío produce `CONVERSATION_SEND_IN_PROGRESS`.
-- [ ] La pregunta actual aparece solo en `prompt` y no se duplica en `history`.
-- [ ] El historial solo contiene turnos que finalizaron correctamente.
-- [ ] Un fallo del executor no modifica historial ni estadísticas.
-- [ ] `onChunk` se propaga al request del executor cuando se proporciona.
-- [ ] El resultado del executor se devuelve sin alterar sus métricas normalizadas.
-- [ ] Las estadísticas acumulan turnos, requests físicos y tokens.
-- [ ] Las estadísticas registran tools usados y llamadas del último turno.
-- [ ] La estimación de contexto incluye system prompt e historial y usa `Math.ceil(caracteres / 4)`.
-- [ ] `clear()` reinicia historial, estadísticas y tools del último turno.
-- [ ] No se duplican los contratos existentes de `src/application/ports/llm/`.
-- [ ] No se agregan persistencia, SDKs, variables de entorno ni dependencias.
-- [ ] Las pruebas no requieren red, credenciales ni proveedores activos.
-- [ ] Se actualizan README locales, `README.md`, `AGENTS.md` y `ARCHITECTURE.md`.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] Existe `ConversationService` bajo `src/application/services/conversation/`.
+- [x] El servicio recibe un executor neutral por constructor.
+- [x] La configuración de system prompt y límites no puede mutarse después de construirlo.
+- [x] Un prompt vacío produce `CONVERSATION_EMPTY_PROMPT` sin invocar el executor.
+- [x] Un límite no entero o no positivo produce `CONVERSATION_INVALID_CONFIGURATION`.
+- [x] Tools sin executor, o executor sin tools, producen `CONVERSATION_INVALID_TOOL_CONFIGURATION`.
+- [x] Un segundo `send()` concurrente produce `CONVERSATION_SEND_IN_PROGRESS`.
+- [x] `clear()` durante un envío produce `CONVERSATION_SEND_IN_PROGRESS`.
+- [x] La pregunta actual aparece solo en `prompt` y no se duplica en `history`.
+- [x] El historial solo contiene turnos que finalizaron correctamente.
+- [x] Un fallo del executor no modifica historial ni estadísticas.
+- [x] `onChunk` se propaga al request del executor cuando se proporciona.
+- [x] El resultado del executor se devuelve sin alterar sus métricas normalizadas.
+- [x] Las estadísticas acumulan turnos, requests físicos y tokens.
+- [x] Las estadísticas registran tools usados y llamadas del último turno.
+- [x] La estimación de contexto incluye system prompt e historial y usa `Math.ceil(caracteres / 4)`.
+- [x] `clear()` reinicia historial, estadísticas y tools del último turno.
+- [x] No se duplican los contratos existentes de `src/application/ports/llm/`.
+- [x] No se agregan persistencia, SDKs, variables de entorno ni dependencias.
+- [x] Las pruebas no requieren red, credenciales ni proveedores activos.
+- [x] Se actualizan README locales, `README.md`, `AGENTS.md` y `ARCHITECTURE.md`.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
 
 ## Decisiones tomadas y descartadas
 
@@ -197,14 +197,3 @@ Los errores deben ser `AppError` y no incluir prompts, credenciales ni detalles 
 - Cambios funcionales en opciones del menú.
 
 ---
-
-Plan
-
-1. Crear contratos, errores y barrel del módulo.
-2. Implementar validaciones seguras.
-3. Implementar send() con concurrencia, requests e historial.
-4. Implementar estadísticas, estimación de contexto y clear().
-5. Añadir pruebas unitarias.
-6. Exportar desde los barrels.
-7. Actualizar documentación.
-8. Ejecutar typecheck, tests y build.
