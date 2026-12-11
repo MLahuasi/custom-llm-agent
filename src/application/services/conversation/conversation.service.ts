@@ -5,6 +5,7 @@ import type {
 import type {
   ConversationExecutor,
   ConversationOptions,
+  ConversationStats,
   ConversationTurnOptions,
 } from './contracts.js';
 import {
@@ -20,6 +21,7 @@ import {
 export class ConversationService {
   private readonly options: Readonly<ConversationOptions>;
   private readonly confirmedHistory: LlmMessage[] = [];
+  private currentStats: ConversationStats = createInitialConversationStats();
   private sendInProgress = false;
 
   /** Creates a conversation with fixed request configuration and executor.
@@ -41,6 +43,25 @@ export class ConversationService {
    */
   public get history(): readonly LlmMessage[] {
     return this.confirmedHistory.map((message) => ({ ...message }));
+  }
+
+  /** Returns a defensive copy of the accumulated conversation statistics.
+   *
+   * @returns Current usage, tool, and context statistics.
+   */
+  public get stats(): ConversationStats {
+    return {
+      ...this.currentStats,
+      toolsUsedLastTurn: [...this.currentStats.toolsUsedLastTurn],
+    };
+  }
+
+  /** Returns the accumulated statistics using the descriptive accessor name.
+   *
+   * @returns Current usage, tool, and context statistics.
+   */
+  public get statistics(): ConversationStats {
+    return this.stats;
   }
 
   /** Executes one turn and confirms it in history only after success.
@@ -84,10 +105,64 @@ export class ConversationService {
         { role: 'user', content: prompt },
         { role: 'assistant', content: response.text },
       );
+      this.currentStats = {
+        turns: this.currentStats.turns + 1,
+        providerRequests:
+          this.currentStats.providerRequests + response.usage.providerRequests,
+        inputTokens: this.currentStats.inputTokens + response.usage.inputTokens,
+        outputTokens: this.currentStats.outputTokens + response.usage.outputTokens,
+        toolCallsLastTurn: response.toolCallCount,
+        toolsUsedLastTurn: [...response.toolsUsed],
+        estimatedContextTokens: this.estimateContextTokens(),
+      };
 
       return response;
     } finally {
       this.sendInProgress = false;
     }
   }
+
+  /** Clears confirmed history and all accumulated statistics.
+   *
+   * @throws AppError when a turn is currently being executed.
+   */
+  public clear(): void {
+    if (this.sendInProgress) {
+      throw conversationSendInProgressError();
+    }
+
+    this.confirmedHistory.length = 0;
+    this.currentStats = createInitialConversationStats();
+  }
+
+  /** Estimates context tokens from configured system prompt and history content.
+   *
+   * @returns Estimated context size using four characters per token.
+   */
+  private estimateContextTokens(): number {
+    const characters =
+      (this.options.systemPrompt?.length ?? 0) +
+      this.confirmedHistory.reduce(
+        (total, message) => total + message.content.length,
+        0,
+      );
+
+    return Math.ceil(characters / 4);
+  }
+}
+
+/** Creates an empty statistics value for a new or cleared conversation.
+ *
+ * @returns Zeroed conversation statistics.
+ */
+function createInitialConversationStats(): ConversationStats {
+  return {
+    turns: 0,
+    providerRequests: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    toolCallsLastTurn: 0,
+    toolsUsedLastTurn: [],
+    estimatedContextTokens: 0,
+  };
 }
