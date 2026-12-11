@@ -1,0 +1,210 @@
+import {
+  mkdir,
+  mkdtemp,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import {
+  FIND_FILE_DEFINITION,
+  FileSystemToolActions,
+  LIST_FILES_DEFINITION,
+  READ_FILE_DEFINITION,
+  SEARCH_FILE_CONTENT_DEFINITION,
+  createFindFileTool,
+  createListFilesTool,
+  createReadFileTool,
+  createSearchFileContentTool,
+} from '../../../../../src/infrastructure/index.js';
+import { describe, expect, it, afterEach } from 'vitest';
+
+const temporaryDirectories: string[] = [];
+
+/** Creates a temporary fixture root and records it for cleanup. */
+async function createFixtureRoot(): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), 'custom-tools-'));
+  temporaryDirectories.push(root);
+  await mkdir(join(root, 'nested'));
+  await mkdir(join(root, 'node_modules'));
+  await mkdir(join(root, 'dist'));
+  await mkdir(join(root, '.hidden-directory'));
+  await writeFile(join(root, 'visible.ts'), 'alpha\nneedle\nomega\n', 'utf8');
+  await writeFile(join(root, 'nested', 'target.txt'), 'nested target', 'utf8');
+  await writeFile(join(root, 'node_modules', 'dependency.js'), 'needle', 'utf8');
+  await writeFile(join(root, 'dist', 'generated.js'), 'needle', 'utf8');
+  await writeFile(join(root, '.hidden.txt'), 'needle', 'utf8');
+  return root;
+}
+
+/** Creates a provider-neutral call for a filesystem tool. */
+function toolCall(name: string, argumentsValue: Record<string, unknown>) {
+  return { id: `${name}-test`, name, arguments: argumentsValue };
+}
+
+/** Parses a serialized filesystem result. */
+function parseResult(value: string): Record<string, any> {
+  return JSON.parse(value) as Record<string, any>;
+}
+
+afterEach(async () => {
+  await Promise.all(temporaryDirectories.splice(0).map((directory) => rm(directory, {
+    recursive: true,
+    force: true,
+  })));
+});
+
+describe('filesystem custom tools', () => {
+  it('exposes the four neutral definitions with the agreed names and schemas', () => {
+    expect([
+      LIST_FILES_DEFINITION,
+      FIND_FILE_DEFINITION,
+      READ_FILE_DEFINITION,
+      SEARCH_FILE_CONTENT_DEFINITION,
+    ].map((definition) => definition.name)).toEqual([
+      'list_files',
+      'find_file',
+      'read_file',
+      'search_file_content',
+    ]);
+    expect(READ_FILE_DEFINITION.inputSchema).toMatchObject({
+      required: ['file_path'],
+      additionalProperties: false,
+    });
+    expect(SEARCH_FILE_CONTENT_DEFINITION.inputSchema).toMatchObject({
+      required: ['searchText'],
+      additionalProperties: false,
+    });
+  });
+
+  it('lists visible files and filters by extension', async () => {
+    const root = await createFixtureRoot();
+    const actions = new FileSystemToolActions({
+      projectRoot: root,
+      maxFileSize: 100,
+      maxSearchResults: 10,
+      maxFileResults: 10,
+      contextLines: 1,
+    });
+
+    const result = parseResult(await actions.listFiles(toolCall('list_files', { extension: '.ts' })));
+    expect(result).toMatchObject({ success: true, operation: 'list_files', files: ['visible.ts'] });
+  });
+
+  it('finds an exact filename without traversing excluded directories', async () => {
+    const root = await createFixtureRoot();
+    const actions = new FileSystemToolActions({
+      projectRoot: root,
+      maxFileSize: 100,
+      maxSearchResults: 10,
+      maxFileResults: 10,
+      contextLines: 1,
+    });
+
+    const result = parseResult(await actions.findFile(toolCall('find_file', { file_name: 'target.txt' })));
+    expect(result).toMatchObject({ success: true, files: ['nested/target.txt'] });
+  });
+
+  it('reads files and rejects directories and files over the configured limit', async () => {
+    const root = await createFixtureRoot();
+    await writeFile(join(root, 'large.txt'), '123456789012345678901234567890', 'utf8');
+    const actions = new FileSystemToolActions({
+      projectRoot: root,
+      maxFileSize: 20,
+      maxSearchResults: 10,
+      maxFileResults: 10,
+      contextLines: 1,
+    });
+
+    const content = parseResult(await actions.readFile(toolCall('read_file', { file_path: 'visible.ts' })));
+    const directory = parseResult(await actions.readFile(toolCall('read_file', { file_path: 'nested' })));
+    const large = parseResult(await actions.readFile(toolCall('read_file', { file_path: 'large.txt' })));
+
+    expect(content).toMatchObject({ success: true, content: 'alpha\nneedle\nomega\n' });
+    expect(directory.success).toBe(false);
+    expect(large.success).toBe(false);
+  });
+
+  it('returns line numbers and bounded context for content matches', async () => {
+    const root = await createFixtureRoot();
+    const actions = new FileSystemToolActions({
+      projectRoot: root,
+      maxFileSize: 100,
+      maxSearchResults: 10,
+      maxFileResults: 10,
+      contextLines: 1,
+    });
+
+    const result = parseResult(await actions.searchFileContent(
+      toolCall('search_file_content', { searchText: 'needle', path: 'visible.ts' }),
+    ));
+    expect(result.matches).toEqual([{
+      filePath: 'visible.ts',
+      line: 2,
+      text: 'needle',
+      context: { before: ['alpha'], after: ['omega'] },
+    }]);
+  });
+
+  it('rejects invalid arguments before filesystem access', async () => {
+    const root = await createFixtureRoot();
+    const actions = new FileSystemToolActions({
+      projectRoot: root,
+      maxFileSize: 100,
+      maxSearchResults: 10,
+      maxFileResults: 10,
+      contextLines: 1,
+    });
+
+    const list = parseResult(await actions.listFiles(toolCall('list_files', { path: 42 })));
+    const find = parseResult(await actions.findFile(toolCall('find_file', { file_name: '' })));
+    const read = parseResult(await actions.readFile(toolCall('read_file', { file_path: '../missing' })));
+    const search = parseResult(await actions.searchFileContent(toolCall('search_file_content', { searchText: '' })));
+
+    expect(list.success).toBe(false);
+    expect(find.success).toBe(false);
+    expect(read.success).toBe(false);
+    expect(search.success).toBe(false);
+  });
+
+  it('rejects traversal outside the root and external symlinks', async () => {
+    const root = await createFixtureRoot();
+    const outside = await mkdtemp(join(tmpdir(), 'custom-tools-outside-'));
+    temporaryDirectories.push(outside);
+    await writeFile(join(outside, 'secret.txt'), 'secret', 'utf8');
+    const actions = new FileSystemToolActions({
+      projectRoot: root,
+      maxFileSize: 100,
+      maxSearchResults: 10,
+      maxFileResults: 10,
+      contextLines: 1,
+    });
+
+    const traversal = parseResult(await actions.readFile(toolCall('read_file', { file_path: '../secret.txt' })));
+    expect(traversal.success).toBe(false);
+
+    if (process.platform !== 'win32') {
+      await symlink(join(outside, 'secret.txt'), join(root, 'external-link.txt'));
+      const linked = parseResult(await actions.readFile(toolCall('read_file', { file_path: 'external-link.txt' })));
+      expect(linked.success).toBe(false);
+    }
+  });
+
+  it('composes each filesystem handler as a neutral custom tool', async () => {
+    const root = await createFixtureRoot();
+    const actions = new FileSystemToolActions({
+      projectRoot: root,
+      maxFileSize: 100,
+      maxSearchResults: 10,
+      maxFileResults: 10,
+      contextLines: 1,
+    });
+
+    expect(parseResult(await createListFilesTool(actions).execute(toolCall('list_files', {}))).success).toBe(true);
+    expect(parseResult(await createFindFileTool(actions).execute(toolCall('find_file', { file_name: 'visible.ts' }))).success).toBe(true);
+    expect(parseResult(await createReadFileTool(actions).execute(toolCall('read_file', { file_path: 'visible.ts' }))).success).toBe(true);
+    expect(parseResult(await createSearchFileContentTool(actions).execute(toolCall('search_file_content', { searchText: 'needle' }))).success).toBe(true);
+  });
+});

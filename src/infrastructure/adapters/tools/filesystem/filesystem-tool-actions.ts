@@ -387,7 +387,7 @@ export class FileSystemToolActions {
   /** Converts a canonical path to a root-relative model-facing path. */
   private async toPublicPath(canonicalPath: string): Promise<string> {
     const canonicalRoot = await realpath(this.options.projectRoot);
-    return relative(canonicalRoot, canonicalPath) || '.';
+    return (relative(canonicalRoot, canonicalPath) || '.').split(sep).join('/');
   }
 }
 
