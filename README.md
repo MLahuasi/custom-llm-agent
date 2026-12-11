@@ -303,7 +303,7 @@ infraestructura.
 `maxTokensTools` para separar el límite de respuestas directas del límite de cada
 iteración que utilice tools.
 
-La política compartida de `src/application/services/llm-execution/` valida límites,
+La política compartida de `src/application/services/llm/execution/` valida límites,
 ejecuta tools en paralelo conservando el orden, deduplica llamadas, serializa
 resultados de forma segura y acumula requests y tokens sin depender de SDKs.
 

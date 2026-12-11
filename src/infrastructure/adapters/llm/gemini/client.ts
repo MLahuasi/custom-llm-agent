@@ -11,7 +11,7 @@ import {
   type LlmExecutionDependencies,
   LlmUsageAccumulator,
   normalizeLlmLimit,
-} from '../../../../application/services/llm-execution/index.js';
+} from '../../../../application/index.js';
 import {
   mapMessages,
   mapToolCalls,

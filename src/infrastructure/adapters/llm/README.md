@@ -17,7 +17,7 @@ módulo y no debe filtrar tipos del SDK hacia la aplicación.
 - Añadir un barrel `index.ts` con exports nombrados explícitos.
 
 La política segura y neutral de ejecución de tools está en
-`src/application/services/llm-execution/`. Todos los proveedores reutilizan esa
+`src/application/services/llm/execution/`. Todos los proveedores reutilizan esa
 política para validar argumentos, deduplicar llamadas, ocultar errores internos,
 ejecutar llamadas independientes en paralelo y conservar el orden de resultados.
 

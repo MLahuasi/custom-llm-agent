@@ -14,7 +14,7 @@ import {
   incompleteConfigurationError,
   modelNotAvailableError,
   providerNotEnabledError,
-} from '../../../application/services/llm-selection/index.js';
+} from '../../../application/index.js';
 import {
   ENVIRONMENT_VARIABLES,
   optionalEnv,

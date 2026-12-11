@@ -1,5 +1,5 @@
-import { AppError } from '../../../shared/index.js';
-import type { LlmToolCall } from '../../ports/index.js';
+import { AppError } from '../../../../shared/index.js';
+import type { LlmToolCall } from '../../../ports/index.js';
 import type {
   ExecuteToolCallsOptions,
   LlmExecutionUsage,

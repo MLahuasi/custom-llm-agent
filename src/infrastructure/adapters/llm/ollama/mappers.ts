@@ -4,7 +4,7 @@ import type {
   LlmToolCall,
   LlmToolDefinition,
 } from '../../../../application/index.js';
-import type { ToolExecutionResult } from '../../../../application/services/llm-execution/index.js';
+import type { ToolExecutionResult } from '../../../../application/index.js';
 
 /** Contains messages mapped for Ollama chat requests. */
 export interface OllamaMappedMessages {

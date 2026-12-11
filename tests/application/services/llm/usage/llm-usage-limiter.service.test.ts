@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LlmUsageLimiterService } from '../../../../src/application/services/llm-usage/llm-usage-limiter.service.js';
+import { LlmUsageLimiterService } from '../../../../../src/application/services/llm/usage/llm-usage-limiter.service.js';
 
 describe('LlmUsageLimiterService', () => {
   it('records calls and reports availability and retry time', () => {

@@ -10,7 +10,7 @@ de ejecutar el flujo LLM.
 
 ## Ejecución LLM
 
-`llm-execution/` centraliza las reglas comunes de los clientes LLM:
+`llm/execution/` centraliza las reglas comunes de los clientes LLM:
 
 - valida límites positivos de iteraciones y llamadas a tools;
 - ejecuta llamadas independientes en paralelo y conserva el orden original;

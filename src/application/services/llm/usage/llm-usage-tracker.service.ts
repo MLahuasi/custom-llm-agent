@@ -1,4 +1,4 @@
-import type { LlmCatalogReader, LlmUsage } from '../../ports/index.js';
+import type { LlmCatalogReader, LlmUsage } from '../../../ports/index.js';
 import type {
   LlmUsageCost,
   LlmUsageSummary,

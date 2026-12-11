@@ -61,7 +61,7 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - `LlmUsageTrackerService` must preserve unknown costs as `null`, not zero, and must freeze catalog prices in each in-memory usage record.
 - The LLM catalog source of truth is the versioned CSV under `data/`; SQLite is a local query/import projection configured by `LLM_CATALOG_DB_PATH`.
 - Catalog imports must validate the complete snapshot before writing and apply all changes in one SQLite transaction; omitted models are deactivated, never physically deleted.
-- `src/application/services/llm-execution` owns provider-neutral execution policy; see `src/application/services/README.md` for its detailed behavior.
+- `src/application/services/llm/execution` owns provider-neutral execution policy; see `src/application/services/README.md` for its detailed behavior.
 - `src/presentation/cli/menu.ts` owns the provisional interactive menu and uses one shared `readline/promises` interface. It must close cleanly on `0`, Ctrl+C, EOF, and interface closure.
 - `src/presentation/cli/usage-utils.ts` receives limiter and tracker services explicitly; it must not create hidden singletons.
 - LLM adapter behavior, provider mappings, streaming, tools, limits, embeddings,

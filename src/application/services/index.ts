@@ -23,14 +23,14 @@ export {
   LLM_ERROR_CODES,
   LlmUsageAccumulator,
   normalizeLlmLimit,
-} from './llm-execution/index.js';
+} from './llm/index.js';
 export type {
   ExecuteToolCallsOptions,
   LlmErrorCode,
   LlmExecutionDependencies,
   LlmExecutionUsage,
   ToolExecutionResult,
-} from './llm-execution/index.js';
+} from './llm/index.js';
 
 export {
   DEFAULT_LLM_MAX_REQUESTS,
@@ -38,7 +38,7 @@ export {
   getLlmUsageConfig,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
-} from './llm-usage/index.js';
+} from './llm/index.js';
 
 export {
   LLM_SELECTION_ERROR_CODES,
@@ -48,15 +48,15 @@ export {
   modelNotAvailableError,
   providerNotEnabledError,
   selectionUnavailableError,
-} from './llm-selection/index.js';
-export type { LlmSelectionErrorCode } from './llm-selection/index.js';
+} from './llm/index.js';
+export type { LlmSelectionErrorCode } from './llm/index.js';
 export type {
   LlmUsage,
   LlmUsageCost,
   LlmUsageLimitStats,
   LlmUsageLimiterOptions,
   LlmUsageSummary,
-} from './llm-usage/index.js';
+} from './llm/index.js';
 
 export {
   CONVERSATION_ERROR_CODES,
