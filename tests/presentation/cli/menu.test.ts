@@ -31,22 +31,26 @@ describe('CLI menu', () => {
       {
         value: '2',
         label: 'Simple Call',
-        description: '💬 Enviar una pregunta y mostrar la respuesta completa.',
+        description:
+          '💬 Pregunta libre, sin prompt especializado. La respuesta depende del LLM y modelo seleccionados.',
       },
       {
         value: '3',
         label: 'System Prompt',
-        description: '🧠 Revisar código de ejemplo con un system prompt.',
+        description:
+          '🧠 Code review sénior: busca bugs, riesgos de seguridad y mejoras relevantes. La respuesta depende del LLM y modelo seleccionados.',
       },
       {
         value: '4',
         label: 'Streaming Response',
-        description: '⚡ Responder una pregunta en streaming.',
+        description:
+          '⚡ Asistente de documentación técnica, programación y análisis de código; rechaza temas fuera de ese alcance. La respuesta depende del LLM y modelo seleccionados.',
       },
       {
         value: '5',
         label: 'Read file and call LLM',
-        description: '📄 Analizar código fuente y responder en streaming.',
+        description:
+          '📄 Code review sénior del archivo: busca bugs, riesgos de seguridad y mejoras relevantes, con respuesta en streaming. El resultado depende del LLM y modelo seleccionados.',
       },
       {
         value: '6',
@@ -91,7 +95,7 @@ describe('CLI menu', () => {
 
     const text = output.read()?.toString() ?? '';
     expect(text).toContain('\u001B[32m3\u001B[0m. System Prompt');
-    expect(text).toContain('🧠 Revisar código de ejemplo con un system prompt.');
+    expect(text).toContain('La respuesta depende del LLM y modelo seleccionados.');
     expect(text).toContain('\u001B[36m╔');
     expect(text).toContain('Caso seleccionado: System Prompt');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');

@@ -19,6 +19,8 @@ payloads arbitrarios de excepciones.
   limiter y tracker explícitamente.
 - Presentar las opciones 1–11 desde `menu.ts` con una cabecera cian, descripción
   y separador común antes de iniciar cada flujo.
+- Resumir en las descripciones el enfoque de los prompts especializados y advertir
+  que las respuestas pueden variar según el proveedor y modelo seleccionados.
 - Usar `display-utils.ts` para limpiar únicamente el área visible cuando el
   `Writable` configurado es una terminal; no borra el historial desplazable ni
   reinicia el tracker, limiter o readline compartidos.
