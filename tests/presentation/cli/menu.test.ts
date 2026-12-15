@@ -1,10 +1,14 @@
 import { PassThrough } from 'node:stream';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   LlmUsageLimiterService,
   LlmUsageTrackerService,
+  type LlmSelectorService,
+  type SimpleCallInteractionPort,
+  type SimpleCallUseCase,
 } from '../../../src/application/index.js';
 import { MENU_OPTIONS, runMenu } from '../../../src/presentation/index.js';
+import * as displayUtils from '../../../src/presentation/cli/display-utils.js';
 
 const emptyCatalog = {
   listActiveModels: () => [],
@@ -13,6 +17,10 @@ const emptyCatalog = {
 };
 
 describe('CLI menu', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('places Guardrails first and preserves the catalog maintenance position', () => {
     expect(MENU_OPTIONS).toEqual([
       {
@@ -100,6 +108,121 @@ describe('CLI menu', () => {
     const text = output.read()?.toString() ?? '';
     expect(text).toContain('Opción inválida. Inténtalo nuevamente.');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+  });
+
+  it('clears a terminal once for a valid choice, but not for invalid input or exit', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    Object.defineProperty(output, 'isTTY', { value: true });
+    const clearSpy = vi.spyOn(displayUtils, 'clearTerminal');
+    const promise = runMenu({ input, output });
+
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('invalid\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('6\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.end('0\n');
+    await promise;
+
+    const text = output.read()?.toString() ?? '';
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+    expect(text).toContain('Opción inválida. Inténtalo nuevamente.');
+    expect(text).toContain('🚧 Opción provisional; funcionalidad pendiente de implementación.');
+  });
+
+  it('preserves limiter and tracker totals across consecutive LLM calls', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const tracker = new LlmUsageTrackerService(emptyCatalog);
+    const limiter = new LlmUsageLimiterService({ maxRequests: 3, windowMs: 600_000 });
+    const selector = {
+      listAvailableProviders: () => ['openai'],
+      listAvailableModelOptions: () => [{
+        provider: 'openai',
+        model: 'test-model',
+        type: 'chat',
+        inputPricePerMillion: null,
+        outputPricePerMillion: null,
+        toolCalling: false,
+        isActive: true,
+        updatedAt: '2026-12-10T00:00:00.000Z',
+      }],
+    } as unknown as LlmSelectorService;
+    let callCount = 0;
+    const simpleCallUseCase = {
+      execute: async (interaction: SimpleCallInteractionPort) => {
+        const selection = await interaction.selectLlm();
+        const question = await interaction.askQuestion();
+        if (!selection || !question) {
+          return { status: 'cancelled' };
+        }
+
+        callCount += 1;
+        limiter.consume();
+        const usage = {
+          provider: selection.provider,
+          model: selection.model,
+          providerRequests: 1,
+          inputTokens: callCount * 10,
+          outputTokens: callCount * 5,
+        };
+        tracker.record(usage);
+        return {
+          status: 'completed',
+          sanitizedQuestion: question,
+          response: {
+            text: `Respuesta ${callCount}`,
+            usage,
+            toolsUsed: [],
+            toolCallCount: 0,
+          },
+        };
+      },
+    } as unknown as SimpleCallUseCase;
+    const promise = runMenu({
+      input,
+      output,
+      simpleCallUseCase,
+      selector,
+      limiter,
+      tracker,
+    });
+
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('2\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('1\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('1\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('primera\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('2\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('1\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('1\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('segunda\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.end('0\n');
+    await promise;
+
+    const text = output.read()?.toString() ?? '';
+    expect(callCount).toBe(2);
+    expect(tracker.getSummary()).toMatchObject({
+      providerRequests: 2,
+      inputTokens: 30,
+      outputTokens: 15,
+    });
+    expect(limiter.getStats()).toMatchObject({ used: 2, remaining: 1 });
+    expect(text).toContain('Requests sesión: 2');
+    expect(text).toContain('Tokens entrada: 30');
+    expect(text).toContain('Tokens salida: 15');
+    expect(text).toContain('Requests disponibles: 1');
   });
 
   it('prints zeroed shared usage in the main menu', async () => {
