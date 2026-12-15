@@ -13,14 +13,16 @@ export {
 } from './conversation-errors.js';
 export type { ConversationErrorCode } from './conversation-errors.js';
 export {
-  LLM_SELECTION_ERROR_CODES,
+  CLI_ERROR_CODES,
+  cliInputUnavailableMessage,
+  cliInvalidOptionMessage,
   incompleteConfigurationError,
   invalidModelTypeError,
   modelNotAvailableError,
   providerNotEnabledError,
   selectionUnavailableError,
-} from './llm-selection-errors.js';
-export type { LlmSelectionErrorCode } from './llm-selection-errors.js';
+} from './cli-errors.js';
+export type { CliErrorCode } from './cli-errors.js';
 export { CUSTOM_TOOL_ERROR_CODES } from './custom-tool-errors.js';
 export type { CustomToolErrorCode } from './custom-tool-errors.js';
 export {
@@ -31,10 +33,37 @@ export {
 } from './file-errors.js';
 export type { FileErrorCode } from './file-errors.js';
 export {
+  ENVIRONMENT_ERROR_CODES,
+  requiredEnvironmentVariableMissingError,
+} from './environment-errors.js';
+export type { EnvironmentErrorCode } from './environment-errors.js';
+export {
+  GUARDRAIL_ERROR_CODES,
+  duplicateGuardrailPatternIdError,
+  guardrailInputTooLongReason,
+  guardrailRateLimitExceededReason,
+  invalidGuardrailConfigurationError,
+  promptInjectionDetectedReason,
+} from './guardrail-errors.js';
+export type { GuardrailErrorCode } from './guardrail-errors.js';
+export {
   LLM_ERROR_CODES,
   createProviderError,
 } from './llm-errors.js';
 export type { LlmErrorCode } from './llm-errors.js';
+export {
+  LLM_CATALOG_ERROR_CODES,
+  llmCatalogCsvInvalidHeadersError,
+  llmCatalogCsvInvalidRowError,
+  llmCatalogCsvParseFailedError,
+  llmCatalogCsvReadFailedError,
+  llmCatalogDuplicateModelError,
+  llmCatalogInvalidPriceError,
+  llmCatalogInvalidSnapshotError,
+  llmCatalogSchemaUnsupportedError,
+  llmCatalogSeedReadFailedError,
+} from './llm-catalog-errors.js';
+export type { LlmCatalogErrorCode } from './llm-catalog-errors.js';
 export {
   getSafeErrorSummary,
   type SafeErrorSummary,

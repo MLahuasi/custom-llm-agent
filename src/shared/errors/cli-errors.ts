@@ -1,27 +1,29 @@
 import { AppError } from './app-error.js';
 
-/** Stable error codes raised while selecting or configuring an LLM client. */
-export const LLM_SELECTION_ERROR_CODES = {
+/** Stable error codes used by CLI input and LLM selection. */
+export const CLI_ERROR_CODES = {
   providerNotEnabled: 'LLM_PROVIDER_NOT_ENABLED',
   modelNotAvailable: 'LLM_MODEL_NOT_AVAILABLE',
   invalidModelType: 'LLM_INVALID_MODEL_TYPE',
   incompleteConfiguration: 'LLM_INCOMPLETE_CONFIGURATION',
   selectionUnavailable: 'LLM_SELECTION_UNAVAILABLE',
+  inputUnavailable: 'CLI_INPUT_UNAVAILABLE',
+  invalidOption: 'CLI_INVALID_OPTION',
 } as const;
 
-/** Union of stable LLM selection error codes. */
-export type LlmSelectionErrorCode =
-  (typeof LLM_SELECTION_ERROR_CODES)[keyof typeof LLM_SELECTION_ERROR_CODES];
+/** Union of stable CLI error codes. */
+export type CliErrorCode =
+  (typeof CLI_ERROR_CODES)[keyof typeof CLI_ERROR_CODES];
 
 /** Creates a safe error for a provider that is not enabled.
  *
  * @param provider Provider identifier that is unavailable.
- * @returns Safe application error with a stable code.
+ * @returns Application error with a stable CLI code.
  */
 export function providerNotEnabledError(provider: string): AppError {
   return new AppError(
-    `The LLM provider '${provider}' is not enabled.`,
-    LLM_SELECTION_ERROR_CODES.providerNotEnabled,
+    `El proveedor LLM '${provider}' no está habilitado.`,
+    CLI_ERROR_CODES.providerNotEnabled,
     { context: { provider } },
   );
 }
@@ -30,15 +32,15 @@ export function providerNotEnabledError(provider: string): AppError {
  *
  * @param provider Provider identifier for the requested model.
  * @param model Model identifier that is unavailable.
- * @returns Safe application error with a stable code.
+ * @returns Application error with a stable CLI code.
  */
 export function modelNotAvailableError(
   provider: string,
   model: string,
 ): AppError {
   return new AppError(
-    `The LLM model '${model}' is not available for provider '${provider}'.`,
-    LLM_SELECTION_ERROR_CODES.modelNotAvailable,
+    `El modelo LLM '${model}' no está disponible para el proveedor '${provider}'.`,
+    CLI_ERROR_CODES.modelNotAvailable,
     { context: { provider, model } },
   );
 }
@@ -46,12 +48,12 @@ export function modelNotAvailableError(
 /** Creates a safe error for an unsupported catalog model type.
  *
  * @param type Model type that cannot be selected.
- * @returns Safe application error with a stable code.
+ * @returns Application error with a stable CLI code.
  */
 export function invalidModelTypeError(type: string): AppError {
   return new AppError(
-    `The LLM model type '${type}' is not supported for selection.`,
-    LLM_SELECTION_ERROR_CODES.invalidModelType,
+    `El tipo de modelo LLM '${type}' no es compatible con la selección.`,
+    CLI_ERROR_CODES.invalidModelType,
     { context: { type } },
   );
 }
@@ -60,26 +62,42 @@ export function invalidModelTypeError(type: string): AppError {
  *
  * @param provider Provider requiring configuration.
  * @param variableName Missing environment variable name.
- * @returns Safe application error with a stable code.
+ * @returns Application error with a stable CLI code.
  */
 export function incompleteConfigurationError(
   provider: string,
   variableName: string,
 ): AppError {
   return new AppError(
-    `The configuration for LLM provider '${provider}' is incomplete.`,
-    LLM_SELECTION_ERROR_CODES.incompleteConfiguration,
+    `La configuración del proveedor LLM '${provider}' está incompleta.`,
+    CLI_ERROR_CODES.incompleteConfiguration,
     { context: { provider, variableName } },
   );
 }
 
 /** Creates a safe error when no selectable LLM model is available.
  *
- * @returns Safe application error with a stable code.
+ * @returns Application error with a stable CLI code.
  */
 export function selectionUnavailableError(): AppError {
   return new AppError(
-    'No selectable LLM models are currently available.',
-    LLM_SELECTION_ERROR_CODES.selectionUnavailable,
+    'No hay modelos LLM disponibles para seleccionar.',
+    CLI_ERROR_CODES.selectionUnavailable,
   );
+}
+
+/** Returns the reusable message for unavailable CLI input.
+ *
+ * @returns Safe user-facing CLI message.
+ */
+export function cliInputUnavailableMessage(): string {
+  return 'No se pudo leer la entrada. Inténtalo nuevamente.';
+}
+
+/** Returns the reusable message for an invalid CLI option.
+ *
+ * @returns Safe user-facing CLI message.
+ */
+export function cliInvalidOptionMessage(): string {
+  return 'Opción inválida. Inténtalo nuevamente.';
 }

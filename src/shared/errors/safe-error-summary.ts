@@ -1,7 +1,7 @@
 import { AppError } from './app-error.js';
+import { CLI_ERROR_CODES } from './cli-errors.js';
 import { FILE_ERROR_CODES } from './file-errors.js';
 import { LLM_ERROR_CODES, type LlmErrorCode } from './llm-errors.js';
-import { LLM_SELECTION_ERROR_CODES } from './llm-selection-errors.js';
 
 /** Safe error information suitable for reuse by presentation adapters. */
 export interface SafeErrorSummary {
@@ -24,15 +24,15 @@ const SAFE_ERROR_MESSAGES: Readonly<Record<string, string>> = Object.freeze({
     'Causa: el proveedor no pudo completar la solicitud.',
   [LLM_ERROR_CODES.streamProviderError]:
     'Causa: el proveedor no pudo iniciar o completar la respuesta.',
-  [LLM_SELECTION_ERROR_CODES.providerNotEnabled]:
+  [CLI_ERROR_CODES.providerNotEnabled]:
     'Causa: el proveedor seleccionado no está habilitado.',
-  [LLM_SELECTION_ERROR_CODES.modelNotAvailable]:
+  [CLI_ERROR_CODES.modelNotAvailable]:
     'Causa: el modelo seleccionado no está disponible.',
-  [LLM_SELECTION_ERROR_CODES.invalidModelType]:
+  [CLI_ERROR_CODES.invalidModelType]:
     'Causa: el tipo del modelo seleccionado no es compatible.',
-  [LLM_SELECTION_ERROR_CODES.incompleteConfiguration]:
+  [CLI_ERROR_CODES.incompleteConfiguration]:
     'Causa: la configuración del proveedor está incompleta.',
-  [LLM_SELECTION_ERROR_CODES.selectionUnavailable]:
+  [CLI_ERROR_CODES.selectionUnavailable]:
     'Causa: no hay modelos de LLM disponibles para seleccionar.',
   [FILE_ERROR_CODES.invalidConfiguration]:
     'Causa: la configuración del caso de uso no es válida.',
