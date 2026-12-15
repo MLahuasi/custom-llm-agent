@@ -30,6 +30,11 @@ export type {
 export type { SimpleCallInteractionPort } from './ports/index.js';
 export type { SystemPromptInteractionPort } from './ports/index.js';
 export type { StreamingResponseInteractionPort } from './ports/index.js';
+export type {
+  ReadFileInteractionPort,
+  SourceFile,
+  SourceFileReader,
+} from './ports/index.js';
 export {
   ImportLlmCatalogUseCase,
   type ImportLlmCatalogRequest,

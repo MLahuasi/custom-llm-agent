@@ -34,3 +34,8 @@ export type {
 export type {
   StreamingResponseInteractionPort,
 } from './streaming-response/index.js';
+export type {
+  ReadFileInteractionPort,
+  SourceFile,
+  SourceFileReader,
+} from './read-file/index.js';
