@@ -6,6 +6,11 @@ export {
   printLlmUsage,
 } from './cli/index.js';
 export type { UsageOutput } from './cli/index.js';
+export { clearTerminal, writeCliHeader } from './cli/index.js';
+export type {
+  DisplayWrite,
+  TerminalOutput,
+} from './cli/index.js';
 export {
   DEFAULT_LLM_CATALOG_CSV_PATH,
   runLlmCatalogMaintenance,
