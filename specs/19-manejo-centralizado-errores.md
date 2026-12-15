@@ -138,6 +138,46 @@ Cada paso mantendrá el proyecto compilable y sus pruebas aplicables operativas.
 - Persistencia o telemetría de errores.
 - Nuevas dependencias.
 
+## Inventario inicial y correspondencia de códigos
+
+El inventario del paso 1 identificó estas fuentes de errores y fallos:
+
+| Responsabilidad | Ubicación actual | Hallazgos |
+|---|---|---|
+| Errores comunes y resúmenes seguros | `src/shared/utils/errors/` | `AppError`, manejo de errores, resumen público y familias de conversación, archivo, LLM, selección y tools. |
+| Entorno y límites | `src/shared/utils/environment.ts`, `src/shared/utils/llm-config.ts`, `src/application/services/llm/usage/`, `src/application/services/security/guardrails/` | Variable requerida ausente y configuración numérica inválida en límites LLM, uso LLM y Guardrails. |
+| Clientes y mapeadores LLM | `src/infrastructure/adapters/llm/` | Errores repetidos entre proveedores para respuesta vacía, respuesta inválida, límites de ejecución y fallos de proveedor; hay familias específicas de embeddings. |
+| Catálogo | `src/infrastructure/adapters/persistence/llm-catalog/`, `src/scripts/llm-catalog/` | Validación CSV, validación del snapshot SQLite, lectura del seed y errores del esquema. La importación transaccional conserva su captura operativa. |
+| CLI y selectores | `src/presentation/cli/` | Errores de lectura/validación de opciones y mensajes de recuperación; los selectores consumen errores de configuración y disponibilidad LLM. |
+| Conversaciones, Guardrails y tools | `src/application/services/`, `src/application/use-cases/`, `src/infrastructure/adapters/tools/` | Excepciones, rechazos tipados de Guardrails y resultados JSON seguros de tools. |
+| Archivos | `src/infrastructure/adapters/use-case/readfile/`, `src/application/use-cases/read-file/` | Lectura del recurso fijo, fuente vacía y configuración del límite de entrada. |
+| Fallbacks | `src/shared/utils/errors/error-handler.ts` | Códigos `UNEXPECTED_ERROR` y `UNKNOWN_ERROR` para errores no normalizados. |
+
+Las capturas encontradas se mantienen junto a sus operaciones: los adaptadores LLM normalizan fallos de SDK y streaming; el lector de archivos oculta detalles del sistema de archivos; el lector CSV y la inicialización SQLite traducen fallos de lectura y conservan la semántica transaccional; el registro de tools serializa fallos seguros; y la CLI recupera errores de interacción sin cerrar la sesión. El streaming conserva salida parcial si falla después de emitir chunks. También existen capturas de control para cancelación, limpieza de readline, inspección de herramientas y análisis de resultados; no todas representan errores que deban relanzarse.
+
+### Correspondencias confirmadas
+
+| Código actual | Código canónico | Motivo |
+|---|---|---|
+| `LLM_USAGE_INVALID_CONFIGURATION` | `LLM_INVALID_LIMIT` | Ambos indican que un límite LLM configurado no es un entero positivo. El contexto conservará el nombre de la variable y el punto de configuración. |
+| `LLM_CATALOG_CSV_DUPLICATE_MODEL` | `LLM_CATALOG_DUPLICATE_MODEL` | Ambos rechazan una identidad de modelo duplicada durante la importación. El contexto podrá conservar la línea CSV cuando esté disponible. |
+
+La misma cadena `LLM_INVALID_LIMIT` ya se usa en `src/shared/utils/llm-config.ts` y en validaciones de límites de adaptadores, por lo que no requiere sustitución adicional. `GUARDRAIL_INVALID_CONFIGURATION` aparece tanto en la lectura de configuración como en la validación del límite por llamada; ya es un código común y se conserva. Los errores genéricos de proveedor (`LLM_PROVIDER_ERROR`) y de streaming (`LLM_STREAM_PROVIDER_ERROR`) permanecen diferenciados porque describen operaciones y tratamiento de presentación distintos. Los errores de embeddings permanecen separados de los de chat.
+
+Las familias y códigos existentes que se migrarán incluyen:
+
+- Entorno: `ENVIRONMENT_VARIABLE_MISSING`.
+- LLM y selección: `LLM_EMPTY_RESPONSE`, `LLM_INVALID_LIMIT`, `LLM_INVALID_RESPONSE`, `LLM_MAX_ITERATIONS_EXCEEDED`, `LLM_MAX_TOOL_CALLS_EXCEEDED`, `LLM_PROVIDER_ERROR`, `LLM_STREAM_PROVIDER_ERROR`, `LLM_PROVIDER_INVALID_REQUEST`, `LLM_PROVIDER_AUTHENTICATION_ERROR`, `LLM_PROVIDER_MODEL_NOT_FOUND`, `LLM_PROVIDER_RATE_LIMITED`, `LLM_PROVIDER_UNAVAILABLE`, `LLM_INVALID_CONFIGURATION`, `LLM_USAGE_LIMIT_EXCEEDED`, `LLM_PROVIDER_NOT_ENABLED`, `LLM_MODEL_NOT_AVAILABLE`, `LLM_INVALID_MODEL_TYPE`, `LLM_INCOMPLETE_CONFIGURATION` y `LLM_SELECTION_UNAVAILABLE`.
+- Embeddings: `EMBEDDING_INVALID_RESPONSE`, `EMBEDDING_PROVIDER_ERROR`, `EMBEDDING_MODEL_NOT_CONFIGURED` y `EMBEDDING_INVALID_INPUT`.
+- Catálogo: `LLM_CATALOG_CSV_READ_FAILED`, `LLM_CATALOG_CSV_PARSE_FAILED`, `LLM_CATALOG_DUPLICATE_MODEL` (incluye la sustitución confirmada), `LLM_CATALOG_CSV_INVALID_HEADERS`, `LLM_CATALOG_CSV_INVALID_ROW`, `LLM_CATALOG_INVALID_SNAPSHOT`, `LLM_CATALOG_INVALID_PRICE`, `LLM_CATALOG_SCHEMA_UNSUPPORTED` y `LLM_CATALOG_SEED_READ_FAILED`.
+- Archivos: `READ_FILE_CONFIGURATION_INVALID`, `SOURCE_FILE_EMPTY` y `SOURCE_FILE_UNAVAILABLE`.
+- Conversaciones: `CONVERSATION_EMPTY_PROMPT`, `CONVERSATION_INVALID_CONFIGURATION`, `CONVERSATION_INVALID_TOOL_CONFIGURATION` y `CONVERSATION_SEND_IN_PROGRESS`.
+- Tools: `CUSTOM_TOOL_INVALID_CONFIGURATION`, `CUSTOM_TOOL_DUPLICATE_NAME`, `CUSTOM_TOOL_INVALID_ARGUMENTS`, `CUSTOM_TOOL_INVALID_CALL`, `CUSTOM_TOOL_EXECUTION_FAILED`, `CUSTOM_TOOL_FILE_TOO_LARGE`, `CUSTOM_TOOL_PATH_REJECTED` y `CUSTOM_TOOL_UNKNOWN_TOOL`.
+- Guardrails: `PROMPT_INJECTION_DETECTED`, `GUARDRAIL_RATE_LIMIT_EXCEEDED`, `GUARDRAIL_INPUT_TOO_LONG`, `GUARDRAIL_INVALID_CONFIGURATION` y `GUARDRAIL_DUPLICATE_PATTERN_ID`.
+- Fallbacks de normalización: `UNEXPECTED_ERROR` y `UNKNOWN_ERROR`.
+
+Los mensajes de validación de CLI y los fallos tipados de Guardrails/tools también forman parte del inventario aunque no lancen excepciones. Se migrarán sin alterar la forma de los resultados ni el JSON serializado.
+
 ---
 
 Plan de implementación
