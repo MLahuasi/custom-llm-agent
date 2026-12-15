@@ -59,6 +59,18 @@ function createClient(
 }
 
 describe('StreamingResponseUseCase', () => {
+  it('defines a technical scope without implying filesystem or tool access', () => {
+    expect(DOCUMENTATION_ASSISTANT_PROMPT).toContain(
+      'Basa tus respuestas únicamente en la información proporcionada en la conversación.',
+    );
+    expect(DOCUMENTATION_ASSISTANT_PROMPT).toContain(
+      'Si falta información, indícalo claramente.',
+    );
+    expect(DOCUMENTATION_ASSISTANT_PROMPT).not.toMatch(
+      /tools?|list_files|find_file|read_file|search_file_content|sistema de archivos/iu,
+    );
+  });
+
   it('returns cancelled without asking a question when selection is cancelled', async () => {
     const interaction: StreamingResponseInteractionPort = {
       selectLlm: vi.fn().mockResolvedValue(null),
