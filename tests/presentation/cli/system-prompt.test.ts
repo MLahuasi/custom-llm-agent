@@ -46,7 +46,7 @@ function createSelector(): LlmSelectorService {
       isActive: true,
       updatedAt: '2026-12-10T00:00:00.000Z',
     }],
-  } as LlmSelectorService;
+  } as unknown as LlmSelectorService;
 }
 
 describe('System Prompt CLI', () => {
