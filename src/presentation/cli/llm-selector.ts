@@ -174,7 +174,7 @@ async function chooseOption(
   output: Writable,
 ): Promise<string | null> {
   // Render the stable list on every retry so invalid input does not alter ordering.
-  output.write(`\n${ANSI_ORANGE}${title}${ANSI_RESET}\n`);
+  output.write(`\n${ANSI_ORANGE}${title}${ANSI_RESET}\n\n\n`);
   options.forEach((option, index) => {
     output.write(`${ANSI_GREEN}${index + 1}${ANSI_RESET}. ${option.label}\n`);
   });

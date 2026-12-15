@@ -71,6 +71,12 @@ describe('CLI LLM selector', () => {
     await expect(promise).resolves.toEqual({ provider: 'openai', model: 'gpt-mini' });
     const text = output.read()?.toString() ?? '';
     expect(text).toContain(
+      `Selecciona un proveedor:\u001B[0m\n\n\n\u001B[32m1\u001B[0m. anthropic`,
+    );
+    expect(text).toContain(
+      `Selecciona un modelo:\u001B[0m\n\n\n\u001B[32m1\u001B[0m. gpt-mini`,
+    );
+    expect(text).toContain(
       'gpt-mini \u001B[31m—\u001B[0m entrada: $1.000000/M tokens, salida: $2.000000/M tokens',
     );
     expect(text).toContain('tool_calling=yes');
