@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-import { AppError } from './errors/index.js';
+import { AppError } from '../errors/index.js';
 
 /** Names of environment variables consumed by the application. */
 export const ENVIRONMENT_VARIABLES = {

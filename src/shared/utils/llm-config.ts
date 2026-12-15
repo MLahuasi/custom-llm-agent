@@ -1,4 +1,4 @@
-import { AppError } from './errors/index.js';
+import { AppError } from '../errors/index.js';
 import { ENVIRONMENT_VARIABLES, optionalEnv } from './environment.js';
 
 export const DEFAULT_LLM_MAX_ITERATIONS = 8;

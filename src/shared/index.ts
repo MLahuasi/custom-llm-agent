@@ -2,16 +2,9 @@ export {
   AppError,
   type AppErrorContext,
   type AppErrorOptions,
-} from "./utils/index.js";
+} from "./errors/index.js";
 export {
-  ENVIRONMENT_VARIABLES,
-  type EnvironmentVariableName,
-  loadEnvironment,
-  optionalEnv,
-  requiredEnv,
-} from "./utils/index.js";
-export { handleError } from "./utils/index.js";
-export {
+  handleError,
   CONVERSATION_ERROR_CODES,
   conversationSendInProgressError,
   emptyConversationPromptError,
@@ -31,7 +24,7 @@ export {
   modelNotAvailableError,
   providerNotEnabledError,
   selectionUnavailableError,
-} from './utils/index.js';
+} from './errors/index.js';
 export type {
   ConversationErrorCode,
   FileErrorCode,
@@ -39,9 +32,14 @@ export type {
   LlmSelectionErrorCode,
   CustomToolErrorCode,
   SafeErrorSummary,
-} from './utils/index.js';
-export { SUPPORTED_LLM_PROVIDERS } from "./utils/index.js";
+} from './errors/index.js';
 export {
+  ENVIRONMENT_VARIABLES,
+  type EnvironmentVariableName,
+  loadEnvironment,
+  optionalEnv,
+  requiredEnv,
+  SUPPORTED_LLM_PROVIDERS,
   DEFAULT_LLM_MAX_ITERATIONS,
   DEFAULT_LLM_MAX_TOOL_CALLS,
   getLlmDefaults,
