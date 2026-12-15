@@ -8,8 +8,8 @@ Este proyecto contiene el bootstrap técnico, el contrato LLM neutral y adaptado
 para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutrales
 de guardrails y seguimiento de consumo en memoria. Al iniciar, compone una instancia
 de cada servicio, inicializa el catálogo LLM local y muestra un menú CLI interactivo
-con las opciones funcionales de Simple Call, System Prompt y Streaming Response,
-seis opciones provisionales y una opción de mantenimiento.
+con las opciones funcionales de Simple Call, System Prompt, Streaming Response y
+Read File, las opciones aún provisionales y una opción de mantenimiento.
 
 Los casos de uso de agentes, RAG y persistencia vectorial se incorporarán en specs
 posteriores. Los adaptadores ya encapsulan el chat, el streaming y la ejecución de
@@ -141,7 +141,9 @@ Copia `.env.template` a `.env` y completa únicamente las credenciales que neces
 - `CONTEXT7_API_KEY`
 - `LLM_MAX_ITERATIONS`: máximo de iteraciones de proveedor en un bucle de tools; por defecto `8`.
 - `LLM_MAX_TOOL_CALLS`: máximo total de llamadas a tools por operación; por defecto `32`.
-- `GUARDRAIL_MAX_INPUT_LENGTH`: longitud máxima de entrada inspeccionada por guardrails, en caracteres; por defecto `8000`.
+- `GUARDRAIL_MAX_INPUT_LENGTH`: longitud máxima de entrada inspeccionada por
+  Guardrails, en caracteres; valor predeterminado compartido `8000`. Se recomienda
+  `16000` para el análisis completo del archivo Read File.
 - `GUARDRAIL_MAX_REQUESTS`: máximo de entradas seguras aceptadas por la ventana de guardrails; por defecto `20`.
 - `GUARDRAIL_WINDOW_MS`: duración de la ventana de rate limit de guardrails, en milisegundos; por defecto `600000`.
 - `LLM_MAX_REQUESTS`: máximo de requests LLM en la ventana de consumo en memoria; por defecto `20`.
@@ -205,11 +207,13 @@ La configuración de OpenCode usa `CONTEXT7_API_KEY` desde el entorno del proces
 `src/main.ts` carga el entorno y compone una sola instancia por ejecución de
 `GuardrailsService`, `GuardrailsUseCase`, `LlmUsageLimiterService` y
 `LlmUsageTrackerService`. También compone `LlmSelectorService`,
-`LlmClientFactory`, `SimpleCallUseCase`, `SystemPromptUseCase` y
-`StreamingResponseUseCase`; la fábrica recibe
+`LlmClientFactory`, `SimpleCallUseCase`, `SystemPromptUseCase`,
+`StreamingResponseUseCase` y `ReadFileUseCase`; la fábrica recibe
 el limiter y tracker compartidos. Los casos de uso reciben Guardrails y la fábrica
-por inyección y se entregan al menú CLI. Los ejemplos usan servicios aislados para
-no consumir el rate limit de la sesión.
+por inyección y se entregan al menú CLI. Read File recibe además el lector fijo
+del archivo y el límite de entrada configurado de Guardrails. Los ejemplos usan
+los servicios de uso LLM compartidos de la sesión; las demostraciones manuales de
+Guardrails crean servicios aislados.
 
 El menú muestra estas opciones provisionales:
 
@@ -221,7 +225,8 @@ El menú muestra estas opciones provisionales:
 4. `Streaming Response` — valida la entrega incremental de una única respuesta,
    mostrando cada chunk en tiempo real y las métricas al finalizar.
 5. `Chat`
-6. `Read file and call LLM`
+6. `Read file and call LLM` — revisa el archivo fijo C# completo, numerado en
+   pantalla y transmitido al modelo sin numeración.
 7. `Agentic Loop with tools`
 8. `Agentic Loop with RAG`
 9. `Agentic Loop`
@@ -233,6 +238,27 @@ Call solicita la selección y la pregunta mediante una única sesión de readlin
 las preguntas vacías se reintentan y los prompts se muestran únicamente mediante
 vistas abreviadas.
 Muestra alertas seguras ante rechazos o errores recuperables sin cerrar el menú.
+
+### Caso de uso Read File
+
+La opción `6. Read file and call LLM` selecciona proveedor y modelo y analiza el
+archivo versionado `data/code-review/rest-api.service.cs`. No solicita ruta ni
+pregunta: utiliza la pregunta fija `Analiza este código fuente`, presenta el
+archivo completo con números de línea y transmite una única respuesta streaming.
+La numeración se añade solo en consola; el modelo recibe el contenido original
+completo con el prompt de revisión `CODE_REVIEWER_PROMPT`, sin tools ni historial.
+
+Antes de crear el cliente, Guardrails valida el prompt completo (pregunta más
+archivo). El contenido no se trunca: si supera el límite inyectado, se rechaza el
+análisis sin llamar al proveedor. El default compartido de
+`GUARDRAIL_MAX_INPUT_LENGTH` permanece en `8000`; se recomienda establecerlo en
+`16000` para este ejemplo. La plantilla `.env.template` incluye ese valor
+recomendado, pero la aplicación no modifica `.env` automáticamente.
+
+El lector de archivo fijo es un adaptador de infraestructura, resuelve el asset
+independientemente del directorio de trabajo y reporta fallos de forma segura.
+Al completar se muestran las métricas; si el streaming falla, se conserva el
+fragmento parcial y no se presentan métricas finales.
 
 ### Caso de uso System Prompt
 
@@ -350,9 +376,9 @@ El flujo es:
 
 `DOCUMENTATION_ASSISTANT_PROMPT` vive en
 `src/application/use-cases/streaming-response/prompts/` y contiene instrucciones
-textuales sobre las tools filesystem existentes. Esta ejecución no envía `tools` ni
-`toolExecutor`; el prompt no habilita capacidades que no estén presentes en la
-solicitud.
+para responder sobre temas técnicos usando únicamente la información de la
+conversación. No incluye instrucciones sobre tools ni presupone acceso al sistema
+de archivos. Esta ejecución no envía `tools` ni `toolExecutor`.
 
 Si el proveedor falla después de emitir chunks, la salida parcial se conserva, se
 muestra una alerta segura y no se inventan métricas finales. La cancelación, el

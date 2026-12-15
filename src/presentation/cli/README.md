@@ -30,17 +30,24 @@ Esta capa contiene la interfaz de consola de la aplicación.
   al finalizar.
 - Conservar la salida parcial y mostrar una alerta segura cuando el proveedor falla
   después de comenzar el streaming, sin inventar métricas ni exponer detalles.
+- Adaptar `ReadFileInteractionPort` mediante `ReadFileCliInteraction`,
+  reutilizando selector, readline y salida compartidos.
+- Mostrar el archivo fijo completo con números de línea antes del streaming;
+  los números son solo de presentación y el texto enviado al modelo permanece
+  íntegro y sin numerar.
+- Presentar chunks y métricas de Read File sin duplicar la respuesta final, y
+  conservar la salida parcial ante fallos.
 
 ## Reglas
 
 - No contiene reglas de negocio.
 - No accede directamente a SDKs LLM ni a bases de datos.
-- El menú muestra diez casos provisionales y una opción separada de mantenimiento
-  del catálogo; Enter vuelve al menú y `0`, Ctrl+C, EOF o el cierre de `readline`
-  terminan la sesión limpiamente.
-- Simple Call, System Prompt y Streaming Response son los casos de uso reales conectados al menú; su
-  lógica permanece en aplicación y esta capa solo coordina entrada, selección y
-  presentación.
+- El menú conecta Simple Call, System Prompt, Streaming Response y Read File; las
+  opciones pendientes siguen siendo provisionales y el mantenimiento del catálogo
+  tiene una opción separada. `0`, Ctrl+C, EOF o el cierre de `readline` terminan la
+  sesión limpiamente.
+- La lógica de los casos funcionales conectados al menú permanece en aplicación;
+  esta capa solo coordina entrada, selección y presentación.
 - `runLlmSelector` recibe el servicio de selección y las dependencias de entrada
   y salida por inyección. Devuelve una selección neutral o `null` al cancelar con
   `0`, Ctrl+C, EOF o cierre de `readline`.

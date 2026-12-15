@@ -41,6 +41,10 @@ detección de secretos ni políticas de seguridad de cada caso de uso. No añade
 dependencias externas, persistencia ni servicios de moderación.
 
 - `GUARDRAIL_MAX_INPUT_LENGTH`: máximo de caracteres, por defecto `8000`.
+- Para ejecutar el ejemplo Read File con el archivo completo se recomienda
+  configurar `GUARDRAIL_MAX_INPUT_LENGTH=16000`. Esto no cambia el default
+  compartido de `8000`; un límite insuficiente rechaza el análisis sin truncar el
+  prompt ni crear un cliente LLM.
 - `GUARDRAIL_MAX_REQUESTS`: entradas seguras por ventana, por defecto `20`.
 - `GUARDRAIL_WINDOW_MS`: duración de la ventana en milisegundos, por defecto
   `600000`.

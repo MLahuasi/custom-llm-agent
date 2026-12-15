@@ -10,9 +10,16 @@ Esta carpeta contiene implementaciones de puertos para sistemas externos.
   almacenamiento vectorial previsto.
 - [`tools/filesystem/`](tools/filesystem/): acciones de custom tools de archivos,
   acotadas por una raíz y límites inyectados.
+- [`use-case/readfile/`](use-case/readfile/): lector UTF-8 del asset de código
+  fijo que consume el caso de uso Read File.
 
 Cada módulo mantiene aislados los tipos del SDK o de la tecnología externa y
 expone únicamente los contratos definidos por la aplicación.
+
+`FixedSourceFileReader` no acepta rutas arbitrarias. Resuelve
+`data/code-review/rest-api.service.cs` respecto al módulo para que el acceso al
+archivo funcione desde desarrollo y desde la aplicación compilada, y normaliza
+los fallos sin exponer rutas absolutas.
 
 ## Custom tools de filesystem
 

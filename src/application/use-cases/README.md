@@ -37,6 +37,16 @@ recibe cada chunk sin transformarlo. El caso envía la pregunta sanitizada y
 conserva el `LlmResponse` final para métricas y consumidores, sin conocer la
 consola.
 
+## Read File
+
+`ReadFileUseCase` selecciona un modelo y lee, mediante `SourceFileReader`, el
+archivo fijo `data/code-review/rest-api.service.cs`. Construye una solicitud con
+el contenido íntegro y la pregunta fija, valida el prompt completo con Guardrails
+antes de crear el cliente y realiza exactamente una llamada `LlmClient.stream()`
+con `CODE_REVIEWER_PROMPT`, sin tools, executor ni historial. El límite de entrada
+se inyecta y no se trunca el código cuando el prompt excede ese límite. Devuelve
+estados tipados `completed`, `rejected` o `cancelled`.
+
 ## Reglas
 
 - No importa SDKs concretos de proveedores.

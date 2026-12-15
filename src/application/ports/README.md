@@ -64,6 +64,13 @@ recibir la pregunta del usuario. La aplicación depende del puerto y no importa
 el prompt de revisión son fijos. `SystemPromptUseCase` valida ese prompt mediante
 Guardrails y envía el system prompt en `LlmClient.ask()`, no en la fábrica.
 
+### Interacción de Read File
+
+`ReadFileInteractionPort` permite seleccionar el LLM, presentar el archivo fijo
+antes de la respuesta y transmitir chunks. `SourceFileReader` entrega el contenido
+completo junto con un nombre y ruta relativa; la lectura concreta permanece en
+infraestructura. La numeración de líneas es exclusiva de la presentación.
+
 ## Selección y fábrica de clientes
 
 `LlmSelection` identifica un proveedor y un modelo de chat del catálogo activo.
