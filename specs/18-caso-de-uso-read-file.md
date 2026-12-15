@@ -1,6 +1,6 @@
 # SPEC 18 — Caso de uso Read File
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 11, SPEC 12, SPEC 14, SPEC 17
 > **Fecha:** 2026-12-15
 > **Objetivo:** Analizar un archivo de código fuente local mediante un LLM seleccionado por el usuario, mostrando el código completo y transmitiendo la revisión en streaming sin tools.
@@ -41,7 +41,7 @@
 | Prompt propio           | `src/application/use-cases/read-file/prompts/code-reviewer.prompt.ts` |
 | Puerto de interacción   | `src/application/ports/read-file/read-file-interaction.ts`            |
 | Puerto de lectura       | `src/application/ports/read-file/source-file-reader.ts`               |
-| Adaptador de lectura    | `src/infrastructure/adapters/filesystem/source-file-reader.ts`        |
+| Adaptador de lectura    | `src/infrastructure/adapters/use-case/readfile/source-file-reader.ts` |
 | Presentación            | `src/presentation/cli/read-file.ts`                                   |
 | Archivo versionado      | `data/code-review/rest-api.service.cs`                                |
 
@@ -132,7 +132,7 @@ Un archivo ausente, vacío o ilegible impide la llamada al LLM y produce un avis
 4. Crear el prompt propio y `ReadFileUseCase`, con validación completa y una única llamada streaming.
 5. Añadir pruebas del caso y del lector.
 6. Implementar `ReadFileCliInteraction`, presentación numerada, chunks, métricas y errores seguros.
-7. Componer las dependencias en `src/main.ts` y conectar la opción 6 en `src/presentation/cli/menu.ts`.
+7. Componer las dependencias en `src/main.ts` y conectar la opción 5 en `src/presentation/cli/menu.ts`.
 8. Añadir pruebas de presentación y navegación.
 9. Limpiar el prompt de Streaming Response y ajustar las pruebas que exijan su contenido anterior.
 10. Actualizar barrels, README afectados, `AGENTS.md`, `ARCHITECTURE.md` y `.env.template`, registrando decisiones y evidencias.
@@ -141,33 +141,33 @@ Cada paso deberá mantener compilación y pruebas aplicables operativas.
 
 ## Criterios de aceptación
 
-- [ ] La opción 5 ejecuta `ReadFileUseCase` conservando su nombre actual.
-- [ ] Se solicita proveedor y modelo mediante el selector existente.
-- [ ] No se solicitan pregunta ni ruta.
-- [ ] Cancelar la selección evita lectura, creación del cliente y llamada al LLM.
-- [ ] El archivo local conserva el contenido de la referencia.
-- [ ] La lectura funciona tanto en desarrollo como después de compilar.
-- [ ] El acceso al disco permanece en infraestructura.
-- [ ] Se valida el prompt completo antes de crear el cliente.
-- [ ] Un rechazo no crea cliente ni llama al proveedor.
-- [ ] Un límite insuficiente rechaza el análisis sin truncar el archivo.
-- [ ] Se conserva el límite predeterminado de Guardrails.
-- [ ] Read File recibe e inyecta su límite de 16.000 caracteres sin alterar la configuración compartida de `.env`.
-- [ ] Existe un prompt propio dentro de `read-file/prompts/`.
-- [ ] La ejecución realiza exactamente una llamada `client.stream()`.
-- [ ] El request no contiene tools, executor ni historial.
-- [ ] La descripción solicitada aparece inmediatamente después del encabezado.
-- [ ] Se muestra el archivo completo una sola vez con números de línea.
-- [ ] Los números de línea no se añaden al código enviado al modelo.
-- [ ] Los chunks se muestran incrementalmente sin reimprimir `response.text`.
-- [ ] Se muestran metadatos del archivo y métricas neutrales del LLM.
-- [ ] Los errores de lectura no provocan llamadas al proveedor.
+- [x] La opción 5 ejecuta `ReadFileUseCase` conservando su nombre actual.
+- [x] Se solicita proveedor y modelo mediante el selector existente.
+- [x] No se solicitan pregunta ni ruta.
+- [x] Cancelar la selección evita lectura, creación del cliente y llamada al LLM.
+- [x] El archivo local conserva el contenido de la referencia.
+- [x] La lectura funciona tanto en desarrollo como después de compilar.
+- [x] El acceso al disco permanece en infraestructura.
+- [x] Se valida el prompt completo antes de crear el cliente.
+- [x] Un rechazo no crea cliente ni llama al proveedor.
+- [x] Un límite insuficiente rechaza el análisis sin truncar el archivo.
+- [x] Se conserva el límite predeterminado de Guardrails.
+- [x] Read File recibe e inyecta su límite de 16.000 caracteres sin alterar la configuración compartida de `.env`.
+- [x] Existe un prompt propio dentro de `read-file/prompts/`.
+- [x] La ejecución realiza exactamente una llamada `client.stream()`.
+- [x] El request no contiene tools, executor ni historial.
+- [x] La descripción solicitada aparece inmediatamente después del encabezado.
+- [x] Se muestra el archivo completo una sola vez con números de línea.
+- [x] Los números de línea no se añaden al código enviado al modelo.
+- [x] Los chunks se muestran incrementalmente sin reimprimir `response.text`.
+- [x] Se muestran metadatos del archivo y métricas neutrales del LLM.
+- [x] Los errores de lectura no provocan llamadas al proveedor.
 - [ ] Un fallo streaming conserva el parcial y omite métricas finales.
-- [ ] No se exponen credenciales, rutas absolutas internas ni stack traces.
-- [ ] El prompt de documentación no contiene instrucciones dependientes de tools.
-- [ ] Se reutilizan readline, limiter y tracker compartidos.
-- [ ] Las pruebas no requieren red ni credenciales reales.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] No se exponen credenciales, rutas absolutas internas ni stack traces.
+- [x] El prompt de documentación no contiene instrucciones dependientes de tools.
+- [x] Se reutilizan readline, limiter y tracker compartidos.
+- [x] Las pruebas no requieren red ni credenciales reales.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
 
 ## Decisiones tomadas y descartadas
 
@@ -178,7 +178,7 @@ Cada paso deberá mantener compilación y pruebas aplicables operativas.
 - **Sí:** prompt propio dentro del caso de uso, según decisión del usuario.
 - **No:** compartir el prompt mediante importaciones desde otro caso de uso.
 - **Sí:** mostrar el código completo numerado y analizarlo sin truncamiento.
-- **Sí:** configurar el límite mediante la variable existente.
+- **Sí:** inyectar un límite propio de 16.000 caracteres en Read File, manteniendo la configuración compartida de Guardrails en 8.000.
 - **No:** elevar silenciosamente el límite predeterminado compartido.
 - **Sí:** retirar instrucciones de capacidades no disponibles en Streaming Response.
 - **No:** modificar el contrato de la fábrica ni configurar prompts por defecto.
@@ -204,16 +204,3 @@ Cada paso deberá mantener compilación y pruebas aplicables operativas.
 - Nuevos proveedores, dependencias o contratos LLM.
 
 ---
-
-Plan de implementación:
-
-1.  Versionar el archivo de referencia en data/code-review/rest-api.service.cs.
-2.  Crear contratos y barrels.
-3.  Implementar el adaptador de lectura segura.
-4.  Crear el prompt y el caso de uso.
-5.  Añadir pruebas del caso y lector.
-6.  Implementar la interacción CLI y la salida streaming.
-7.  Componer el caso e integrar la opción 6.
-8.  Añadir pruebas de presentación y navegación.
-9.  Retirar instrucciones de tools del prompt existente y ajustar sus pruebas.
-10. Actualizar barrels y documentación, incluida la configuración recomendada de Guardrails.
