@@ -5,6 +5,11 @@ import {
   type GuardrailsExampleReport,
   type GuardrailsUseCase,
 } from '../../application/index.js';
+import {
+  cliInvalidOptionMessage,
+  cliMenuReadFailedMessage,
+  cliOperationFailedMessage,
+} from '../../shared/index.js';
 
 /** Reads one answer from the shared menu readline interface. */
 export type GuardrailsQuestion = (prompt: string) => Promise<string | null>;
@@ -35,7 +40,7 @@ export async function runGuardrailsMenu(
       selection = await dependencies.ask('Selecciona una opción: ');
     } catch {
       // Keep recoverable question failures inside the Guardrails sub-menu.
-      dependencies.write('⚠️ No se pudo leer la opción de Guardrails.\n');
+      dependencies.write(`⚠️ ${cliMenuReadFailedMessage()}\n`);
       continue;
     }
 
@@ -54,11 +59,11 @@ export async function runGuardrailsMenu(
         continue;
       }
 
-      dependencies.write('Opción inválida. Inténtalo nuevamente.\n');
+      dependencies.write(`${cliInvalidOptionMessage()}\n`);
     } catch {
       // Return to this sub-menu after an unexpected use-case failure.
       dependencies.write(
-        '⚠️ No se pudo ejecutar la operación de Guardrails.\n',
+        `⚠️ ${cliOperationFailedMessage('la operación de Guardrails')}\n`,
       );
     }
   }

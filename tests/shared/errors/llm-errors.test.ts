@@ -3,7 +3,7 @@ import {
   AppError,
   createProviderError,
   LLM_ERROR_CODES,
-} from '../../../../src/shared/index.js';
+} from '../../../src/shared/index.js';
 
 describe('LLM errors', () => {
   it('normalizes provider status failures using the centralized codes', () => {

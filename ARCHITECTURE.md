@@ -23,7 +23,9 @@ Every directory under `src/` has an `index.ts` barrel. Barrels define the public
 - Every ESM import must use an explicit `.js` extension, including imports that target a compiled barrel.
 - Do not introduce aliases or `package.json#imports` for this convention.
 
-The current public shared surface is exported by `src/shared/index.ts`, which delegates explicit exports to `src/shared/utils/index.ts`.
+The current public shared surface is exported by `src/shared/index.ts`, which
+delegates explicit exports to `src/shared/utils/index.ts` and
+`src/shared/errors/index.ts`.
 
 ## Layers
 
@@ -63,7 +65,8 @@ presentation details and rules.
 Path: `src/shared`
 
 See [`src/shared/README.md`](src/shared/README.md) for shared module details and
-rules.
+rules. Centralized error definitions and their usage rules are documented in
+[`src/shared/errors/README.md`](src/shared/errors/README.md).
 
 ## Informative dependency diagram
 
@@ -130,7 +133,23 @@ are deactivated without physical deletion.
 
 ## Errors
 
-`AppError` is the application error type. It includes a stable code and may include a safe cause or context. `handleError` logs normalized safe information through `console.error`, does not expose credentials, does not rethrow, and does not terminate the process.
+`src/shared/errors/` is the sole production module for application error
+definitions and policy. `AppError` carries a stable code and optional cause or
+context; family-specific factories keep public messages and codes reusable.
+`getSafeErrorSummary` maps registered codes to safe presentation messages and
+uses generic fallbacks for unknown failures. `handleError` does not rethrow or
+terminate the process: it logs only name/code for `AppError`, and logs the
+original non-normalized value as `cause` for console diagnosis. Presentation
+must not print arbitrary exception messages or internal contexts. Operational
+`try/catch` blocks remain local when needed for cleanup, transactions, recovery,
+or preserving partial streaming output.
+
+The families are grouped by responsibility: CLI and selection, conversations,
+CSV catalog input, SQLite catalog persistence, custom tools, environment,
+fixed-file use cases, Guardrails, and LLM/provider/embedding operations.
+`index.ts` exports the intended public symbols explicitly. Architecture tests
+guard against explicit production error construction outside this module and
+against reintroducing the legacy `src/shared/utils/errors/` path.
 
 ## Environment configuration
 
@@ -174,6 +193,10 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
   produce safe model-facing results.
 - `LLM_MAX_ITERATIONS` and `LLM_MAX_TOOL_CALLS` are shared environment overrides, with positive defaults of `8` and `32`, exposed through `src/shared/utils/llm-config.ts`.
 - Provider error codes remain stable application constants; credentials, provider payloads, and internal error details are never exposed.
+- Error definitions, stable codes, normalization, and safe public summaries are
+  centralized in `src/shared/errors/`. Normalized application errors are logged
+  by identifiers only; unnormalized failures retain their original console
+  `cause` for operator diagnosis.
 - The provider-specific Context7 evidence and implementation details are kept in
   the corresponding provider README and its recorded implementation changes.
 - `LlmUsage` is defined once in `src/application/ports/llm/contracts.ts`; usage services re-export and consume that normalized port contract rather than defining a second metric shape.

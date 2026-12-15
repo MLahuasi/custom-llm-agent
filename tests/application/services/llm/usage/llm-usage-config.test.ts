@@ -31,7 +31,13 @@ describe('LLM usage configuration', () => {
 
     expect(() => getLlmUsageConfig()).toThrowError(AppError);
     expect(() => getLlmUsageConfig()).toThrowError(
-      'The LLM_USAGE_WINDOW_MS environment variable is invalid.',
+      'El límite configurado para LLM no es válido.',
+    );
+    expect(() => getLlmUsageConfig()).toThrowError(
+      expect.objectContaining({
+        code: 'LLM_INVALID_LIMIT',
+        context: { variableName: 'LLM_USAGE_WINDOW_MS' },
+      }),
     );
   });
 });

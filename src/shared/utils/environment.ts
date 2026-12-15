@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-import { AppError } from './errors/index.js';
+import { requiredEnvironmentVariableMissingError } from '../errors/index.js';
 
 /** Names of environment variables consumed by the application. */
 export const ENVIRONMENT_VARIABLES = {
@@ -55,11 +55,7 @@ export function requiredEnv(name: EnvironmentVariableName): string {
 
   // Reject missing credentials or configuration without exposing their values.
   if (!value) {
-    throw new AppError(
-      `Required environment variable is missing: ${name}`,
-      "ENVIRONMENT_VARIABLE_MISSING",
-      { context: { variableName: name } },
-    );
+    throw requiredEnvironmentVariableMissingError(name);
   }
 
   return value;

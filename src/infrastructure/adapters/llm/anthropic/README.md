@@ -29,6 +29,7 @@ tools. El cuarto argumento permite inyectar limiter y tracker.
 
 Los errores del proveedor, las respuestas vacías y los límites se convierten en
 `AppError` con códigos estables. Los payloads, credenciales y detalles internos
-no se exponen al modelo ni al consumidor.
+no se exponen al modelo ni al consumidor. La normalización reutiliza
+[`src/shared/errors/`](../../../../shared/errors/README.md).
 
 Las pruebas del adaptador usan un SDK simulado y no realizan llamadas de red.

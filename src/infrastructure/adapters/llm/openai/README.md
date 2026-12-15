@@ -47,6 +47,8 @@ tracker.
 Los límites compartidos de iteraciones y tools se leen mediante
 `getLlmDefaults()`, usando `LLM_MAX_ITERATIONS` y `LLM_MAX_TOOL_CALLS`.
 Los errores del SDK, las respuestas inválidas y las métricas inválidas se
-normalizan a `AppError` sin filtrar credenciales ni payloads.
+normalizan mediante las factories centrales a `AppError` sin filtrar
+credenciales ni payloads. Los códigos y mensajes compartidos están documentados
+en [`src/shared/errors/README.md`](../../../../shared/errors/README.md).
 
 Las pruebas usan un SDK simulado y no realizan llamadas de red.

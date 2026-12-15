@@ -9,7 +9,7 @@ import type {
   LlmToolCall,
   LlmToolDefinition,
 } from '../../../../application/index.js';
-import { AppError } from '../../../../shared/index.js';
+import { llmInvalidResponseError } from '../../../../shared/index.js';
 import type { ToolExecutionResult } from '../../../../application/index.js';
 
 /** Contains messages mapped for Groq Chat Completions. */
@@ -161,8 +161,5 @@ function parseArguments(value: string): Record<string, unknown> {
     // Normalize malformed provider arguments below.
   }
 
-  throw new AppError(
-    'The LLM provider returned invalid tool arguments.',
-    'LLM_INVALID_RESPONSE',
-  );
+  throw llmInvalidResponseError();
 }

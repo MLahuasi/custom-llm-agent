@@ -12,7 +12,11 @@ import type {
   LlmCatalogSnapshotMetadata,
 } from "../../../../application/index.js";
 import {
-  AppError,
+  sqliteDuplicateModelError,
+  sqliteInvalidPriceError,
+  sqliteInvalidSnapshotError,
+  sqliteSchemaUnsupportedError,
+  sqliteSeedReadFailedError,
   SUPPORTED_LLM_PROVIDERS,
 } from "../../../../shared/index.js";
 import { parseLlmCatalogCsv } from "./csv-reader.js";
@@ -204,17 +208,17 @@ export class SqliteLlmCatalogAdapter implements LlmCatalogPort {
     const identities = new Set<string>();
     rows.forEach((row) => {
       if (!SUPPORTED_LLM_PROVIDERS.has(row.provider) || !row.model) {
-        throw new AppError("The LLM catalog snapshot is invalid.", "LLM_CATALOG_INVALID_SNAPSHOT");
+        throw sqliteInvalidSnapshotError();
       }
       if (row.type !== "chat" && row.type !== "embedding") {
-        throw new AppError("The LLM catalog snapshot is invalid.", "LLM_CATALOG_INVALID_SNAPSHOT");
+        throw sqliteInvalidSnapshotError();
       }
       validatePrice(row.inputPricePerMillion);
       validatePrice(row.outputPricePerMillion);
 
       const identity = `${row.provider}\u0000${row.model}\u0000${row.type}`;
       if (identities.has(identity)) {
-        throw new AppError("The LLM catalog snapshot contains a duplicate model.", "LLM_CATALOG_DUPLICATE_MODEL");
+        throw sqliteDuplicateModelError();
       }
       identities.add(identity);
     });
@@ -324,11 +328,7 @@ export class SqliteLlmCatalogAdapter implements LlmCatalogPort {
       this.database.pragma("user_version", { simple: true }),
     );
     if (currentVersion > SCHEMA_VERSION) {
-      throw new AppError(
-        "The LLM catalog database version is newer than this application supports.",
-        "LLM_CATALOG_SCHEMA_UNSUPPORTED",
-        { context: { currentVersion, supportedVersion: SCHEMA_VERSION } },
-      );
+      throw sqliteSchemaUnsupportedError(currentVersion, SCHEMA_VERSION);
     }
 
     // Use id = 1 to enforce the single catalog-state row.
@@ -431,7 +431,7 @@ function changeFor(
  */
 function validatePrice(value: number | null): void {
   if (value !== null && (!Number.isFinite(value) || value < 0)) {
-    throw new AppError("The LLM catalog snapshot contains an invalid price.", "LLM_CATALOG_INVALID_PRICE");
+    throw sqliteInvalidPriceError();
   }
 }
 
@@ -445,11 +445,7 @@ function readSeedSnapshot(seedPath: string): SeedSnapshot {
   try {
     content = readFileSync(seedPath, "utf8");
   } catch (error) {
-    throw new AppError(
-      "The LLM catalog seed could not be read.",
-      "LLM_CATALOG_SEED_READ_FAILED",
-      { cause: error, context: { seedPath } },
-    );
+    throw sqliteSeedReadFailedError(error, seedPath);
   }
 
   const rows = parseLlmCatalogCsv(content).map((row) => ({

@@ -31,6 +31,7 @@ permite inyectar limiter y tracker.
 
 Los tokens ausentes se normalizan a cero. Las respuestas vacías, métricas
 inválidas y errores del SDK se convierten en `AppError` sin exponer payloads,
-credenciales ni detalles internos.
+credenciales ni detalles internos. La clasificación y los mensajes seguros
+reutilizan [`src/shared/errors/`](../../../../shared/errors/README.md).
 
 Las pruebas usan un SDK simulado y no realizan llamadas de red.

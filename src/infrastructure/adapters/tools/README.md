@@ -7,3 +7,8 @@ la aplicación.
 
 Actualmente solo existe [`filesystem/README.md`](filesystem/README.md). No se
 incluyen tools de escritura, comandos, red o bases de datos.
+
+Los resultados de error serializables usan códigos centrales de
+`custom-tool-errors.ts`; no incluyen stacks, mensajes de excepción, rutas
+absolutas ni detalles internos. Consulta
+[`src/shared/errors/README.md`](../../../shared/errors/README.md).

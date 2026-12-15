@@ -22,6 +22,10 @@ inyecta un `fetch` que añade `Authorization: Bearer ...`; cuando no existe, las
 peticiones se realizan sin esa cabecera. El valor de la clave nunca se registra ni
 se incluye en errores.
 
+Los errores de Ollama se normalizan mediante la familia neutral LLM y sus
+resúmenes seguros; consulta
+[`src/shared/errors/`](../../../../shared/errors/README.md).
+
 ## Comportamiento
 
 - `ask` y `stream` usan `ollama.chat`.

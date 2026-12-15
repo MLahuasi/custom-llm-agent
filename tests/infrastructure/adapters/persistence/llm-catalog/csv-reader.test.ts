@@ -23,25 +23,25 @@ describe('LLM catalog CSV reader', () => {
 
   it('rejects a non-exact header', () => {
     expect(() => parseLlmCatalogCsv('provider,model,type\nopenai,gpt,chat'))
-      .toThrowError('The LLM catalog CSV header is invalid.');
+      .toThrowError('La cabecera del archivo CSV del catálogo LLM no es válida.');
   });
 
   it('rejects negative and malformed prices', () => {
     expect(() => parseLlmCatalogCsv(`${header}\nopenai,gpt,chat,-1,2,yes`))
-      .toThrowError('The LLM catalog CSV contains an invalid row.');
+      .toThrowError('Una fila del archivo CSV del catálogo LLM no es válida.');
     expect(() => parseLlmCatalogCsv(`${header}\nopenai,gpt,chat,not-a-number,2,yes`))
-      .toThrowError('The LLM catalog CSV contains an invalid row.');
+      .toThrowError('Una fila del archivo CSV del catálogo LLM no es válida.');
   });
 
   it('rejects an invalid tool-calling flag', () => {
     expect(() => parseLlmCatalogCsv(`${header}\nopenai,gpt,chat,1,2,maybe`))
-      .toThrowError('The LLM catalog CSV contains an invalid row.');
+      .toThrowError('Una fila del archivo CSV del catálogo LLM no es válida.');
   });
 
   it('rejects duplicate provider, model and type identities', () => {
     const row = 'openai,gpt,chat,1,2,yes';
 
     expect(() => parseLlmCatalogCsv(`${header}\n${row}\n${row}`))
-      .toThrowError('The LLM catalog CSV contains a duplicate model.');
+      .toThrowError('El catálogo LLM contiene un modelo duplicado.');
   });
 });

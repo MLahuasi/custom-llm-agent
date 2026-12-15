@@ -5,7 +5,21 @@ import type {
   ResponseFunctionToolCall,
   ResponseInput,
 } from 'openai/resources/responses/responses.js';
-import { AppError, createProviderError } from '../../../../shared/index.js';
+import {
+  AppError,
+  createProviderError,
+  LLM_ERROR_CODES,
+  embeddingInvalidInputError,
+  embeddingInvalidResponseError,
+  embeddingModelNotConfiguredError,
+  embeddingProviderError,
+  llmEmptyResponseError,
+  llmInvalidResponseError,
+  llmMaxIterationsExceededError,
+  llmMaxToolCallsExceededError,
+  llmProviderResponseIncompleteError,
+  llmStreamProviderError,
+} from '../../../../shared/index.js';
 import { getLlmDefaults } from '../../../../shared/index.js';
 import type {
   EmbeddingClient,
@@ -76,27 +90,18 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         input: [...texts],
       });
       if (!Array.isArray(response.data)) {
-        throw new AppError(
-          'The embedding provider returned an invalid response.',
-          'EMBEDDING_INVALID_RESPONSE',
-        );
+        throw embeddingInvalidResponseError();
       }
       const data = [...response.data].sort((left, right) => left.index - right.index);
 
       if (data.length !== texts.length || data.some((item, index) => item.index !== index)) {
-        throw new AppError(
-          'The embedding provider returned an invalid response.',
-          'EMBEDDING_INVALID_RESPONSE',
-        );
+        throw embeddingInvalidResponseError();
       }
 
       // Validate every vector and preserve the input order established by indexes.
       const vectors = data.map((item) => {
         if (!isNumberVector(item.embedding)) {
-          throw new AppError(
-            'The embedding provider returned an invalid vector.',
-            'EMBEDDING_INVALID_RESPONSE',
-          );
+          throw embeddingInvalidResponseError();
         }
 
         return item.embedding;
@@ -114,10 +119,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         throw error;
       }
 
-      throw new AppError(
-        'The embedding provider request failed.',
-        'EMBEDDING_PROVIDER_ERROR',
-      );
+      throw embeddingProviderError(error);
     }
   }
 
@@ -127,10 +129,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
    */
   private requireEmbeddingModel(): string {
     if (!this.embeddingModel) {
-      throw new AppError(
-        'The OpenAI embedding model is not configured.',
-        'EMBEDDING_MODEL_NOT_CONFIGURED',
-      );
+      throw embeddingModelNotConfiguredError();
     }
 
     return this.embeddingModel;
@@ -193,7 +192,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       if (toolCalls.length === 0) {
         const text = normalizeText(textParts.join(' '));
         if (text.length === 0) {
-          throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
+          throw llmEmptyResponseError();
         }
 
         const result: LlmResponse = {
@@ -211,17 +210,11 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       }
 
       if (toolCallCount > maxToolCalls) {
-        throw new AppError(
-          'The maximum number of tool calls was exceeded.',
-          'LLM_MAX_TOOL_CALLS_EXCEEDED',
-        );
+        throw llmMaxToolCallsExceededError();
       }
 
       if (iteration === maxIterations - 1) {
-        throw new AppError(
-          'The maximum number of LLM iterations was exceeded.',
-          'LLM_MAX_ITERATIONS_EXCEEDED',
-        );
+        throw llmMaxIterationsExceededError();
       }
 
       // Replay every output item so function-call context survives the next call.
@@ -238,10 +231,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       input.push(...results.map(mapToolResult));
     }
 
-    throw new AppError(
-      'The maximum number of LLM iterations was exceeded.',
-      'LLM_MAX_ITERATIONS_EXCEEDED',
-    );
+    throw llmMaxIterationsExceededError();
   }
 
   /**
@@ -313,7 +303,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       if (resolvedToolCalls.length === 0) {
         const text = normalizeText(textParts.join(' '));
         if (text.length === 0) {
-          throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
+          throw llmEmptyResponseError();
         }
 
         const result: LlmResponse = {
@@ -331,17 +321,11 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       }
 
       if (toolCallCount > maxToolCalls) {
-        throw new AppError(
-          'The maximum number of tool calls was exceeded.',
-          'LLM_MAX_TOOL_CALLS_EXCEEDED',
-        );
+        throw llmMaxToolCallsExceededError();
       }
 
       if (iteration === maxIterations - 1) {
-        throw new AppError(
-          'The maximum number of LLM iterations was exceeded.',
-          'LLM_MAX_ITERATIONS_EXCEEDED',
-        );
+        throw llmMaxIterationsExceededError();
       }
 
       // Replay completed output items, execute functions, and append their outputs.
@@ -357,10 +341,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       input.push(...results.map(mapToolResult));
     }
 
-    throw new AppError(
-      'The maximum number of LLM iterations was exceeded.',
-      'LLM_MAX_ITERATIONS_EXCEEDED',
-    );
+    throw llmMaxIterationsExceededError();
   }
 
   /**
@@ -466,20 +447,14 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         }
 
         if (event.type === 'error' || event.type === 'response.failed' || event.type === 'response.incomplete') {
-          throw new AppError(
-            'The LLM provider stream failed.',
-            'LLM_STREAM_PROVIDER_ERROR',
-          );
+          throw llmStreamProviderError();
         }
       }
 
       await Promise.all(callbackPromises);
 
       if (response === undefined || response.status !== 'completed') {
-        throw new AppError(
-          'The LLM provider stream failed.',
-          'LLM_STREAM_PROVIDER_ERROR',
-        );
+        throw llmStreamProviderError();
       }
 
       return {
@@ -490,7 +465,9 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     } catch (error) {
       // Trace only safe stream metadata; never log prompts, chunks, credentials, or payloads.
       /* console.error('[OpenAI streaming trace]', {
-        errorCode: error instanceof AppError ? error.code : 'LLM_STREAM_PROVIDER_ERROR',
+        errorCode: error instanceof AppError
+          ? error.code
+          : LLM_ERROR_CODES.streamProviderError,
         lastEventType,
         textDeltaCount,
         receivedCompletedEvent,
@@ -550,10 +527,7 @@ function validateResponse(response: Response, requireOutputText = true): void {
       outputIsArray: Array.isArray(response.output),
       outputTextType: typeof response.output_text,
     }); */
-    throw new AppError(
-      'The LLM provider returned an incomplete response.',
-      'LLM_PROVIDER_ERROR',
-    );
+    throw llmProviderResponseIncompleteError();
   }
 
   if (
@@ -567,10 +541,7 @@ function validateResponse(response: Response, requireOutputText = true): void {
       outputIsArray: Array.isArray(response.output),
       outputTextType: typeof response.output_text,
     }); */
-    throw new AppError(
-      'The LLM provider returned an invalid response.',
-      'LLM_INVALID_RESPONSE',
-    );
+    throw llmInvalidResponseError();
   }
 }
 
@@ -595,10 +566,7 @@ function normalizeUsage(response: Response): {
       inputTokensType: typeof usage.input_tokens,
       outputTokensType: typeof usage.output_tokens,
     }); */
-    throw new AppError(
-      'The LLM provider returned invalid usage metrics.',
-      'LLM_INVALID_RESPONSE',
-    );
+    throw llmInvalidResponseError();
   }
 
   return {
@@ -619,10 +587,7 @@ function normalizeEmbeddingUsage(value: unknown): number {
   if (isNonNegativeInteger(value)) {
     return value;
   }
-  throw new AppError(
-    'The embedding provider returned invalid usage metrics.',
-    'EMBEDDING_INVALID_RESPONSE',
-  );
+  throw embeddingInvalidResponseError();
 }
 
 /**
@@ -640,17 +605,11 @@ function isNonNegativeInteger(value: unknown): value is number {
  */
 function validateEmbeddingInputs(texts: readonly string[]): void {
   if (texts.length === 0) {
-    throw new AppError(
-      'At least one text is required for embeddings.',
-      'EMBEDDING_INVALID_INPUT',
-    );
+    throw embeddingInvalidInputError();
   }
 
   if (texts.some((text) => text.trim().length === 0)) {
-    throw new AppError(
-      'Embedding texts must not be empty.',
-      'EMBEDDING_INVALID_INPUT',
-    );
+    throw embeddingInvalidInputError();
   }
 }
 

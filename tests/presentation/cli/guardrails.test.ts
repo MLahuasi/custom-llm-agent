@@ -144,7 +144,7 @@ describe('Guardrails CLI sub-menu', () => {
     });
 
     const text = output.join('');
-    expect(text).toContain('⚠️ No se pudo leer la opción de Guardrails.');
+    expect(text).toContain('⚠️ No se pudo leer la entrada del menú. Inténtalo nuevamente.');
     expect(text).not.toContain('private prompt');
     expect(text).not.toContain('internal regex');
   });

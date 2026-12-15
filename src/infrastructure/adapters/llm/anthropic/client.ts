@@ -4,7 +4,13 @@ import type {
   Message,
   MessageParam,
 } from '@anthropic-ai/sdk/resources/messages.js';
-import { AppError, createProviderError } from '../../../../shared/index.js';
+import {
+  AppError,
+  createProviderError,
+  llmEmptyResponseError,
+  llmMaxIterationsExceededError,
+  llmMaxToolCallsExceededError,
+} from '../../../../shared/index.js';
 import { getLlmDefaults } from '../../../../shared/index.js';
 import type {
   LlmClient,
@@ -92,7 +98,7 @@ export class AnthropicClient implements LlmClient {
         // Build the final response when Anthropic no longer requests a tool.
         const text = normalizeText(textParts.join(''));
         if (text.length === 0) {
-          throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
+          throw llmEmptyResponseError();
         }
 
         const result: LlmResponse = {
@@ -110,17 +116,11 @@ export class AnthropicClient implements LlmClient {
       }
 
       if (toolCallCount > maxToolCalls) {
-        throw new AppError(
-          'The maximum number of tool calls was exceeded.',
-          'LLM_MAX_TOOL_CALLS_EXCEEDED',
-        );
+        throw llmMaxToolCallsExceededError();
       }
 
       if (iteration === maxIterations - 1) {
-        throw new AppError(
-          'The maximum number of LLM iterations was exceeded.',
-          'LLM_MAX_ITERATIONS_EXCEEDED',
-        );
+        throw llmMaxIterationsExceededError();
       }
 
       messages.push({ role: 'assistant', content: message.content });
@@ -147,10 +147,7 @@ export class AnthropicClient implements LlmClient {
       });
     }
 
-    throw new AppError(
-      'The maximum number of LLM iterations was exceeded.',
-      'LLM_MAX_ITERATIONS_EXCEEDED',
-    );
+    throw llmMaxIterationsExceededError();
   }
 
   /**
@@ -215,7 +212,7 @@ export class AnthropicClient implements LlmClient {
         await Promise.all(callbackPromises);
         const text = normalizeText(textParts.join(''));
         if (text.length === 0) {
-          throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
+          throw llmEmptyResponseError();
         }
 
         const result: LlmResponse = {
@@ -230,18 +227,12 @@ export class AnthropicClient implements LlmClient {
 
       if (toolCallCount > maxToolCalls) {
         // Enforce the global tool-call budget before executing more tools.
-        throw new AppError(
-          'The maximum number of tool calls was exceeded.',
-          'LLM_MAX_TOOL_CALLS_EXCEEDED',
-        );
+        throw llmMaxToolCallsExceededError();
       }
 
       if (iteration === maxIterations - 1) {
         // Prevent another provider request after reaching the iteration limit.
-        throw new AppError(
-          'The maximum number of LLM iterations was exceeded.',
-          'LLM_MAX_ITERATIONS_EXCEEDED',
-        );
+        throw llmMaxIterationsExceededError();
       }
 
       // Replay assistant content before appending safe tool results.
@@ -270,10 +261,7 @@ export class AnthropicClient implements LlmClient {
       });
     }
 
-    throw new AppError(
-      'The maximum number of LLM iterations was exceeded.',
-      'LLM_MAX_ITERATIONS_EXCEEDED',
-    );
+    throw llmMaxIterationsExceededError();
   }
 
   /**

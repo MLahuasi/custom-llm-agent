@@ -39,6 +39,11 @@ npm run catalog:import -- <ruta-csv>
 - Imports crossing modules in the same layer must use the destination module's barrel.
 - Files within the same module may import directly to avoid cycles through their own barrel.
 - Do not introduce import aliases or `package.json#imports` for this convention.
+- `src/shared/errors/` is the only production location for `AppError` construction,
+  stable error codes, error factories, normalization, and safe summaries. Use its
+  explicit public barrel from other modules; do not create ad hoc production errors
+  or duplicate public error messages. See
+  [`src/shared/errors/README.md`](src/shared/errors/README.md).
 
 Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, persistence, or technical conventions.
 
@@ -50,6 +55,11 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - Use `src/shared/utils/environment.ts` for environment loading and validation.
 - Validate provider credentials immediately before the use case that needs them.
 - Do not include secret values in error messages, contexts, logs, tests, or documentation.
+- Present errors with `getSafeErrorSummary`; never print arbitrary exception
+  messages or internal contexts. `handleError` logs normalized name/code for
+  `AppError` and the original non-normalized value under `cause` for console
+  diagnosis. Keep operational catches local when needed for cleanup, rollback,
+  menu recovery, or partial streaming output.
 - OpenCode reads `CONTEXT7_API_KEY` from the process environment through `opencode.json`; do not put a literal token in configuration.
 - `LLM_MAX_ITERATIONS` and `LLM_MAX_TOOL_CALLS` are shared positive-integer limits for provider tool loops; use `src/shared/utils/llm-config.ts` instead of duplicating provider defaults.
 - `GUARDRAIL_MAX_INPUT_LENGTH`, `GUARDRAIL_MAX_REQUESTS`, and `GUARDRAIL_WINDOW_MS` are validated through the Guardrails configuration reader and documented in `.env.template`; `LLM_MAX_REQUESTS` and `LLM_USAGE_WINDOW_MS` remain independent LLM usage limits.

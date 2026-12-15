@@ -2,6 +2,11 @@
 
 Esta capa contiene la interfaz de consola de la aplicación.
 
+Los mensajes públicos y códigos estables se reutilizan desde
+[`src/shared/errors/`](../../shared/errors/README.md). Para presentar fallos,
+la CLI usa resúmenes seguros y nunca imprime directamente mensajes, contextos o
+payloads arbitrarios de excepciones.
+
 ## Responsabilidades
 
 - Interpretar argumentos y entradas del usuario.

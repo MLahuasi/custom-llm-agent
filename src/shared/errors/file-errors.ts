@@ -17,7 +17,7 @@ export type FileErrorCode =
  */
 export function readFileConfigurationInvalidError(): AppError {
   return new AppError(
-    'The Read File input limit must be a positive integer.',
+    'El límite de entrada de Read File debe ser un entero positivo.',
     FILE_ERROR_CODES.invalidConfiguration,
   );
 }
@@ -28,7 +28,7 @@ export function readFileConfigurationInvalidError(): AppError {
  */
 export function sourceFileEmptyError(): AppError {
   return new AppError(
-    'The source file is empty and cannot be reviewed.',
+    'El archivo fuente está vacío y no se puede revisar.',
     FILE_ERROR_CODES.emptySource,
   );
 }
@@ -40,7 +40,7 @@ export function sourceFileEmptyError(): AppError {
  */
 export function sourceFileUnavailableError(cause: unknown): AppError {
   return new AppError(
-    'The source file could not be read.',
+    'No se pudo leer el archivo fuente.',
     FILE_ERROR_CODES.sourceUnavailable,
     { cause },
   );

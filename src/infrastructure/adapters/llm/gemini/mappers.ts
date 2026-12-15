@@ -9,7 +9,7 @@ import type {
   LlmToolCall,
   LlmToolDefinition,
 } from '../../../../application/index.js';
-import { AppError } from '../../../../shared/index.js';
+import { llmInvalidResponseError } from '../../../../shared/index.js';
 import type { ToolExecutionResult } from '../../../../application/index.js';
 
 /** Contains Gemini contents and the optional system instruction. */
@@ -117,10 +117,7 @@ export function mapTools(
 export function mapToolCalls(calls: readonly FunctionCall[] = []): LlmToolCall[] {
   return calls.map((call, index) => {
     if (call.name === undefined || call.name.length === 0) {
-      throw new AppError(
-        'The LLM provider returned a function call without a name.',
-        'LLM_INVALID_RESPONSE',
-      );
+      throw llmInvalidResponseError();
     }
 
     return {

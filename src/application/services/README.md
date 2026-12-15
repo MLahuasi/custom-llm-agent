@@ -3,6 +3,11 @@
 Esta carpeta contiene políticas neutrales que pueden ser reutilizadas por los
 casos de uso y por los adaptadores sin depender de SDKs de proveedores.
 
+Los códigos y errores de aplicación se crean mediante las factories de
+[`src/shared/errors/`](../../shared/errors/README.md); estos servicios no duplican
+códigos ni mensajes públicos. Los fallos de herramientas expuestos como
+resultados serializables mantienen el contrato JSON seguro descrito allí.
+
 La protección básica de prompts está agrupada en
 [`security/README.md`](security/README.md). Los casos de uso que procesen
 entradas de usuario deben recibir Guardrails por inyección de dependencias antes

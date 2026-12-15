@@ -6,6 +6,8 @@ Esta capa contiene utilidades transversales que pueden ser utilizadas por las de
 
 - Proveer utilidades comunes y contratos técnicos reutilizables.
 - Centralizar configuración transversal, errores y logging inicial.
+- Centralizar errores de aplicación mediante `errors/`, sin depender de capas
+  superiores ni de SDKs.
 - Mantener componentes pequeños y sin lógica de negocio.
 
 ## Reglas
@@ -13,3 +15,6 @@ Esta capa contiene utilidades transversales que pueden ser utilizadas por las de
 - No depende de casos de uso concretos.
 - No debe convertirse en un contenedor de lógica de negocio.
 - Las utilidades deben tener pruebas aisladas cuando su comportamiento sea verificable.
+- Los errores, códigos, factories, normalización y resúmenes seguros se mantienen
+  en [`errors/README.md`](errors/README.md); no se definen errores de producción
+  fuera de ese módulo.

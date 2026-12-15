@@ -1,4 +1,4 @@
-import { AppError } from '../../../../shared/index.js';
+import { llmUsageLimitExceededError } from '../../../../shared/index.js';
 import type {
   LlmUsageLimitStats,
   LlmUsageLimiterOptions,
@@ -16,15 +16,9 @@ export class LlmUsageLimiterService {
     this.removeExpiredRequests(now);
 
     if (this.requestTimestamps.length >= this.options.maxRequests) {
-      throw new AppError(
-        `LLM usage limit exceeded. Maximum ${this.options.maxRequests} calls every ${this.options.windowMs} ms.`,
-        'LLM_USAGE_LIMIT_EXCEEDED',
-        {
-          context: {
-            maxRequests: this.options.maxRequests,
-            windowMs: this.options.windowMs,
-          },
-        },
+      throw llmUsageLimitExceededError(
+        this.options.maxRequests,
+        this.options.windowMs,
       );
     }
 

@@ -17,7 +17,13 @@ import {
   runLlmCatalogMaintenance,
   type LlmCatalogMaintenanceDependencies,
 } from './llm-catalog.js';
-import { AppError } from '../../shared/index.js';
+import {
+  AppError,
+  cliInvalidOptionMessage,
+  cliMenuReadFailedMessage,
+  cliOperationFailedMessage,
+  cliOperationUnavailableMessage,
+} from '../../shared/index.js';
 import { printLlmUsage } from './usage-utils.js';
 import { runGuardrailsMenu } from './guardrails.js';
 import {
@@ -121,7 +127,7 @@ export async function runMenu(
         );
       } catch {
         // Keep recoverable input failures inside the menu session.
-        output.write('No se pudo leer la opción. Inténtalo nuevamente.\n');
+        output.write(`${cliMenuReadFailedMessage()}\n`);
         continue;
       }
 
@@ -135,13 +141,13 @@ export async function runMenu(
 
       const option = MENU_OPTIONS.find(({ value }) => value === selection);
       if (!option) {
-        output.write('Opción inválida. Inténtalo nuevamente.\n');
+        output.write(`${cliInvalidOptionMessage()}\n`);
         continue;
       }
 
       if (selection === '11') {
         if (!dependencies.catalogMaintenance) {
-          output.write('El mantenimiento del catálogo no está disponible.\n');
+          output.write(`${cliOperationUnavailableMessage('El mantenimiento del catálogo')}\n`);
           continue;
         }
 
@@ -171,7 +177,7 @@ export async function runMenu(
 
       if (selection === '2') {
         if (!dependencies.simpleCallUseCase || !dependencies.selector) {
-          output.write('Simple Call no está disponible.\n');
+          output.write(`${cliOperationUnavailableMessage('Simple Call')}\n`);
           continue;
         }
 
@@ -186,9 +192,7 @@ export async function runMenu(
           printSessionUsage(dependencies, output);
         } catch (error: unknown) {
           // Keep provider and factory failures inside the interactive menu.
-          output.write(
-            '⚠️ No se pudo ejecutar Simple Call. Inténtalo nuevamente.\n',
-          );
+          output.write(`⚠️ ${cliOperationFailedMessage('Simple Call')}\n`);
           if (error instanceof AppError) {
             output.write(`Código: ${error.code}\n`);
           }
@@ -214,9 +218,7 @@ export async function runMenu(
           printSessionUsage(dependencies, output);
         } catch (error: unknown) {
           // Keep provider and factory failures inside the interactive menu.
-          output.write(
-            '⚠️ No se pudo ejecutar System Prompt. Inténtalo nuevamente.\n',
-          );
+          output.write(`⚠️ ${cliOperationFailedMessage('System Prompt')}\n`);
           if (error instanceof AppError) {
             output.write(`Código: ${error.code}\n`);
           }
@@ -285,7 +287,7 @@ export async function runMenu(
         printSessionUsage(dependencies, output);
       } catch {
         // Keep recoverable sub-menu failures from terminating the main menu.
-        output.write('No se pudo leer la confirmación. Inténtalo nuevamente.\n');
+        output.write(`${cliMenuReadFailedMessage()}\n`);
       }
     }
   } finally {

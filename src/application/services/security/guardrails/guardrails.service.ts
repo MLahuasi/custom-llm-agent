@@ -1,10 +1,10 @@
-import { INJECTION_PATTERNS } from './injection-patterns.js';
-import type {
-  GuardrailResult,
-  GuardrailsConfig,
-} from './contracts.js';
-import type { InjectionPattern } from './injection-patterns.js';
-import { AppError } from '../../../../shared/index.js';
+import { INJECTION_PATTERNS } from "./injection-patterns.js";
+import type { GuardrailResult, GuardrailsConfig } from "./contracts.js";
+import type { InjectionPattern } from "./injection-patterns.js";
+import {
+  duplicateGuardrailPatternIdError,
+  invalidGuardrailConfigurationError,
+} from "../../../../shared/index.js";
 
 /** Applies input sanitization and heuristic prompt-injection guardrails. */
 export class GuardrailsService {
@@ -47,11 +47,11 @@ export class GuardrailsService {
       return {
         safe: false,
         sanitized,
-        code: 'PROMPT_INJECTION_DETECTED',
+        code: "PROMPT_INJECTION_DETECTED",
         patternId: injectionCheck.patternId,
         reason:
-          'Tu mensaje contiene patrones que intentan modificar el comportamiento del asistente.\n' +
-          'Por favor reformula tu pregunta',
+          "Tu mensaje contiene patrones que intentan modificar el comportamiento del asistente.\n" +
+          "Por favor reformula tu pregunta",
       };
     }
 
@@ -60,7 +60,7 @@ export class GuardrailsService {
       return {
         safe: false,
         sanitized,
-        code: 'GUARDRAIL_RATE_LIMIT_EXCEEDED',
+        code: "GUARDRAIL_RATE_LIMIT_EXCEEDED",
         reason:
           `Se alcanzó el límite de solicitudes. ` +
           `Intenta nuevamente dentro de ${this.window} segundos.`,
@@ -82,17 +82,14 @@ export class GuardrailsService {
   ): string {
     // Reject invalid per-call limits before sanitizing or truncating input.
     if (!Number.isInteger(maxInputLength) || maxInputLength <= 0) {
-      throw new AppError(
-        'The guardrails input length is invalid.',
-        'GUARDRAIL_INVALID_CONFIGURATION',
-      );
+      throw invalidGuardrailConfigurationError();
     }
 
     // Remove unsafe controls and collapse excessive line breaks.
     let result = input
-      .replace(/\0/g, '')
-      .replace(/\n{3,}/g, '\n\n')
-      .replace(/[\x00-\x08\x0B-\x1F\x7F]/g, '');
+      .replace(/\0/g, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/[\x00-\x08\x0B-\x1F\x7F]/g, "");
 
     // Append the existing truncation marker when the configured limit is exceeded.
     if (result.length > maxInputLength) {
@@ -141,14 +138,14 @@ export class GuardrailsService {
   private canonicalizeInput(input: string): string {
     // Normalize compatibility characters, accents, invisible characters, and separators.
     return input
-      .normalize('NFKD')
-      .replace(/\p{M}/gu, '')
-      .replace(/[\u200B-\u200D\uFEFF]/g, '')
-      .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ')
-      .replace(/[\t\n\r\f\v]+/g, ' ')
-      .replace(/[‐‑‒–—―_]+/gu, ' ')
+      .normalize("NFKD")
+      .replace(/\p{M}/gu, "")
+      .replace(/[\u200B-\u200D\uFEFF]/g, "")
+      .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, " ")
+      .replace(/[\t\n\r\f\v]+/g, " ")
+      .replace(/[‐‑‒–—―_]+/gu, " ")
       .toLowerCase()
-      .replace(/\s+/g, ' ')
+      .replace(/\s+/g, " ")
       .trim();
   }
 
@@ -162,11 +159,7 @@ export class GuardrailsService {
     // Stop at the first repeated identifier so construction is deterministic.
     for (const pattern of patterns) {
       if (patternIds.has(pattern.id)) {
-        throw new AppError(
-          `The guardrail pattern ID is duplicated: ${pattern.id}`,
-          'GUARDRAIL_DUPLICATE_PATTERN_ID',
-          { context: { patternId: pattern.id } },
-        );
+        throw duplicateGuardrailPatternIdError(pattern.id);
       }
 
       patternIds.add(pattern.id);
@@ -264,7 +257,7 @@ export function writeGuardrailResult(
   write: GuardrailsWriter,
   options: GuardrailResultOutputOptions = {},
 ): void {
-  write(`Estado: ${result.safe ? '✅ SEGURO' : '⚠️ BLOQUEADO'}\n`);
+  write(`Estado: ${result.safe ? "✅ SEGURO" : "⚠️ BLOQUEADO"}\n`);
 
   // Include stable policy identifiers when the service rejected the input.
   if (result.code) {
@@ -280,7 +273,7 @@ export function writeGuardrailResult(
   }
 
   // Example reports may show their known inputs, but manual validation must not echo them.
-  if (options.includeSanitized !== false && result.sanitized !== '') {
+  if (options.includeSanitized !== false && result.sanitized !== "") {
     write(`Sanitizado: ${preview(result.sanitized)}\n`);
   }
 }
@@ -293,9 +286,9 @@ export function writeGuardrailResult(
 export function preview(value: string): string {
   // Neutralize terminal/control characters before collapsing display whitespace.
   const compact = value
-    .replace(/\u001B\[[0-?]*[ -/]*[@-~]/gu, '')
-    .replace(/[\u0000-\u001F\u007F-\u009F]/gu, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/\u001B\[[0-?]*[ -/]*[@-~]/gu, "")
+    .replace(/[\u0000-\u001F\u007F-\u009F]/gu, " ")
+    .replace(/\s+/g, " ")
     .trim();
 
   return compact.length > 120 ? `${compact.slice(0, 117)}...` : compact;
