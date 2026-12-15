@@ -101,3 +101,53 @@ export function cliInputUnavailableMessage(): string {
 export function cliInvalidOptionMessage(): string {
   return 'Opción inválida. Inténtalo nuevamente.';
 }
+
+/** Returns the reusable message for a recoverable menu read failure.
+ *
+ * @returns Safe user-facing CLI message.
+ */
+export function cliMenuReadFailedMessage(): string {
+  return 'No se pudo leer la entrada del menú. Inténtalo nuevamente.';
+}
+
+/** Returns the reusable message for a recoverable menu operation failure.
+ *
+ * @param operation Name of the CLI operation.
+ * @returns Safe user-facing CLI message.
+ */
+export function cliOperationFailedMessage(operation: string): string {
+  return `No se pudo ejecutar ${operation}. Inténtalo nuevamente.`;
+}
+
+/** Returns the reusable message for an unavailable menu operation.
+ *
+ * @param operation Name of the CLI operation.
+ * @returns Safe user-facing CLI message.
+ */
+export function cliOperationUnavailableMessage(operation: string): string {
+  return `${operation} no está disponible.`;
+}
+
+/** Returns the safe CLI message for an unreadable or invalid catalog source.
+ *
+ * @returns User-facing catalog recovery message.
+ */
+export function llmCatalogSourceRejectedMessage(): string {
+  return 'No se pudo leer o validar el catálogo CSV.';
+}
+
+/** Returns the safe CLI message for a catalog snapshot rejected during preview.
+ *
+ * @returns User-facing catalog recovery message.
+ */
+export function llmCatalogPreviewRejectedMessage(): string {
+  return 'El catálogo CSV no es válido y no se aplicaron cambios.';
+}
+
+/** Returns the safe CLI message for a failed catalog import.
+ *
+ * @returns User-facing catalog recovery message.
+ */
+export function llmCatalogImportFailedMessage(): string {
+  return 'No se pudo aplicar la importación. No se conservaron cambios parciales.';
+}

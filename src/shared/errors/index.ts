@@ -12,10 +12,19 @@ export {
   invalidConversationToolConfigurationError,
 } from './conversation-errors.js';
 export type { ConversationErrorCode } from './conversation-errors.js';
+import type { CsvErrorCode } from './csv-errors.js';
+import type { SqliteErrorCode } from './sqlite-errors.js';
+
 export {
   CLI_ERROR_CODES,
   cliInputUnavailableMessage,
   cliInvalidOptionMessage,
+  llmCatalogImportFailedMessage,
+  llmCatalogPreviewRejectedMessage,
+  llmCatalogSourceRejectedMessage,
+  cliMenuReadFailedMessage,
+  cliOperationFailedMessage,
+  cliOperationUnavailableMessage,
   incompleteConfigurationError,
   invalidModelTypeError,
   modelNotAvailableError,
@@ -65,19 +74,25 @@ export {
 } from './llm-errors.js';
 export type { LlmErrorCode } from './llm-errors.js';
 export {
-  LLM_CATALOG_ERROR_CODES,
-  llmCatalogCsvInvalidHeadersError,
-  llmCatalogCsvInvalidRowError,
-  llmCatalogCsvParseFailedError,
-  llmCatalogCsvReadFailedError,
-  llmCatalogDuplicateModelError,
-  llmCatalogInvalidPriceError,
-  llmCatalogInvalidSnapshotError,
-  llmCatalogSchemaUnsupportedError,
-  llmCatalogSeedReadFailedError,
-} from './llm-catalog-errors.js';
-export type { LlmCatalogErrorCode } from './llm-catalog-errors.js';
+  CSV_ERROR_CODES,
+  csvInvalidHeadersError,
+  csvInvalidRowError,
+  csvParseFailedError,
+  csvReadFailedError,
+} from './csv-errors.js';
+export type { CsvErrorCode } from './csv-errors.js';
+export {
+  SQLITE_ERROR_CODES,
+  sqliteDuplicateModelError,
+  sqliteInvalidPriceError,
+  sqliteInvalidSnapshotError,
+  sqliteSchemaUnsupportedError,
+  sqliteSeedReadFailedError,
+} from './sqlite-errors.js';
+export type { SqliteErrorCode } from './sqlite-errors.js';
 export {
   getSafeErrorSummary,
   type SafeErrorSummary,
 } from './safe-error-summary.js';
+/** Union of all stable LLM catalog error codes. */
+export type LlmCatalogErrorCode = CsvErrorCode | SqliteErrorCode;

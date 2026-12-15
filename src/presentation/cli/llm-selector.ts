@@ -13,7 +13,10 @@ import type {
   LlmSelection,
   LlmSelectorService,
 } from '../../application/index.js';
-import { selectionUnavailableError } from '../../shared/index.js';
+import {
+  cliInvalidOptionMessage,
+  selectionUnavailableError,
+} from '../../shared/index.js';
 
 /** Dependencies used to render one independent LLM selection flow. */
 export interface LlmSelectorDependencies {
@@ -188,7 +191,7 @@ async function chooseOption(
       return options[optionIndex]?.value ?? null;
     }
 
-    output.write('Opción inválida. Inténtalo nuevamente.\n');
+    output.write(`${cliInvalidOptionMessage()}\n`);
   }
 }
 

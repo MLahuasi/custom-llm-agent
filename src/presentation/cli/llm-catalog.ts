@@ -3,6 +3,11 @@ import type {
   LlmCatalogImportPlan,
   LlmCatalogSnapshotEntry,
 } from "../../application/index.js";
+import {
+  llmCatalogImportFailedMessage,
+  llmCatalogPreviewRejectedMessage,
+  llmCatalogSourceRejectedMessage,
+} from "../../shared/index.js";
 
 /** Default editable path shown by the catalog maintenance prompt. */
 export const DEFAULT_LLM_CATALOG_CSV_PATH = "data/llm-model-catalog.csv";
@@ -50,7 +55,7 @@ export async function runLlmCatalogMaintenance(
   try {
     loaded = await dependencies.loadSnapshot(sourcePath);
   } catch {
-    write("No se pudo leer o validar el catálogo CSV.\n");
+    write(`${llmCatalogSourceRejectedMessage()}\n`);
     return;
   }
 
@@ -65,7 +70,7 @@ export async function runLlmCatalogMaintenance(
   try {
     plan = dependencies.importer.preview(loaded.rows, metadata);
   } catch {
-    write("El catálogo CSV no es válido y no se aplicaron cambios.\n");
+    write(`${llmCatalogPreviewRejectedMessage()}\n`);
     return;
   }
 
@@ -90,7 +95,7 @@ export async function runLlmCatalogMaintenance(
         `${result.summary.deactivated} desactivaciones.\n`,
     );
   } catch {
-    write("No se pudo aplicar la importación. No se conservaron cambios parciales.\n");
+    write(`${llmCatalogImportFailedMessage()}\n`);
   }
 }
 

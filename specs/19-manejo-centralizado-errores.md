@@ -160,7 +160,7 @@ Las capturas encontradas se mantienen junto a sus operaciones: los adaptadores L
 | Código actual | Código canónico | Motivo |
 |---|---|---|
 | `LLM_USAGE_INVALID_CONFIGURATION` | `LLM_INVALID_LIMIT` | Ambos indican que un límite LLM configurado no es un entero positivo. El contexto conservará el nombre de la variable y el punto de configuración. |
-| `LLM_CATALOG_CSV_DUPLICATE_MODEL` | `LLM_CATALOG_DUPLICATE_MODEL` | Ambos rechazan una identidad de modelo duplicada durante la importación. El contexto podrá conservar la línea CSV cuando esté disponible. |
+| `LLM_CATALOG_CSV_DUPLICATE_MODEL` | `SQLITE_DUPLICATE_MODEL` | Ambos rechazan una identidad de modelo duplicada durante la importación. El código canónico queda alineado con el módulo de errores de persistencia; el contexto podrá conservar la línea CSV cuando esté disponible. |
 
 La misma cadena `LLM_INVALID_LIMIT` ya se usa en `src/shared/utils/llm-config.ts` y en validaciones de límites de adaptadores, por lo que no requiere sustitución adicional. `GUARDRAIL_INVALID_CONFIGURATION` aparece tanto en la lectura de configuración como en la validación del límite por llamada; ya es un código común y se conserva. Los errores genéricos de proveedor (`LLM_PROVIDER_ERROR`) y de streaming (`LLM_STREAM_PROVIDER_ERROR`) permanecen diferenciados porque describen operaciones y tratamiento de presentación distintos. Los errores de embeddings permanecen separados de los de chat.
 
@@ -169,7 +169,8 @@ Las familias y códigos existentes que se migrarán incluyen:
 - Entorno: `ENVIRONMENT_VARIABLE_MISSING`.
 - LLM y selección: `LLM_EMPTY_RESPONSE`, `LLM_INVALID_LIMIT`, `LLM_INVALID_RESPONSE`, `LLM_MAX_ITERATIONS_EXCEEDED`, `LLM_MAX_TOOL_CALLS_EXCEEDED`, `LLM_PROVIDER_ERROR`, `LLM_STREAM_PROVIDER_ERROR`, `LLM_PROVIDER_INVALID_REQUEST`, `LLM_PROVIDER_AUTHENTICATION_ERROR`, `LLM_PROVIDER_MODEL_NOT_FOUND`, `LLM_PROVIDER_RATE_LIMITED`, `LLM_PROVIDER_UNAVAILABLE`, `LLM_INVALID_CONFIGURATION`, `LLM_USAGE_LIMIT_EXCEEDED`, `LLM_PROVIDER_NOT_ENABLED`, `LLM_MODEL_NOT_AVAILABLE`, `LLM_INVALID_MODEL_TYPE`, `LLM_INCOMPLETE_CONFIGURATION` y `LLM_SELECTION_UNAVAILABLE`.
 - Embeddings: `EMBEDDING_INVALID_RESPONSE`, `EMBEDDING_PROVIDER_ERROR`, `EMBEDDING_MODEL_NOT_CONFIGURED` y `EMBEDDING_INVALID_INPUT`.
-- Catálogo: `LLM_CATALOG_CSV_READ_FAILED`, `LLM_CATALOG_CSV_PARSE_FAILED`, `LLM_CATALOG_DUPLICATE_MODEL` (incluye la sustitución confirmada), `LLM_CATALOG_CSV_INVALID_HEADERS`, `LLM_CATALOG_CSV_INVALID_ROW`, `LLM_CATALOG_INVALID_SNAPSHOT`, `LLM_CATALOG_INVALID_PRICE`, `LLM_CATALOG_SCHEMA_UNSUPPORTED` y `LLM_CATALOG_SEED_READ_FAILED`.
+- Catálogo CSV: `CSV_READ_FAILED`, `CSV_PARSE_FAILED`, `CSV_INVALID_HEADERS` y `CSV_INVALID_ROW`.
+- Catálogo SQLite: `SQLITE_DUPLICATE_MODEL`, `SQLITE_INVALID_SNAPSHOT`, `SQLITE_INVALID_PRICE`, `SQLITE_SCHEMA_UNSUPPORTED` y `SQLITE_SEED_READ_FAILED`.
 - Archivos: `READ_FILE_CONFIGURATION_INVALID`, `SOURCE_FILE_EMPTY` y `SOURCE_FILE_UNAVAILABLE`.
 - Conversaciones: `CONVERSATION_EMPTY_PROMPT`, `CONVERSATION_INVALID_CONFIGURATION`, `CONVERSATION_INVALID_TOOL_CONFIGURATION` y `CONVERSATION_SEND_IN_PROGRESS`.
 - Tools: `CUSTOM_TOOL_INVALID_CONFIGURATION`, `CUSTOM_TOOL_DUPLICATE_NAME`, `CUSTOM_TOOL_INVALID_ARGUMENTS`, `CUSTOM_TOOL_INVALID_CALL`, `CUSTOM_TOOL_EXECUTION_FAILED`, `CUSTOM_TOOL_FILE_TOO_LARGE`, `CUSTOM_TOOL_PATH_REJECTED` y `CUSTOM_TOOL_UNKNOWN_TOOL`.

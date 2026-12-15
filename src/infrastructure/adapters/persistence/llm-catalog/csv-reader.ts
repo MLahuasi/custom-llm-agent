@@ -1,7 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { parse } from "csv-parse/sync";
 import {
-  AppError,
+  csvInvalidHeadersError,
+  csvInvalidRowError,
+  csvParseFailedError,
+  csvReadFailedError,
+  sqliteDuplicateModelError,
   SUPPORTED_LLM_PROVIDERS,
 } from "../../../../shared/index.js";
 
@@ -40,11 +44,7 @@ export async function readLlmCatalogCsv(
   try {
     content = await readFile(filePath, "utf8");
   } catch (error) {
-    throw new AppError(
-      "The LLM catalog CSV could not be read.",
-      "LLM_CATALOG_CSV_READ_FAILED",
-      { cause: error, context: { filePath } },
-    );
+    throw csvReadFailedError(error, filePath);
   }
 
   return parseLlmCatalogCsv(content);
@@ -67,11 +67,7 @@ export function parseLlmCatalogCsv(content: string): LlmCatalogCsvRow[] {
       relax_column_count: false,
     }) as RawCsvRecord[];
   } catch (error) {
-    throw new AppError(
-      "The LLM catalog CSV has invalid syntax.",
-      "LLM_CATALOG_CSV_PARSE_FAILED",
-      { cause: error },
-    );
+    throw csvParseFailedError(error);
   }
 
   // Validate the header before interpreting any data rows.
@@ -87,11 +83,7 @@ export function parseLlmCatalogCsv(content: string): LlmCatalogCsvRow[] {
   rows.forEach((row, index) => {
     const identity = `${row.provider}\u0000${row.model}\u0000${row.type}`;
     if (identities.has(identity)) {
-      throw new AppError(
-        "The LLM catalog CSV contains a duplicate model.",
-        "LLM_CATALOG_CSV_DUPLICATE_MODEL",
-        { context: { lineNumber: index + 2 } },
-      );
+      throw sqliteDuplicateModelError(index + 2);
     }
 
     identities.add(identity);
@@ -112,11 +104,7 @@ function validateHeaders(header: RawCsvRecord | undefined): void {
       (value, index) => value !== LLM_CATALOG_CSV_HEADERS[index],
     )
   ) {
-    throw new AppError(
-      "The LLM catalog CSV header is invalid.",
-      "LLM_CATALOG_CSV_INVALID_HEADERS",
-      { context: { expectedHeaders: [...LLM_CATALOG_CSV_HEADERS] } },
-    );
+    throw csvInvalidHeadersError(LLM_CATALOG_CSV_HEADERS);
   }
 }
 
@@ -208,12 +196,8 @@ function parsePrice(
  * @param field Invalid field category.
  * @returns A catalog CSV validation error.
  */
-function invalidRowError(lineNumber: number, field: string): AppError {
-  return new AppError(
-    "The LLM catalog CSV contains an invalid row.",
-    "LLM_CATALOG_CSV_INVALID_ROW",
-    { context: { lineNumber, field } },
-  );
+function invalidRowError(lineNumber: number, field: string) {
+  return csvInvalidRowError(lineNumber, field);
 }
 
 const DECIMAL_PATTERN = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
