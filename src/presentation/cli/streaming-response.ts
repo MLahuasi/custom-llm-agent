@@ -79,14 +79,7 @@ export class StreamingResponseCliInteraction implements StreamingResponseInterac
    * @param question Sanitized question being sent to the selected LLM.
    */
   public beginResponse(question: string): void {
-    // Explain that this execution validates incremental delivery for the user experience.
-    this.output.write("\n╔══════════════════════════╗\n");
-    this.output.write("║    Streaming Response    ║\n");
-    this.output.write("╚══════════════════════════╝\n");
-    this.output.write(
-      "⚡ Respuesta incremental para mejorar la experiencia de usuario.\n" +
-        "🤖 Objetivo del agente: ayudar con documentación técnica, programación y análisis de código.\n\n",
-    );
+    // Start the live output without repeating the menu's case heading.
     this.output.write(`Pregunta: ${preview(question)}\n`);
     this.output.write("Respuesta en tiempo real: ");
   }

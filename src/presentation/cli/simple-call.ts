@@ -106,11 +106,7 @@ export function writeSimpleCallResult(
 
   const { response } = result;
   const { usage } = response;
-  // Present the completed call with a clear banner and a compact statistics block.
-  write('\n╔═══════════════════════╗\n');
-  write('║    Simple Call LLM    ║\n');
-  write('╚═══════════════════════╝\n');
-  write('✅ Enviando pregunta ...\n\n');
+  // Present only the result details beneath the menu's shared section header.
   write(`${ANSI_BLUE}Pregunta:${ANSI_RESET} ${preview(result.sanitizedQuestion)}\n`);
   write(`${ANSI_BLUE}Respuesta:${ANSI_RESET} ${response.text}\n`);
   write(`${'-'.repeat(50)}\n`);

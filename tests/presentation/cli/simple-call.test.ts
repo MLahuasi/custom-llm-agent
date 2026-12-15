@@ -92,7 +92,8 @@ describe('Simple Call CLI', () => {
 
     const text = lines.join('');
     expect(text).toContain('Respuesta completa del proveedor.');
-    expect(text).toContain('║    Simple Call LLM    ║');
+    expect(text).not.toContain('║    Simple Call LLM    ║');
+    expect(text).not.toContain('Enviando pregunta');
     expect(text).toContain('\u001B[34mPregunta:\u001B[0m');
     expect(text).toContain('\u001B[34mRespuesta:\u001B[0m');
     expect(text).toContain('🏢 Proveedor: openai');
@@ -155,7 +156,8 @@ describe('Simple Call CLI', () => {
     await menuPromise;
 
     const text = output.read()?.toString() ?? '';
-    expect(text).toContain('║    Simple Call LLM    ║');
+    expect(text).toContain('Enviar una pregunta y mostrar la respuesta completa.');
+    expect(text).not.toContain('Simple Call LLM');
     expect(text).toContain('Respuesta completa del proveedor.');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
     expect(client.ask).toHaveBeenCalledWith({ prompt: '¿Qué es TypeScript?' });

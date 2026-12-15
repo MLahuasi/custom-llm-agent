@@ -84,12 +84,7 @@ export function writeSystemPromptResult(
 
   const { response } = result;
   const { usage } = response;
-  // Present the fixed code sample once before the complete review response.
-  write('\n╔══════════════════════════╗\n');
-  write('║      System Prompt       ║\n');
-  write('╚══════════════════════════╝\n');
-  write('🧠 System prompt configurado para analizar código fuente.\n\n');
-  write('✅ Ejecutando revisión ...\n\n');
+  // Present the code sample and response beneath the menu's shared section header.
   write(`${ANSI_BLUE}Código con problemas:${ANSI_RESET}\n`);
   write(`\`\`\`javascript\n${result.problematicCode}\`\`\`\n`);
   write(`${ANSI_BLUE}Respuesta:${ANSI_RESET} ${response.text}\n`);

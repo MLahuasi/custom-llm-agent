@@ -49,11 +49,7 @@ export class ReadFileCliInteraction implements ReadFileInteractionPort {
    * @param sourceFile File metadata and complete source contents.
    */
   public presentSourceFile(sourceFile: SourceFile): void {
-    // Show the requested activity immediately after the case header.
-    this.output.write('\n╔══════════════════════════╗\n');
-    this.output.write('║        Read File         ║\n');
-    this.output.write('╚══════════════════════════╝\n');
-    this.output.write('Analizar codigo fuente y responder en streaming\n\n');
+    // Present the source file beneath the menu's shared section header.
     this.output.write(`Archivo: ${sourceFile.filePath}\n`);
     this.output.write('Código fuente:\n');
 

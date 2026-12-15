@@ -83,7 +83,8 @@ describe('Read File CLI', () => {
     interaction.writeChunk('hallazgo');
 
     const text = output.read()?.toString() ?? '';
-    expect(text).toContain('Analizar codigo fuente y responder en streaming');
+    expect(text).not.toContain('Analizar codigo fuente y responder en streaming');
+    expect(text).not.toContain('║        Read File         ║');
     expect(text).toContain(`Archivo: ${sourceFile.filePath}`);
     expect(text).toContain('1 | public class Service');
     expect(text).toContain('4 | }');

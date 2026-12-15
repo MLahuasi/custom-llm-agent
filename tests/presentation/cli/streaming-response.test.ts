@@ -99,10 +99,8 @@ describe('Streaming Response CLI', () => {
 
     const streamedText = output.read()?.toString() ?? '';
     const finalText = lines.join('');
-    expect(streamedText).toContain('Respuesta incremental para mejorar la experiencia de usuario.');
-    expect(streamedText).toContain(
-      'Objetivo del agente: ayudar con documentación técnica, programación y análisis de código.',
-    );
+    expect(streamedText).not.toContain('Respuesta incremental para mejorar la experiencia de usuario.');
+    expect(streamedText).not.toContain('Objetivo del agente:');
     expect(streamedText).toContain('fragmento 1 fragmento 2');
     expect(finalText).not.toContain('Respuesta final que no debe volver a imprimirse.');
     expect(finalText).toContain('🏢 Proveedor: openai');
@@ -165,6 +163,8 @@ describe('Streaming Response CLI', () => {
     const text = output.read()?.toString() ?? '';
     expect(useCase.execute).toHaveBeenCalledTimes(1);
     expect(text).toContain('respuesta en streaming');
+    expect(text).toContain('⚡ Responder una pregunta en streaming.');
+    expect(text).not.toContain('║    Streaming Response    ║');
     expect(text).not.toContain('Respuesta final que no debe volver a imprimirse.');
     expect(text).toContain('📡 Requests físicos: 1');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');

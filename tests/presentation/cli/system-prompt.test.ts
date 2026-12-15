@@ -84,10 +84,9 @@ describe('System Prompt CLI', () => {
 
     const text = lines.join('');
     expect(text.split(CODIGO_CON_PROBLEMAS)).toHaveLength(2);
-    expect(text).toContain('║      System Prompt       ║');
-    expect(text).toContain(
-      '🧠 System prompt configurado para analizar código fuente.',
-    );
+    expect(text).not.toContain('║      System Prompt       ║');
+    expect(text).not.toContain('System prompt configurado para analizar código fuente.');
+    expect(text).not.toContain('Ejecutando revisión');
     expect(text).toContain('Respuesta completa de la revisión.');
     expect(text).toContain('🏢 Proveedor: openai');
     expect(text).toContain('🤖 Modelo: test-model');
@@ -146,6 +145,7 @@ describe('System Prompt CLI', () => {
 
     const text = output.read()?.toString() ?? '';
     expect(useCase.execute).toHaveBeenCalledTimes(1);
+    expect(text).toContain('🧠 Revisar código de ejemplo con un system prompt.');
     expect(text).toContain('Respuesta completa de la revisión.');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
   });
