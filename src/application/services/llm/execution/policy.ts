@@ -1,6 +1,5 @@
 import {
-  AppError,
-  LLM_ERROR_CODES,
+  llmInvalidLimitError,
 } from '../../../../shared/index.js';
 import type { LlmToolCall } from '../../../ports/index.js';
 import type {
@@ -30,10 +29,7 @@ export function normalizeLlmLimit(
 ): number {
   const limit = value ?? fallback;
   if (!Number.isInteger(limit) || limit < 1) {
-    throw new AppError(
-      `The ${name} limit is invalid.`,
-      LLM_ERROR_CODES.invalidLimit,
-    );
+    throw llmInvalidLimitError(name);
   }
 
   return limit;

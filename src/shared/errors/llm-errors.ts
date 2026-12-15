@@ -1,3 +1,4 @@
+import type { AppErrorContext } from './app-error.js';
 import { AppError } from './app-error.js';
 
 /** Stable error codes used by provider-neutral LLM execution and adapters. */
@@ -14,6 +15,12 @@ export const LLM_ERROR_CODES = {
   providerModelNotFound: 'LLM_PROVIDER_MODEL_NOT_FOUND',
   providerRateLimited: 'LLM_PROVIDER_RATE_LIMITED',
   providerUnavailable: 'LLM_PROVIDER_UNAVAILABLE',
+  invalidConfiguration: 'LLM_INVALID_CONFIGURATION',
+  usageLimitExceeded: 'LLM_USAGE_LIMIT_EXCEEDED',
+  embeddingInvalidResponse: 'EMBEDDING_INVALID_RESPONSE',
+  embeddingProviderError: 'EMBEDDING_PROVIDER_ERROR',
+  embeddingModelNotConfigured: 'EMBEDDING_MODEL_NOT_CONFIGURED',
+  embeddingInvalidInput: 'EMBEDDING_INVALID_INPUT',
 } as const;
 
 /** Union of stable LLM error codes. */
@@ -32,6 +39,160 @@ export function llmInvalidLimitError(variableName?: string): AppError {
     {
       ...(variableName !== undefined ? { context: { variableName } } : {}),
     },
+  );
+}
+
+/** Creates the normalized error for an empty LLM response.
+ *
+ * @returns Application error with the stable empty-response code.
+ */
+export function llmEmptyResponseError(): AppError {
+  return new AppError(
+    'El LLM devolvió una respuesta vacía.',
+    LLM_ERROR_CODES.emptyResponse,
+  );
+}
+
+/** Creates the normalized error for an invalid LLM response.
+ *
+ * @param context Optional safe metadata describing the invalid response.
+ * @returns Application error without provider-specific response details.
+ */
+export function llmInvalidResponseError(
+  context?: AppErrorContext,
+): AppError {
+  return new AppError(
+    'El proveedor LLM devolvió una respuesta no válida.',
+    LLM_ERROR_CODES.invalidResponse,
+    context !== undefined ? { context } : {},
+  );
+}
+
+/** Creates the error raised when the LLM iteration limit is exceeded.
+ *
+ * @param maxIterations Optional configured iteration limit.
+ * @returns Application error with the stable iteration-limit code.
+ */
+export function llmMaxIterationsExceededError(
+  maxIterations?: number,
+): AppError {
+  return new AppError(
+    'Se superó el límite de iteraciones del LLM.',
+    LLM_ERROR_CODES.maxIterationsExceeded,
+    maxIterations !== undefined ? { context: { maxIterations } } : {},
+  );
+}
+
+/** Creates the error raised when the tool-call limit is exceeded.
+ *
+ * @param maxToolCalls Optional configured tool-call limit.
+ * @returns Application error with the stable tool-call-limit code.
+ */
+export function llmMaxToolCallsExceededError(
+  maxToolCalls?: number,
+): AppError {
+  return new AppError(
+    'Se superó el límite de llamadas a tools.',
+    LLM_ERROR_CODES.maxToolCallsExceeded,
+    maxToolCalls !== undefined ? { context: { maxToolCalls } } : {},
+  );
+}
+
+/** Creates the normalized error for an invalid LLM configuration.
+ *
+ * @param field Optional name of the invalid configuration field.
+ * @returns Application error without exposing configuration values.
+ */
+export function llmInvalidConfigurationError(field?: string): AppError {
+  return new AppError(
+    'La configuración del LLM no es válida.',
+    LLM_ERROR_CODES.invalidConfiguration,
+    field !== undefined ? { context: { field } } : {},
+  );
+}
+
+/** Creates the normalized error for an incomplete provider response.
+ *
+ * @returns Application error with the stable provider-error code.
+ */
+export function llmProviderResponseIncompleteError(): AppError {
+  return new AppError(
+    'El proveedor LLM no completó la respuesta.',
+    LLM_ERROR_CODES.providerError,
+  );
+}
+
+/** Creates the normalized error for an unsuccessful provider stream.
+ *
+ * @returns Application error with the stable streaming code.
+ */
+export function llmStreamProviderError(): AppError {
+  return new AppError(
+    'El proveedor LLM no pudo iniciar o completar la respuesta.',
+    LLM_ERROR_CODES.streamProviderError,
+  );
+}
+
+/** Creates the error raised when the LLM usage request limit is exhausted.
+ *
+ * @param maxRequests Maximum number of calls allowed in the active window.
+ * @param windowMs Duration of the active window in milliseconds.
+ * @returns Application error with safe limiter metadata.
+ */
+export function llmUsageLimitExceededError(
+  maxRequests: number,
+  windowMs: number,
+): AppError {
+  return new AppError(
+    'Se alcanzó el límite de uso de LLM.',
+    LLM_ERROR_CODES.usageLimitExceeded,
+    { context: { maxRequests, windowMs } },
+  );
+}
+
+/** Creates the normalized error for an invalid embedding response.
+ *
+ * @returns Application error with the stable embedding-response code.
+ */
+export function embeddingInvalidResponseError(): AppError {
+  return new AppError(
+    'El proveedor de embeddings devolvió una respuesta no válida.',
+    LLM_ERROR_CODES.embeddingInvalidResponse,
+  );
+}
+
+/** Creates the normalized error for a failed embedding request.
+ *
+ * @param cause Optional internal provider failure.
+ * @returns Application error without provider payload details.
+ */
+export function embeddingProviderError(cause?: unknown): AppError {
+  return new AppError(
+    'No se pudo completar la solicitud de embeddings.',
+    LLM_ERROR_CODES.embeddingProviderError,
+    cause !== undefined ? { cause } : {},
+  );
+}
+
+/** Creates the error raised when the OpenAI embedding model is not configured.
+ *
+ * @returns Application error with the stable missing-model code.
+ */
+export function embeddingModelNotConfiguredError(): AppError {
+  return new AppError(
+    'El modelo de embeddings no está configurado.',
+    LLM_ERROR_CODES.embeddingModelNotConfigured,
+  );
+}
+
+/** Creates the normalized error for an invalid embedding input.
+ *
+ * @returns Application error without exposing input text.
+ */
+export function embeddingInvalidInputError(): AppError {
+  return new AppError(
+    'La entrada para embeddings no es válida.',
+    LLM_ERROR_CODES.embeddingInvalidInput,
   );
 }
 

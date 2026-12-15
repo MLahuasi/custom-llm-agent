@@ -11,6 +11,13 @@ import {
   AppError,
   createProviderError,
   getLlmDefaults,
+  LLM_ERROR_CODES,
+  llmEmptyResponseError,
+  llmInvalidConfigurationError,
+  llmInvalidLimitError,
+  llmInvalidResponseError,
+  llmMaxIterationsExceededError,
+  llmMaxToolCallsExceededError,
 } from '../../../../shared/index.js';
 import type {
   LlmClient,
@@ -55,10 +62,10 @@ export class OllamaClient implements LlmClient {
     private readonly dependencies: LlmExecutionDependencies = {},
   ) {
     if (host.trim().length === 0) {
-      throw new AppError('The Ollama host is required.', 'LLM_INVALID_CONFIGURATION');
+      throw llmInvalidConfigurationError('host');
     }
     if (model.trim().length === 0) {
-      throw new AppError('The Ollama model is required.', 'LLM_INVALID_CONFIGURATION');
+      throw llmInvalidConfigurationError('model');
     }
     validateOptions(defaultOptions);
     this.client = new Ollama({ host, fetch: fetchImplementation });
@@ -134,16 +141,10 @@ export class OllamaClient implements LlmClient {
         }
 
         if (toolCallCount > maxToolCalls) {
-          throw new AppError(
-            'The maximum number of tool calls was exceeded.',
-            'LLM_MAX_TOOL_CALLS_EXCEEDED',
-          );
+          throw llmMaxToolCallsExceededError();
         }
         if (iteration === maxIterations - 1) {
-          throw new AppError(
-            'The maximum number of LLM iterations was exceeded.',
-            'LLM_MAX_ITERATIONS_EXCEEDED',
-          );
+          throw llmMaxIterationsExceededError();
         }
 
         // Replay the assistant call, execute tools, and append result messages.
@@ -163,10 +164,7 @@ export class OllamaClient implements LlmClient {
         messages.push(...results.map(mapToolResult));
       }
 
-      throw new AppError(
-        'The maximum number of LLM iterations was exceeded.',
-        'LLM_MAX_ITERATIONS_EXCEEDED',
-      );
+      throw llmMaxIterationsExceededError();
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
@@ -237,16 +235,10 @@ export class OllamaClient implements LlmClient {
         }
 
         if (toolCallCount > maxToolCalls) {
-          throw new AppError(
-            'The maximum number of tool calls was exceeded.',
-            'LLM_MAX_TOOL_CALLS_EXCEEDED',
-          );
+          throw llmMaxToolCallsExceededError();
         }
         if (iteration === maxIterations - 1) {
-          throw new AppError(
-            'The maximum number of LLM iterations was exceeded.',
-            'LLM_MAX_ITERATIONS_EXCEEDED',
-          );
+          throw llmMaxIterationsExceededError();
         }
 
         // Replay the streamed assistant call, execute tools, and append results.
@@ -266,10 +258,7 @@ export class OllamaClient implements LlmClient {
         messages.push(...results.map(mapToolResult));
       }
 
-      throw new AppError(
-        'The maximum number of LLM iterations was exceeded.',
-        'LLM_MAX_ITERATIONS_EXCEEDED',
-      );
+      throw llmMaxIterationsExceededError();
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
@@ -348,7 +337,9 @@ export class OllamaClient implements LlmClient {
     } catch (error) {
       // Trace only stream-shape metadata; never log prompts, chunks, credentials, or payloads.
       /* console.error('[Ollama streaming trace]', {
-        errorCode: error instanceof AppError ? error.code : 'LLM_STREAM_PROVIDER_ERROR',
+        errorCode: error instanceof AppError
+          ? error.code
+          : LLM_ERROR_CODES.streamProviderError,
         streamChunkCount,
         textChunkCount,
         lastChunkDone,
@@ -457,7 +448,7 @@ function createResponse(
 ): LlmResponse {
   const text = normalizeText(textParts.join(' '));
   if (text.length === 0 && toolCallCount === 0) {
-    throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
+    throw llmEmptyResponseError();
   }
 
   return {
@@ -487,18 +478,12 @@ function validateResponse(response: ChatResponse): void {
     || typeof response.message !== 'object'
     || typeof response.message.content !== 'string'
   ) {
-    throw new AppError(
-      'The LLM provider returned an invalid response.',
-      'LLM_INVALID_RESPONSE',
-    );
+    throw llmInvalidResponseError();
   }
 
   if (response.message.tool_calls !== undefined) {
     if (!Array.isArray(response.message.tool_calls)) {
-      throw new AppError(
-        'The LLM provider returned invalid tool calls.',
-        'LLM_INVALID_RESPONSE',
-      );
+      throw llmInvalidResponseError();
     }
 
     for (const toolCall of response.message.tool_calls) {
@@ -511,10 +496,7 @@ function validateResponse(response: ChatResponse): void {
         || toolCall.function.arguments === null
         || Array.isArray(toolCall.function.arguments)
       ) {
-        throw new AppError(
-          'The LLM provider returned an invalid tool call.',
-          'LLM_INVALID_RESPONSE',
-        );
+        throw llmInvalidResponseError();
       }
     }
   }
@@ -535,10 +517,7 @@ function normalizeTokenCount(value: unknown, name: string): number {
     return value;
   }
 
-  throw new AppError(
-    `The LLM provider returned invalid ${name}.`,
-    'LLM_INVALID_RESPONSE',
-  );
+  throw llmInvalidResponseError();
 }
 
 /**
@@ -553,7 +532,7 @@ function normalizeOptionalLimit(value: number | undefined, name: string): number
   }
 
   if (!Number.isInteger(value) || value < 1) {
-    throw new AppError(`The ${name} limit is invalid.`, 'LLM_INVALID_LIMIT');
+    throw llmInvalidLimitError(name);
   }
 
   return value;
@@ -566,10 +545,7 @@ function normalizeOptionalLimit(value: number | undefined, name: string): number
 function validateOptions(options: Partial<Options>): void {
   if (options.num_predict !== undefined
     && (!Number.isInteger(options.num_predict) || options.num_predict < 1)) {
-    throw new AppError(
-      'The Ollama num_predict option is invalid.',
-      'LLM_INVALID_CONFIGURATION',
-    );
+    throw llmInvalidConfigurationError('num_predict');
   }
 }
 

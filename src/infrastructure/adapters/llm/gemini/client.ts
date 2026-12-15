@@ -3,6 +3,12 @@ import type { Content, GenerateContentResponse } from '@google/genai';
 import {
   AppError,
   createProviderError,
+  LLM_ERROR_CODES,
+  llmEmptyResponseError,
+  llmInvalidResponseError,
+  llmMaxIterationsExceededError,
+  llmMaxToolCallsExceededError,
+  llmStreamProviderError,
   getLlmDefaults,
 } from '../../../../shared/index.js';
 import type {
@@ -104,7 +110,7 @@ export class GeminiClient implements LlmClient {
         // Finish only when Gemini returned no function calls for execution.
         const text = normalizeText(textParts.join(' '));
         if (text.length === 0) {
-          throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
+          throw llmEmptyResponseError();
         }
 
         const result: LlmResponse = {
@@ -122,17 +128,11 @@ export class GeminiClient implements LlmClient {
       }
 
       if (toolCallCount > maxToolCalls) {
-        throw new AppError(
-          'The maximum number of tool calls was exceeded.',
-          'LLM_MAX_TOOL_CALLS_EXCEEDED',
-        );
+        throw llmMaxToolCallsExceededError();
       }
 
       if (iteration === maxIterations - 1) {
-        throw new AppError(
-          'The maximum number of LLM iterations was exceeded.',
-          'LLM_MAX_ITERATIONS_EXCEEDED',
-        );
+        throw llmMaxIterationsExceededError();
       }
 
       // Replay model content, execute functions, and append their responses.
@@ -148,10 +148,7 @@ export class GeminiClient implements LlmClient {
       contents.push({ role: 'user', parts: results.map(mapToolResult) });
     }
 
-    throw new AppError(
-      'The maximum number of LLM iterations was exceeded.',
-      'LLM_MAX_ITERATIONS_EXCEEDED',
-    );
+    throw llmMaxIterationsExceededError();
   }
 
   /**
@@ -269,7 +266,7 @@ export class GeminiClient implements LlmClient {
         if (uniqueMappedCalls.length === 0) {
           const text = normalizeText(textParts.join(''));
           if (text.length === 0) {
-            throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
+            throw llmEmptyResponseError();
           }
 
           const result: LlmResponse = {
@@ -287,17 +284,11 @@ export class GeminiClient implements LlmClient {
         }
 
         if (toolCallCount > maxToolCalls) {
-          throw new AppError(
-            'The maximum number of tool calls was exceeded.',
-            'LLM_MAX_TOOL_CALLS_EXCEEDED',
-          );
+          throw llmMaxToolCallsExceededError();
         }
 
         if (iteration === maxIterations - 1) {
-          throw new AppError(
-            'The maximum number of LLM iterations was exceeded.',
-            'LLM_MAX_ITERATIONS_EXCEEDED',
-          );
+          throw llmMaxIterationsExceededError();
         }
 
         // Replay model parts, execute functions, and append function responses.
@@ -318,14 +309,13 @@ export class GeminiClient implements LlmClient {
         contents.push({ role: 'user', parts: results.map(mapToolResult) });
       }
 
-      throw new AppError(
-        'The maximum number of LLM iterations was exceeded.',
-        'LLM_MAX_ITERATIONS_EXCEEDED',
-      );
+      throw llmMaxIterationsExceededError();
     } catch (error) {
       // Trace only response shape metadata; never log prompts, chunks, credentials, or payloads.
       /* console.error('[Gemini streaming trace]', {
-        errorCode: error instanceof AppError ? error.code : 'LLM_STREAM_PROVIDER_ERROR',
+        errorCode: error instanceof AppError
+          ? error.code
+          : LLM_ERROR_CODES.streamProviderError,
         streamChunkCount,
         textChunkCount,
         lastChunkTextType,
@@ -336,10 +326,7 @@ export class GeminiClient implements LlmClient {
         throw error;
       }
 
-      throw new AppError(
-        'The LLM provider stream failed.',
-        'LLM_STREAM_PROVIDER_ERROR',
-      );
+      throw llmStreamProviderError();
     }
   }
 
@@ -456,32 +443,20 @@ function modelContent(
  */
 function validateResponse(response: GenerateContentResponse): void {
   if (response === null || typeof response !== 'object') {
-    throw new AppError(
-      'The LLM provider returned an invalid response.',
-      'LLM_INVALID_RESPONSE',
-    );
+    throw llmInvalidResponseError();
   }
 
   if (response.text !== undefined && typeof response.text !== 'string') {
-    throw new AppError(
-      'The LLM provider returned invalid response text.',
-      'LLM_INVALID_RESPONSE',
-    );
+    throw llmInvalidResponseError();
   }
 
   if (response.functionCalls !== undefined && !Array.isArray(response.functionCalls)) {
-    throw new AppError(
-      'The LLM provider returned invalid function calls.',
-      'LLM_INVALID_RESPONSE',
-    );
+    throw llmInvalidResponseError();
   }
 
   const usage = response.usageMetadata;
   if (usage !== undefined && (usage === null || typeof usage !== 'object')) {
-    throw new AppError(
-      'The LLM provider returned invalid usage metadata.',
-      'LLM_INVALID_RESPONSE',
-    );
+    throw llmInvalidResponseError();
   }
 
   normalizeTokenCount(usage?.promptTokenCount, 'promptTokenCount');
@@ -503,10 +478,7 @@ function normalizeTokenCount(value: unknown, name: string): number {
     return value;
   }
 
-  throw new AppError(
-    `The LLM provider returned invalid ${name}.`,
-    'LLM_INVALID_RESPONSE',
-  );
+  throw llmInvalidResponseError();
 }
 
 /**

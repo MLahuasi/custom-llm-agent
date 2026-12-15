@@ -8,6 +8,12 @@ import {
   AppError,
   createProviderError,
   getLlmDefaults,
+  LLM_ERROR_CODES,
+  llmEmptyResponseError,
+  llmInvalidLimitError,
+  llmInvalidResponseError,
+  llmMaxIterationsExceededError,
+  llmMaxToolCallsExceededError,
 } from '../../../../shared/index.js';
 import type {
   LlmClient,
@@ -92,10 +98,7 @@ export class GroqClient implements LlmClient {
 
         const choice = response.choices[0];
         if (choice === undefined) {
-          throw new AppError(
-            'The LLM provider returned an invalid response.',
-            'LLM_INVALID_RESPONSE',
-          );
+          throw llmInvalidResponseError();
         }
 
         // Read assistant text and convert provider tool calls to neutral calls.
@@ -126,17 +129,11 @@ export class GroqClient implements LlmClient {
         }
 
         if (toolCallCount > maxToolCalls) {
-          throw new AppError(
-            'The maximum number of tool calls was exceeded.',
-            'LLM_MAX_TOOL_CALLS_EXCEEDED',
-          );
+          throw llmMaxToolCallsExceededError();
         }
 
         if (iteration === maxIterations - 1) {
-          throw new AppError(
-            'The maximum number of LLM iterations was exceeded.',
-            'LLM_MAX_ITERATIONS_EXCEEDED',
-          );
+          throw llmMaxIterationsExceededError();
         }
 
         // Replay the assistant call, execute tools, and append tool messages.
@@ -156,10 +153,7 @@ export class GroqClient implements LlmClient {
         messages.push(...results.map(mapToolResult));
       }
 
-      throw new AppError(
-        'The maximum number of LLM iterations was exceeded.',
-        'LLM_MAX_ITERATIONS_EXCEEDED',
-      );
+      throw llmMaxIterationsExceededError();
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
@@ -238,17 +232,11 @@ export class GroqClient implements LlmClient {
         }
 
         if (toolCallCount > maxToolCalls) {
-          throw new AppError(
-            'The maximum number of tool calls was exceeded.',
-            'LLM_MAX_TOOL_CALLS_EXCEEDED',
-          );
+          throw llmMaxToolCallsExceededError();
         }
 
         if (iteration === maxIterations - 1) {
-          throw new AppError(
-            'The maximum number of LLM iterations was exceeded.',
-            'LLM_MAX_ITERATIONS_EXCEEDED',
-          );
+          throw llmMaxIterationsExceededError();
         }
 
         // Replay the streamed assistant call, execute tools, and append results.
@@ -268,10 +256,7 @@ export class GroqClient implements LlmClient {
         messages.push(...results.map(mapToolResult));
       }
 
-      throw new AppError(
-        'The maximum number of LLM iterations was exceeded.',
-        'LLM_MAX_ITERATIONS_EXCEEDED',
-      );
+      throw llmMaxIterationsExceededError();
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
@@ -425,7 +410,7 @@ function createResponse(
 ): LlmResponse {
   const text = normalizeText(textParts.join(' '));
   if (text.length === 0 && toolCallCount === 0) {
-    throw new AppError('The LLM returned an empty response.', 'LLM_EMPTY_RESPONSE');
+    throw llmEmptyResponseError();
   }
 
   return {
@@ -463,10 +448,7 @@ function completeToolCall(
     typeof call.id !== 'string'
     || typeof call.name !== 'string'
   ) {
-    throw new AppError(
-      'The LLM provider returned an incomplete tool call.',
-      'LLM_INVALID_RESPONSE',
-    );
+    throw llmInvalidResponseError();
   }
 
   return {
@@ -515,10 +497,7 @@ function readUsage(
     return undefined;
   }
   if (typeof usage !== 'object') {
-    throw new AppError(
-      'The LLM provider returned invalid usage metadata.',
-      'LLM_INVALID_RESPONSE',
-    );
+    throw llmInvalidResponseError();
   }
 
   const promptTokens = (usage as { prompt_tokens?: unknown }).prompt_tokens;
@@ -536,33 +515,21 @@ function readUsage(
  */
 function validateCompletion(response: ChatCompletion): void {
   if (response === null || typeof response !== 'object' || !Array.isArray(response.choices)) {
-    throw new AppError(
-      'The LLM provider returned an invalid response.',
-      'LLM_INVALID_RESPONSE',
-    );
+    throw llmInvalidResponseError();
   }
 
   const choice = response.choices[0];
   if (choice === undefined || choice.message === null || typeof choice.message !== 'object') {
-    throw new AppError(
-      'The LLM provider returned an invalid response.',
-      'LLM_INVALID_RESPONSE',
-    );
+    throw llmInvalidResponseError();
   }
 
   const content = choice.message.content;
   if (content !== undefined && content !== null && typeof content !== 'string') {
-    throw new AppError(
-      'The LLM provider returned invalid response text.',
-      'LLM_INVALID_RESPONSE',
-    );
+    throw llmInvalidResponseError();
   }
 
   if (choice.message.tool_calls !== undefined && !Array.isArray(choice.message.tool_calls)) {
-    throw new AppError(
-      'The LLM provider returned invalid tool calls.',
-      'LLM_INVALID_RESPONSE',
-    );
+    throw llmInvalidResponseError();
   }
 }
 
@@ -599,10 +566,7 @@ function normalizeTokenCount(value: unknown, name: string): number {
     return value;
   }
 
-  throw new AppError(
-    `The LLM provider returned invalid ${name}.`,
-    'LLM_INVALID_RESPONSE',
-  );
+  throw llmInvalidResponseError();
 }
 
 /**
@@ -617,7 +581,7 @@ function normalizeOptionalLimit(value: number | undefined, name: string): number
   }
 
   if (!Number.isInteger(value) || value < 1) {
-    throw new AppError(`The ${name} limit is invalid.`, 'LLM_INVALID_LIMIT');
+    throw llmInvalidLimitError(name);
   }
 
   return value;

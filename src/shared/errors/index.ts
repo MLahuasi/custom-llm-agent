@@ -49,7 +49,19 @@ export type { GuardrailErrorCode } from './guardrail-errors.js';
 export {
   LLM_ERROR_CODES,
   createProviderError,
+  embeddingInvalidInputError,
+  embeddingInvalidResponseError,
+  embeddingModelNotConfiguredError,
+  embeddingProviderError,
+  llmEmptyResponseError,
+  llmInvalidConfigurationError,
   llmInvalidLimitError,
+  llmInvalidResponseError,
+  llmMaxIterationsExceededError,
+  llmMaxToolCallsExceededError,
+  llmProviderResponseIncompleteError,
+  llmStreamProviderError,
+  llmUsageLimitExceededError,
 } from './llm-errors.js';
 export type { LlmErrorCode } from './llm-errors.js';
 export {
