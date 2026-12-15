@@ -4,6 +4,7 @@ import {
   getLlmUsageConfig,
   GuardrailsUseCase,
   GuardrailsService,
+  DEFAULT_READ_FILE_MAX_INPUT_LENGTH,
   LlmSelectorService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
@@ -53,7 +54,7 @@ const readFileUseCase = new ReadFileUseCase(
   guardrails,
   llmFactory,
   new FixedSourceFileReader(),
-  guardrailsConfig.maxInputLength,
+  DEFAULT_READ_FILE_MAX_INPUT_LENGTH,
 );
 const catalogImporter = new ImportLlmCatalogUseCase(catalog);
 

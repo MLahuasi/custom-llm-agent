@@ -17,6 +17,9 @@ import { CODE_REVIEWER_PROMPT } from './prompts/index.js';
 
 const REVIEW_QUESTION = 'Analiza este código fuente';
 
+/** Maximum complete prompt size accepted by the fixed Read File example. */
+export const DEFAULT_READ_FILE_MAX_INPUT_LENGTH = 16_000;
+
 /** Result of a Read File execution. */
 export type ReadFileResult =
   | {
@@ -91,7 +94,7 @@ export class ReadFileUseCase {
     }
 
     // Validate the complete prompt before creating the provider client.
-    const guardrail = this.guardrails.checkInput(prompt);
+    const guardrail = this.guardrails.checkInput(prompt, this.maxInputLength);
     if (!guardrail.safe) {
       return { status: 'rejected', guardrail };
     }

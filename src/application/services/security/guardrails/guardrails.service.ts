@@ -30,10 +30,16 @@ export class GuardrailsService {
   /** Sanitizes, inspects, and rate-limits one input.
    *
    * @param input Original user-provided text.
+   * @param maxInputLength Optional per-call character ceiling; defaults to the shared configuration.
    * @returns Structured result containing the sanitized text and policy status.
    */
-  public checkInput(input: string): GuardrailResult {
-    const sanitized = this.sanitizeInput(input);
+  public checkInput(
+    input: string,
+    maxInputLength = this.config.maxInputLength,
+  ): GuardrailResult {
+    // Allow one use case to set its own input ceiling without changing the
+    // shared service configuration or its request-rate accounting.
+    const sanitized = this.sanitizeInput(input, maxInputLength);
     const injectionCheck = this.detectPromptInjection(sanitized);
 
     // Reject prompt-injection patterns before consuming the safe-input quota.
@@ -67,9 +73,21 @@ export class GuardrailsService {
   /** Removes unsafe control characters and truncates oversized input.
    *
    * @param input Original user-provided text.
+   * @param maxInputLength Optional per-call character ceiling; defaults to the shared configuration.
    * @returns Sanitized text that preserves readable content where possible.
    */
-  public sanitizeInput(input: string): string {
+  public sanitizeInput(
+    input: string,
+    maxInputLength = this.config.maxInputLength,
+  ): string {
+    // Reject invalid per-call limits before sanitizing or truncating input.
+    if (!Number.isInteger(maxInputLength) || maxInputLength <= 0) {
+      throw new AppError(
+        'The guardrails input length is invalid.',
+        'GUARDRAIL_INVALID_CONFIGURATION',
+      );
+    }
+
     // Remove unsafe controls and collapse excessive line breaks.
     let result = input
       .replace(/\0/g, '')
@@ -77,10 +95,10 @@ export class GuardrailsService {
       .replace(/[\x00-\x08\x0B-\x1F\x7F]/g, '');
 
     // Append the existing truncation marker when the configured limit is exceeded.
-    if (result.length > this.config.maxInputLength) {
+    if (result.length > maxInputLength) {
       result =
-        result.slice(0, this.config.maxInputLength) +
-        `\nExcedía el límite — cortado a ${this.config.maxInputLength} chars`;
+        result.slice(0, maxInputLength) +
+        `\nExcedía el límite — cortado a ${maxInputLength} chars`;
     }
 
     return result;

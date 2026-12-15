@@ -9,7 +9,7 @@
 
 **Incluye:**
 
-- Implementar la opción `6. Read file and call LLM`.
+- Implementar la opción `5. Read file and call LLM`.
 - Seleccionar proveedor y modelo mediante el selector existente.
 - Leer una copia local fija y completa de `rest-api.service.cs`.
 - Utilizar la pregunta fija `Analiza este código fuente`.
@@ -96,15 +96,15 @@ Esta decisión sustituye expresamente la conservación literal de instrucciones 
 ### Guardrails
 
 - El límite predeterminado permanece en **8.000 caracteres**.
-- Se documentará `GUARDRAIL_MAX_INPUT_LENGTH=16000` como configuración necesaria para este ejemplo.
-- `.env.template` reflejará esa configuración recomendada.
-- No se modificará automáticamente `.env`.
+- El caso de uso recibirá mediante inyección un límite específico de **16.000 caracteres**.
+- Guardrails permitirá validar con ese límite por llamada sin cambiar su configuración compartida.
+- `.env.template` y `.env` conservarán `GUARDRAIL_MAX_INPUT_LENGTH=8000`.
 - El prompt completo se validará antes de crear el cliente.
 - Si excede el límite configurado, se rechazará sin truncamiento ni llamada al proveedor.
 
 ## Flujo de ejecución
 
-1. El usuario selecciona la opción 6.
+1. El usuario selecciona la opción 5.
 2. Se solicita proveedor y modelo.
 3. Si cancela, se devuelve `cancelled` sin leer el archivo ni crear el cliente.
 4. El adaptador lee el archivo local fijo en UTF-8.
@@ -141,7 +141,7 @@ Cada paso deberá mantener compilación y pruebas aplicables operativas.
 
 ## Criterios de aceptación
 
-- [ ] La opción 6 ejecuta `ReadFileUseCase` conservando su nombre actual.
+- [ ] La opción 5 ejecuta `ReadFileUseCase` conservando su nombre actual.
 - [ ] Se solicita proveedor y modelo mediante el selector existente.
 - [ ] No se solicitan pregunta ni ruta.
 - [ ] Cancelar la selección evita lectura, creación del cliente y llamada al LLM.
@@ -152,7 +152,7 @@ Cada paso deberá mantener compilación y pruebas aplicables operativas.
 - [ ] Un rechazo no crea cliente ni llama al proveedor.
 - [ ] Un límite insuficiente rechaza el análisis sin truncar el archivo.
 - [ ] Se conserva el límite predeterminado de Guardrails.
-- [ ] Se documenta la configuración recomendada de 16.000 caracteres.
+- [ ] Read File recibe e inyecta su límite de 16.000 caracteres sin alterar la configuración compartida de `.env`.
 - [ ] Existe un prompt propio dentro de `read-file/prompts/`.
 - [ ] La ejecución realiza exactamente una llamada `client.stream()`.
 - [ ] El request no contiene tools, executor ni historial.

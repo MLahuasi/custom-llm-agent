@@ -91,12 +91,12 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
   prompt before creating the client, rejects over-limit input without truncation,
   and performs exactly one `client.stream()` call with `CODE_REVIEWER_PROMPT`,
   without tools or history. The CLI adds line numbers only for display.
-- Read File is connected to menu option 6. `FixedSourceFileReader` owns access to
+- Read File is connected to menu option 5. `FixedSourceFileReader` owns access to
   `data/code-review/rest-api.service.cs`; `ReadFileCliInteraction` reuses the
   shared selector, readline, output, limiter, and tracker composition.
-- The shared Guardrails input-length default remains `8000`. Recommend
-  `GUARDRAIL_MAX_INPUT_LENGTH=16000` for the complete Read File example; document
-  it in `.env.template` without changing the application's fallback default.
+- The shared Guardrails input-length default remains `8000`. Read File receives
+  its own injected `16000`-character limit and passes it to per-call validation;
+  do not change `.env` or the shared default for this example.
 - `DOCUMENTATION_ASSISTANT_PROMPT` describes only technical assistance using
   information provided in the conversation. It must not imply filesystem access
   or instruct Streaming Response to invoke tools.

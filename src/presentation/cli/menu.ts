@@ -51,8 +51,8 @@ export const MENU_OPTIONS: readonly MenuOption[] = Object.freeze([
   { value: '2', label: 'Simple Call' },
   { value: '3', label: 'System Prompt' },
   { value: '4', label: 'Streaming Response' },
-  { value: '5', label: 'Chat' },
-  { value: '6', label: 'Read file and call LLM' },
+  { value: '5', label: 'Read file and call LLM' },
+  { value: '6', label: 'Chat' },
   { value: '7', label: 'Agentic Loop with tools' },
   { value: '8', label: 'Agentic Loop with RAG' },
   { value: '9', label: 'Agentic Loop' },
@@ -248,7 +248,7 @@ export async function runMenu(
       }
 
       if (
-        selection === '6' &&
+        selection === '5' &&
         dependencies.readFileUseCase &&
         dependencies.selector
       ) {

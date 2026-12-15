@@ -133,7 +133,7 @@ describe('Read File CLI', () => {
     expect(failed.join('')).not.toContain('private path');
   });
 
-  it('executes option 6 and returns to the main menu after streaming', async () => {
+  it('executes option 5 and returns to the main menu after streaming', async () => {
     const input = new PassThrough();
     const output = new PassThrough();
     const useCase = {
@@ -157,7 +157,7 @@ describe('Read File CLI', () => {
       selector: createSelector(),
     });
     await new Promise<void>((resolve) => setImmediate(resolve));
-    input.write('6\n');
+    input.write('5\n');
     await new Promise<void>((resolve) => setImmediate(resolve));
     input.write('1\n');
     await new Promise<void>((resolve) => setImmediate(resolve));
@@ -193,7 +193,7 @@ describe('Read File CLI', () => {
       selector: createSelector(),
     });
     await new Promise<void>((resolve) => setImmediate(resolve));
-    input.write('6\n');
+    input.write('5\n');
     await new Promise<void>((resolve) => setImmediate(resolve));
     input.end('0\n0\n');
     await menuPromise;

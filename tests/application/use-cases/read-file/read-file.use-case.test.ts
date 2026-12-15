@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type {
   GuardrailResult,
-  GuardrailsService,
   LlmClient,
   LlmClientFactory,
   LlmRequest,
@@ -10,6 +9,7 @@ import type {
   SourceFile,
   SourceFileReader,
 } from '../../../../src/application/index.js';
+import { GuardrailsService } from '../../../../src/application/index.js';
 import {
   CODE_REVIEWER_PROMPT,
   ReadFileUseCase,
@@ -202,7 +202,7 @@ describe('ReadFileUseCase', () => {
       sourceFile,
       response,
     });
-    expect(guardrails.checkInput).toHaveBeenCalledWith(expectedPrompt);
+    expect(guardrails.checkInput).toHaveBeenCalledWith(expectedPrompt, 16_000);
     expect(factory.create).toHaveBeenCalledWith(selection);
     expect(guardrails.checkInput.mock.invocationCallOrder[0]).toBeLessThan(
       factory.create.mock.invocationCallOrder[0],
@@ -217,5 +217,36 @@ describe('ReadFileUseCase', () => {
     });
     expect(interaction.writeChunk).toHaveBeenNthCalledWith(1, 'Revisión ');
     expect(interaction.writeChunk).toHaveBeenNthCalledWith(2, 'completada.');
+  });
+
+  it('streams a prompt above the shared default using the use-case limit without truncating', async () => {
+    const interaction = createInteraction();
+    const largeSource: SourceFile = {
+      ...sourceFile,
+      content: 'x'.repeat(9_000),
+    };
+    const response = createResponse();
+    const stream = vi.fn().mockResolvedValue(response);
+    const client = createClient(stream);
+    const guardrails = new GuardrailsService({
+      maxInputLength: 8_000,
+      rateLimit: { maxRequest: 2, windowMs: 1_000 },
+    });
+    const factory = createFactory(client);
+
+    const result = await new ReadFileUseCase(
+      guardrails,
+      factory,
+      createSourceFileReader(largeSource),
+      16_000,
+    ).execute(interaction);
+
+    const streamedPrompt = stream.mock.calls[0]?.[0].prompt;
+    expect(result.status).toBe('completed');
+    expect(streamedPrompt).toBe(
+      `Analiza este código fuente\n\`\`\`csharp\n${largeSource.content}\n\`\`\``,
+    );
+    expect(streamedPrompt).not.toContain('Excedía el límite');
+    expect(guardrails.remaining).toBe(1);
   });
 });
