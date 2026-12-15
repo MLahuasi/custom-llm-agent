@@ -1,4 +1,5 @@
 import type {
+  LlmUsage,
   LlmUsageLimiterService,
   LlmUsageSummary,
   LlmUsageTrackerService,
@@ -6,6 +7,24 @@ import type {
 
 /** Writes one formatted usage line to the selected CLI output. */
 export type UsageOutput = (line: string) => void;
+
+/** Writes one completed LLM call's physical usage metrics.
+ *
+ * @param usage Metrics returned by the completed LLM request.
+ * @param write Output callback used to render each line.
+ */
+export function writeLlmUsage(usage: LlmUsage, write: UsageOutput): void {
+  const separator = '-'.repeat(50);
+
+  // Keep per-call metrics consistent without affecting session accounting.
+  write(separator);
+  write(`🧾 Tokens Entrada: ${usage.inputTokens}`);
+  write(`🧾 Tokens Salida: ${usage.outputTokens}`);
+  write(`🏢 Proveedor: ${usage.provider}`);
+  write(`🤖 Modelo: ${usage.model}`);
+  write(`📡 Requests físicos: ${usage.providerRequests}`);
+  write(separator);
+}
 
 const ANSI_RESET = '\u001B[0m';
 const ANSI_CYAN = '\u001B[36m';

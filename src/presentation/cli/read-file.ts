@@ -10,6 +10,7 @@ import { getSafeErrorSummary } from '../../shared/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
 import { runLlmSelector } from './llm-selector.js';
+import { writeLlmUsage } from './usage-utils.js';
 
 /** Dependencies required by the Read File CLI interaction adapter. */
 export interface ReadFileCliInteractionDependencies {
@@ -119,12 +120,7 @@ export function writeReadFileResult(
   write(`Archivo: ${sourceFile.filePath}\n`);
   write(`Líneas: ${lines.length}\n`);
   write(`Caracteres: ${sourceFile.content.length}\n`);
-  write(`🧾 Tokens Entrada: ${usage.inputTokens}\n`);
-  write(`🧾 Tokens Salida: ${usage.outputTokens}\n`);
-  write(`🏢 Proveedor: ${usage.provider}\n`);
-  write(`🤖 Modelo: ${usage.model}\n`);
-  write(`📡 Requests físicos: ${usage.providerRequests}\n`);
-  write('────────────────────────────────────────\n');
+  writeLlmUsage(usage, (line) => write(`${line}\n`));
 }
 
 /** Writes a safe alert while preserving any source or response already printed.

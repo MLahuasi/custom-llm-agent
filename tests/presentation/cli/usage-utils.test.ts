@@ -9,9 +9,14 @@ import {
   getSessionUsage,
   hasAvailableLlmRequests,
   printLlmUsage,
+  writeLlmUsage,
 } from '../../../src/presentation/index.js';
 
-const emptyCatalog = { getPrice: () => undefined };
+const emptyCatalog = {
+  listActiveModels: () => [],
+  findActiveModel: () => undefined,
+  getPrice: () => undefined,
+};
 
 describe('CLI usage utilities', () => {
   it('formats durations and windows', () => {
@@ -57,5 +62,27 @@ describe('CLI usage utilities', () => {
     expect(lines.join('\n')).toContain('Requests disponibles: 2');
     expect(lines.join('\n')).toContain('Total sesión: N/D USD');
     expect(lines.join('\n')).not.toContain('$0');
+  });
+
+  it('writes the exact per-call LLM usage block', () => {
+    const lines: string[] = [];
+
+    writeLlmUsage({
+      provider: 'openai',
+      model: 'test-model',
+      providerRequests: 2,
+      inputTokens: 12,
+      outputTokens: 34,
+    }, (line) => lines.push(line));
+
+    expect(lines).toEqual([
+      '-'.repeat(50),
+      '🧾 Tokens Entrada: 12',
+      '🧾 Tokens Salida: 34',
+      '🏢 Proveedor: openai',
+      '🤖 Modelo: test-model',
+      '📡 Requests físicos: 2',
+      '-'.repeat(50),
+    ]);
   });
 });

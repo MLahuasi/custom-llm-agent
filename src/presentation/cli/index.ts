@@ -4,6 +4,7 @@ export {
   getSessionUsage,
   hasAvailableLlmRequests,
   printLlmUsage,
+  writeLlmUsage,
 } from './usage-utils.js';
 export type { UsageOutput } from './usage-utils.js';
 export { clearTerminal, writeCliHeader } from './display-utils.js';

@@ -11,6 +11,7 @@ import {
   LLM_ERROR_CODES,
 } from "../../shared/index.js";
 import { runLlmSelector } from "./llm-selector.js";
+import { writeLlmUsage } from "./usage-utils.js";
 import type { Interface as ReadlineInterface } from "node:readline/promises";
 import type { Writable } from "node:stream";
 
@@ -131,12 +132,7 @@ export function writeStreamingResponseResult(
   // Finish the live section with metrics only; response.text was already streamed.
   write("\n\n────────────────────────────────────────\n");
   write(`Pregunta: ${preview(result.sanitizedQuestion)}\n`);
-  write(`🧾 Tokens Entrada: ${usage.inputTokens}\n`);
-  write(`🧾 Tokens Salida: ${usage.outputTokens}\n`);
-  write(`🏢 Proveedor: ${usage.provider}\n`);
-  write(`🤖 Modelo: ${usage.model}\n`);
-  write(`📡 Requests físicos: ${usage.providerRequests}\n`);
-  write("────────────────────────────────────────\n");
+  writeLlmUsage(usage, (line) => write(`${line}\n`));
 }
 
 /** Writes a safe alert after a provider failure that may have emitted chunks.

@@ -4,6 +4,7 @@ export {
   getSessionUsage,
   hasAvailableLlmRequests,
   printLlmUsage,
+  writeLlmUsage,
 } from './cli/index.js';
 export type { UsageOutput } from './cli/index.js';
 export { clearTerminal, writeCliHeader } from './cli/index.js';

@@ -6,6 +6,7 @@ import type {
 } from '../../application/index.js';
 import { preview } from '../../application/index.js';
 import { runLlmSelector } from './llm-selector.js';
+import { writeLlmUsage } from './usage-utils.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
 
@@ -83,16 +84,9 @@ export function writeSystemPromptResult(
   }
 
   const { response } = result;
-  const { usage } = response;
   // Present the code sample and response beneath the menu's shared section header.
   write(`${ANSI_BLUE}Código con problemas:${ANSI_RESET}\n`);
   write(`\`\`\`javascript\n${result.problematicCode}\`\`\`\n`);
   write(`${ANSI_BLUE}Respuesta:${ANSI_RESET} ${response.text}\n`);
-  write(`${'-'.repeat(50)}\n`);
-  write(`🧾 Tokens Entrada: ${usage.inputTokens}\n`);
-  write(`🧾 Tokens Salida: ${usage.outputTokens}\n`);
-  write(`🏢 Proveedor: ${usage.provider}\n`);
-  write(`🤖 Modelo: ${usage.model}\n`);
-  write(`📡 Requests físicos: ${usage.providerRequests}\n`);
-  write(`${'-'.repeat(50)}\n`);
+  writeLlmUsage(response.usage, (line) => write(`${line}\n`));
 }
