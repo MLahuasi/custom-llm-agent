@@ -69,7 +69,7 @@ Cada error tendrá un mensaje público seguro reutilizable. `safe-error-summary.
 - Respuestas genéricas para códigos desconocidos y valores inesperados.
 - La prohibición de exponer mensajes arbitrarios de excepciones externas.
 
-`handleError` no relanzará errores ni terminará el proceso. Registrará únicamente campos expresamente permitidos; no registrará indiscriminadamente mensajes, contextos, causas, payloads o stacks externos.
+`handleError` no relanzará errores ni terminará el proceso. Para `AppError`, registrará únicamente el nombre y el código; para errores no normalizados, registrará además el valor original en `cause` para inspección en consola, conforme a la decisión posterior del usuario. No registrará el mensaje ni el contexto de `AppError`.
 
 No se expondrán credenciales, prompts completos ni rutas absolutas internas.
 
@@ -101,7 +101,7 @@ Cada paso mantendrá el proyecto compilable y sus pruebas aplicables operativas.
 - [ ] Los mensajes públicos están en español y se reutilizan.
 - [ ] Se mantienen los resultados tipados y las estructuras JSON existentes.
 - [ ] `safe-error-summary.ts` conserva sus fallbacks y protección.
-- [ ] El registro no expone datos externos arbitrarios ni información sensible.
+- [ ] El registro omite mensajes y contextos de `AppError`; los errores no normalizados conservan su causa original en consola para diagnóstico.
 - [ ] Las capturas locales necesarias delegan el tratamiento centralizado.
 - [ ] Se preservan la recuperación del menú, el rollback y el streaming parcial.
 - [ ] Las pruebas arquitectónicas detectan nuevas declaraciones fuera del módulo.
