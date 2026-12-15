@@ -17,6 +17,13 @@ payloads arbitrarios de excepciones.
   `readline/promises` compartida por el menú principal y sus submenús.
 - Mostrar el consumo de la sesión mediante `usage-utils.ts`, que recibe el
   limiter y tracker explícitamente.
+- Presentar las opciones 1–11 desde `menu.ts` con una cabecera cian, descripción
+  y separador común antes de iniciar cada flujo.
+- Usar `display-utils.ts` para limpiar únicamente el área visible cuando el
+  `Writable` configurado es una terminal; no borra el historial desplazable ni
+  reinicia el tracker, limiter o readline compartidos.
+- Usar `writeLlmUsage(usage, write)` para presentar los cinco campos de consumo
+  físico por llamada completada, sin registrar ni calcular consumo.
 - Ofrecer `runLlmSelector` como flujo independiente para escoger proveedor y
   modelo sin crear clientes ni conectarse al menú provisional.
 - Adaptar `SimpleCallInteractionPort` mediante `SimpleCallCliInteraction`,
@@ -51,6 +58,13 @@ payloads arbitrarios de excepciones.
   opciones pendientes siguen siendo provisionales y el mantenimiento del catálogo
   tiene una opción separada. `0`, Ctrl+C, EOF o el cierre de `readline` terminan la
   sesión limpiamente.
+- El menú limpia la salida solo después de validar una opción principal. Las
+  opciones inválidas, la salida, el retorno al menú y los submenús no provocan una
+  limpieza adicional; la salida redirigida no recibe controles de terminal.
+- Las cabeceras y descripciones se muestran antes de la interacción. Los
+  adaptadores de casos LLM presentan después solo el resultado propio, evitando
+  duplicar esa presentación; las métricas por llamada aparecen solo al completar
+  correctamente.
 - La lógica de los casos funcionales conectados al menú permanece en aplicación;
   esta capa solo coordina entrada, selección y presentación.
 - `runLlmSelector` recibe el servicio de selección y las dependencias de entrada

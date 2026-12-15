@@ -74,6 +74,8 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - `src/application/services/llm/execution` owns provider-neutral execution policy; see `src/application/services/README.md` for its detailed behavior.
 - `src/presentation/cli/menu.ts` owns the provisional interactive menu and uses one shared `readline/promises` interface. It must close cleanly on `0`, Ctrl+C, EOF, and interface closure.
 - `src/presentation/cli/usage-utils.ts` receives limiter and tracker services explicitly; it must not create hidden singletons.
+- Keep the common presentation for menu options 1–11 coordinated by `menu.ts`. Use `display-utils.ts` for TTY-only visible-area clearing and heading rendering; do not clear on invalid input, exit, return, or submenus, and do not reset shared session services.
+- Use `writeLlmUsage(usage, write)` from `usage-utils.ts` for the per-call metrics block in all four LLM CLI cases. Do not duplicate its fields/separators or mix session totals into it; show it only after a successful completion.
 - LLM adapter behavior, provider mappings, streaming, tools, limits, embeddings,
   and metrics are documented in `src/infrastructure/adapters/llm/README.md` and
   the provider-specific README files. The limiter/tracker rules described there
