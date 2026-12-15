@@ -8,7 +8,9 @@ import {
   SqliteLlmCatalogAdapter,
 } from "../../infrastructure/index.js";
 import {
+  csvReadFailedError,
   ENVIRONMENT_VARIABLES,
+  catalogImportUsageMessage,
   handleError,
   loadEnvironment,
   optionalEnv,
@@ -20,7 +22,7 @@ async function main(): Promise<void> {
   const sourcePath = process.argv[2];
 
   if (!sourcePath) {
-    console.error("Uso: npm run catalog:import -- <ruta-csv>");
+    console.error(catalogImportUsageMessage());
     process.exitCode = 1;
     return;
   }
@@ -29,7 +31,12 @@ async function main(): Promise<void> {
 
   try {
     // Read and validate the complete CSV before planning any database changes.
-    const content = await readFile(sourcePath, "utf8");
+    let content: string;
+    try {
+      content = await readFile(sourcePath, "utf8");
+    } catch (cause: unknown) {
+      throw csvReadFailedError(cause, sourcePath);
+    }
     const csvRows = parseLlmCatalogCsv(content);
     const rows = csvRows.map((row) => ({
       provider: row.provider,

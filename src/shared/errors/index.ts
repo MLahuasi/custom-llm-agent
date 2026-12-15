@@ -17,6 +17,7 @@ import type { SqliteErrorCode } from './sqlite-errors.js';
 
 export {
   CLI_ERROR_CODES,
+  catalogImportUsageMessage,
   cliInputUnavailableMessage,
   cliInvalidOptionMessage,
   llmCatalogImportFailedMessage,

@@ -128,6 +128,14 @@ export function cliOperationUnavailableMessage(operation: string): string {
   return `${operation} no está disponible.`;
 }
 
+/** Returns the usage instruction for the catalog import command.
+ *
+ * @returns Safe command usage text.
+ */
+export function catalogImportUsageMessage(): string {
+  return 'Uso: npm run catalog:import -- <ruta-csv>';
+}
+
 /** Returns the safe CLI message for an unreadable or invalid catalog source.
  *
  * @returns User-facing catalog recovery message.

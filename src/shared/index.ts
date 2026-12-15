@@ -17,6 +17,7 @@ export {
   sourceFileEmptyError,
   sourceFileUnavailableError,
   CLI_ERROR_CODES,
+  catalogImportUsageMessage,
   cliInputUnavailableMessage,
   cliInvalidOptionMessage,
   cliMenuReadFailedMessage,
