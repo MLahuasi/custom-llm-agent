@@ -4,7 +4,7 @@
 
 This repository contains a private Node.js ESM console application written in TypeScript. Its current entrypoint is `src/main.ts`, and the compiled entrypoint is `dist/main.js`.
 
-The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Simple Call, System Prompt and Streaming Response use cases plus provisional options. Functional agent use cases, RAG and the remaining menu calls remain out of scope until later approved specs.
+The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, centralized error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Simple Call, System Prompt, Streaming Response and Read File use cases plus provisional options. Functional agent use cases, RAG and the remaining menu calls remain out of scope until later approved specs.
 
 ## Runtime and package manager
 
@@ -86,6 +86,20 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
   through `StreamingResponseInteractionPort`, does not send `tools` or
   `toolExecutor`, and keeps the final `LlmResponse` only for metrics and
   consumers.
+- `ReadFileUseCase` receives `GuardrailsService`, `LlmClientFactory`, a fixed
+  `SourceFileReader`, and the configured input limit. It validates the complete
+  prompt before creating the client, rejects over-limit input without truncation,
+  and performs exactly one `client.stream()` call with `CODE_REVIEWER_PROMPT`,
+  without tools or history. The CLI adds line numbers only for display.
+- Read File is connected to menu option 5. `FixedSourceFileReader` owns access to
+  `data/code-review/rest-api.service.cs`; `ReadFileCliInteraction` reuses the
+  shared selector, readline, output, limiter, and tracker composition.
+- The shared Guardrails input-length default remains `8000`. Read File receives
+  its own injected `16000`-character limit and passes it to per-call validation;
+  do not change `.env` or the shared default for this example.
+- `DOCUMENTATION_ASSISTANT_PROMPT` describes only technical assistance using
+  information provided in the conversation. It must not imply filesystem access
+  or instruct Streaming Response to invoke tools.
 - `StreamingResponseCliInteraction` reuses the shared selector, readline and
   `Writable`. It writes chunks directly to validate incremental delivery for the
   user experience, never reprints `response.text`, and preserves partial output

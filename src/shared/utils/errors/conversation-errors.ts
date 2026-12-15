@@ -1,4 +1,4 @@
-import { AppError } from '../../../shared/index.js';
+import { AppError } from './app-error.js';
 
 /** Stable error codes raised by the conversation service. */
 export const CONVERSATION_ERROR_CODES = {
@@ -12,7 +12,10 @@ export const CONVERSATION_ERROR_CODES = {
 export type ConversationErrorCode =
   (typeof CONVERSATION_ERROR_CODES)[keyof typeof CONVERSATION_ERROR_CODES];
 
-/** Creates a safe error for a missing or whitespace-only conversation prompt. */
+/** Creates a safe error for a missing or whitespace-only conversation prompt.
+ *
+ * @returns Application error with a stable conversation code.
+ */
 export function emptyConversationPromptError(): AppError {
   return new AppError(
     'A conversation prompt is required.',
@@ -33,7 +36,10 @@ export function invalidConversationConfigurationError(field: string): AppError {
   );
 }
 
-/** Creates a safe error for an incomplete per-turn tools configuration. */
+/** Creates a safe error for an incomplete per-turn tools configuration.
+ *
+ * @returns Application error with a stable conversation code.
+ */
 export function invalidConversationToolConfigurationError(): AppError {
   return new AppError(
     'Tools and their executor must be configured together.',
@@ -41,7 +47,10 @@ export function invalidConversationToolConfigurationError(): AppError {
   );
 }
 
-/** Creates a safe error when a conversation operation is already in progress. */
+/** Creates a safe error when a conversation operation is already in progress.
+ *
+ * @returns Application error with a stable conversation code.
+ */
 export function conversationSendInProgressError(): AppError {
   return new AppError(
     'A conversation turn is already in progress.',

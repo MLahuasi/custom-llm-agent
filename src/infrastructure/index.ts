@@ -27,3 +27,4 @@ export {
 } from './adapters/index.js';
 export type { FileToolOptions } from './adapters/index.js';
 export { createFileSystemToolRegistry } from './adapters/index.js';
+export { FixedSourceFileReader } from './adapters/index.js';

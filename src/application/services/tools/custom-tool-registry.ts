@@ -7,7 +7,7 @@ import type {
 import { executeToolCalls } from '../llm/index.js';
 import {
   CUSTOM_TOOL_ERROR_CODES,
-} from './errors.js';
+} from '../../../shared/index.js';
 import type { CustomTool, CustomToolRegistry } from './contracts.js';
 
 /** Immutable registry that composes neutral definitions with custom handlers. */

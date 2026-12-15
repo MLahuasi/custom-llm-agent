@@ -8,6 +8,7 @@ import type {
   LlmSelectorService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
+  ReadFileUseCase,
   SimpleCallUseCase,
   StreamingResponseUseCase,
   SystemPromptUseCase,
@@ -32,6 +33,11 @@ import {
   writeStreamingResponseError,
   writeStreamingResponseResult,
 } from './streaming-response.js';
+import {
+  ReadFileCliInteraction,
+  writeReadFileError,
+  writeReadFileResult,
+} from './read-file.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -45,8 +51,8 @@ export const MENU_OPTIONS: readonly MenuOption[] = Object.freeze([
   { value: '2', label: 'Simple Call' },
   { value: '3', label: 'System Prompt' },
   { value: '4', label: 'Streaming Response' },
-  { value: '5', label: 'Chat' },
-  { value: '6', label: 'Read file and call LLM' },
+  { value: '5', label: 'Read file and call LLM' },
+  { value: '6', label: 'Chat' },
   { value: '7', label: 'Agentic Loop with tools' },
   { value: '8', label: 'Agentic Loop with RAG' },
   { value: '9', label: 'Agentic Loop' },
@@ -63,6 +69,7 @@ export interface MenuDependencies {
   readonly simpleCallUseCase?: SimpleCallUseCase;
   readonly systemPromptUseCase?: SystemPromptUseCase;
   readonly streamingResponseUseCase?: StreamingResponseUseCase;
+  readonly readFileUseCase?: ReadFileUseCase;
   readonly selector?: LlmSelectorService;
   readonly limiter?: LlmUsageLimiterService;
   readonly tracker?: LlmUsageTrackerService;
@@ -236,6 +243,27 @@ export async function runMenu(
         } catch (error) {
           // Keep partial streamed output and return safely to the main menu.
           writeStreamingResponseError((message) => output.write(message), error);
+        }
+        continue;
+      }
+
+      if (
+        selection === '5' &&
+        dependencies.readFileUseCase &&
+        dependencies.selector
+      ) {
+        try {
+          const interaction = new ReadFileCliInteraction({
+            selector: dependencies.selector,
+            readline,
+            output,
+          });
+          const result = await dependencies.readFileUseCase.execute(interaction);
+          writeReadFileResult(result, (message) => output.write(message));
+          printSessionUsage(dependencies, output);
+        } catch (error: unknown) {
+          // Keep file and provider failures inside the shared interactive menu.
+          writeReadFileError((message) => output.write(message), error);
         }
         continue;
       }

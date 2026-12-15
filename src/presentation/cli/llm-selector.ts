@@ -13,7 +13,7 @@ import type {
   LlmSelection,
   LlmSelectorService,
 } from '../../application/index.js';
-import { selectionUnavailableError } from '../../application/index.js';
+import { selectionUnavailableError } from '../../shared/index.js';
 
 /** Dependencies used to render one independent LLM selection flow. */
 export interface LlmSelectorDependencies {

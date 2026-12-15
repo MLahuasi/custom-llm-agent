@@ -46,3 +46,10 @@ export {
   type StreamingResponseCliInteractionDependencies,
   type StreamingResponseWrite,
 } from './streaming-response.js';
+export {
+  ReadFileCliInteraction,
+  writeReadFileError,
+  writeReadFileResult,
+  type ReadFileCliInteractionDependencies,
+  type ReadFileWrite,
+} from './read-file.js';

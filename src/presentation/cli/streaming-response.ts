@@ -5,7 +5,11 @@ import type {
   StreamingResponseInteractionPort,
 } from "../../application/index.js";
 import { preview } from "../../application/index.js";
-import { AppError } from "../../shared/index.js";
+import {
+  AppError,
+  getSafeErrorSummary,
+  LLM_ERROR_CODES,
+} from "../../shared/index.js";
 import { runLlmSelector } from "./llm-selector.js";
 import type { Interface as ReadlineInterface } from "node:readline/promises";
 import type { Writable } from "node:stream";
@@ -152,41 +156,20 @@ export function writeStreamingResponseError(
 ): void {
   // The partial response remains visible; only a safe recovery message is added.
   write("\n⚠️ No se pudo completar el streaming.\n");
+  const summary = getSafeErrorSummary(error, LLM_ERROR_CODES.streamProviderError);
+  write(`${summary.message}\n`);
   if (error instanceof AppError) {
-    write(`${streamingErrorCause(error)}\n`);
     // Expose the sanitized provider explanation only when no specific category exists.
     if (
-      (error.code === "LLM_STREAM_PROVIDER_ERROR" ||
-        error.code === "LLM_PROVIDER_ERROR") &&
+      (error.code === LLM_ERROR_CODES.streamProviderError ||
+        error.code === LLM_ERROR_CODES.providerError) &&
       typeof error.context?.providerMessage === "string"
     ) {
       write(`Detalle del proveedor: ${error.context.providerMessage}\n`);
     }
-    write(`Código: ${error.code}\n`);
-  } else {
-    write("Causa: el proveedor no pudo iniciar o completar la respuesta.\n");
+  }
+  if (summary.code) {
+    write(`Código: ${summary.code}\n`);
   }
   write("La respuesta parcial se conserva. No se muestran métricas finales.\n");
-}
-
-/**
- * Converts a normalized provider error into a safe explanation for the CLI user.
- * @param error Application error raised by the streaming use case.
- * @returns User-facing cause without provider payloads or credentials.
- */
-function streamingErrorCause(error: AppError): string {
-  switch (error.code) {
-    case "LLM_PROVIDER_INVALID_REQUEST":
-      return "Causa: el proveedor rechazó los parámetros de la solicitud.";
-    case "LLM_PROVIDER_AUTHENTICATION_ERROR":
-      return "Causa: las credenciales o permisos del proveedor no son válidos.";
-    case "LLM_PROVIDER_MODEL_NOT_FOUND":
-      return "Causa: el modelo seleccionado no está disponible para el proveedor.";
-    case "LLM_PROVIDER_RATE_LIMITED":
-      return "Causa: se alcanzó el límite de uso o la cuota del proveedor.";
-    case "LLM_PROVIDER_UNAVAILABLE":
-      return "Causa: el proveedor no está disponible temporalmente.";
-    default:
-      return "Causa: el proveedor no pudo iniciar o completar la respuesta.";
-  }
 }

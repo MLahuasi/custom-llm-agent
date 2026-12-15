@@ -6,7 +6,7 @@ import {
   emptyConversationPromptError,
   invalidConversationConfigurationError,
   invalidConversationToolConfigurationError,
-} from './errors.js';
+} from '../../../shared/index.js';
 
 const CONVERSATION_LIMIT_FIELDS = [
   'maxTokens',

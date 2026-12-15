@@ -8,8 +8,8 @@ Este proyecto contiene el bootstrap técnico, el contrato LLM neutral y adaptado
 para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutrales
 de guardrails y seguimiento de consumo en memoria. Al iniciar, compone una instancia
 de cada servicio, inicializa el catálogo LLM local y muestra un menú CLI interactivo
-con las opciones funcionales de Simple Call, System Prompt y Streaming Response,
-seis opciones provisionales y una opción de mantenimiento.
+con las opciones funcionales de Simple Call, System Prompt, Streaming Response y
+Read File, las opciones aún provisionales y una opción de mantenimiento.
 
 Los casos de uso de agentes, RAG y persistencia vectorial se incorporarán en specs
 posteriores. Los adaptadores ya encapsulan el chat, el streaming y la ejecución de
@@ -141,7 +141,8 @@ Copia `.env.template` a `.env` y completa únicamente las credenciales que neces
 - `CONTEXT7_API_KEY`
 - `LLM_MAX_ITERATIONS`: máximo de iteraciones de proveedor en un bucle de tools; por defecto `8`.
 - `LLM_MAX_TOOL_CALLS`: máximo total de llamadas a tools por operación; por defecto `32`.
-- `GUARDRAIL_MAX_INPUT_LENGTH`: longitud máxima de entrada inspeccionada por guardrails, en caracteres; por defecto `8000`.
+- `GUARDRAIL_MAX_INPUT_LENGTH`: longitud máxima de entrada inspeccionada por
+  Guardrails, en caracteres; valor predeterminado compartido `8000`.
 - `GUARDRAIL_MAX_REQUESTS`: máximo de entradas seguras aceptadas por la ventana de guardrails; por defecto `20`.
 - `GUARDRAIL_WINDOW_MS`: duración de la ventana de rate limit de guardrails, en milisegundos; por defecto `600000`.
 - `LLM_MAX_REQUESTS`: máximo de requests LLM en la ventana de consumo en memoria; por defecto `20`.
@@ -205,13 +206,15 @@ La configuración de OpenCode usa `CONTEXT7_API_KEY` desde el entorno del proces
 `src/main.ts` carga el entorno y compone una sola instancia por ejecución de
 `GuardrailsService`, `GuardrailsUseCase`, `LlmUsageLimiterService` y
 `LlmUsageTrackerService`. También compone `LlmSelectorService`,
-`LlmClientFactory`, `SimpleCallUseCase`, `SystemPromptUseCase` y
-`StreamingResponseUseCase`; la fábrica recibe
+`LlmClientFactory`, `SimpleCallUseCase`, `SystemPromptUseCase`,
+`StreamingResponseUseCase` y `ReadFileUseCase`; la fábrica recibe
 el limiter y tracker compartidos. Los casos de uso reciben Guardrails y la fábrica
-por inyección y se entregan al menú CLI. Los ejemplos usan servicios aislados para
-no consumir el rate limit de la sesión.
+por inyección y se entregan al menú CLI. Read File recibe además el lector fijo
+del archivo y su límite de entrada propio de `16000` caracteres. Los ejemplos usan
+los servicios de uso LLM compartidos de la sesión; las demostraciones manuales de
+Guardrails crean servicios aislados.
 
-El menú muestra estas opciones provisionales:
+El menú muestra estas opciones en este orden:
 
 1. `Security - Guardrails`
 2. `Simple Call` — selecciona proveedor/modelo, valida la pregunta con Guardrails,
@@ -220,8 +223,9 @@ El menú muestra estas opciones provisionales:
    única llamada con `systemPrompt` y muestra respuesta y métricas.
 4. `Streaming Response` — valida la entrega incremental de una única respuesta,
    mostrando cada chunk en tiempo real y las métricas al finalizar.
-5. `Chat`
-6. `Read file and call LLM`
+5. `Read file and call LLM` — revisa el archivo fijo C# completo, numerado en
+   pantalla y transmitido al modelo sin numeración.
+6. `Chat`
 7. `Agentic Loop with tools`
 8. `Agentic Loop with RAG`
 9. `Agentic Loop`
@@ -233,6 +237,66 @@ Call solicita la selección y la pregunta mediante una única sesión de readlin
 las preguntas vacías se reintentan y los prompts se muestran únicamente mediante
 vistas abreviadas.
 Muestra alertas seguras ante rechazos o errores recuperables sin cerrar el menú.
+
+### Caso de uso Simple Call
+
+La opción `2. Simple Call` ejecuta una consulta independiente contra un modelo
+LLM seleccionado por el usuario. El flujo es:
+
+1. Seleccionar un proveedor habilitado.
+2. Seleccionar un modelo activo de tipo `chat`.
+3. Revisar el precio de entrada y salida mostrado por millón de tokens.
+4. Introducir la pregunta; las entradas vacías se vuelven a solicitar.
+5. Validar la pregunta mediante `GuardrailsService`.
+6. Crear el cliente mediante `LlmClientFactory` con el limiter y tracker de sesión.
+7. Ejecutar una llamada mínima con `{ prompt: preguntaSanitizada }`.
+8. Mostrar la respuesta completa y el uso de la llamada.
+
+Los proveedores se muestran alfabéticamente. Los modelos se ordenan por precio de
+entrada ascendente; los precios de salida se muestran como referencia y los
+precios desconocidos aparecen como `N/D` al final. La selección no realiza una
+petición de salud ni garantiza que la cuenta tenga acceso al modelo: la
+disponibilidad efectiva se valida cuando se ejecuta la llamada.
+
+Simple Call no utiliza historial, system prompt, streaming, tools ni RAG. Una
+ejecución exitosa muestra:
+
+```text
+────────────────────────────────────────
+=== Simple Call ===
+Pregunta: Cual es la diferencia entre C# y javascript?
+Respuesta:
+<respuesta completa del modelo>
+Proveedor: openai
+Modelo: gpt-4o-mini
+Requests físicos: 1
+Tokens de entrada: 18
+Tokens de salida: 624
+```
+
+Después del resultado se muestra el consumo acumulado de la sesión: requests,
+tokens de entrada y salida, tokens totales, costo estimado y desglose por modelo.
+El tracker se conserva durante toda la sesión; una consulta rechazada no borra el
+consumo anterior y no incrementa requests ni tokens.
+
+Cuando Guardrails rechaza una pregunta, se informa el código y patrón detectado,
+se muestra una vista abreviada de la entrada sanitizada y se indica explícitamente:
+
+```text
+⚠️ La pregunta fue rechazada por Guardrails.
+No se realizó ninguna llamada LLM.
+Código: PROMPT_INJECTION_DETECTED
+```
+
+Los errores técnicos regresan al menú sin exponer credenciales ni detalles
+internos. Se muestra únicamente un código estable, por ejemplo
+`LLM_PROVIDER_ERROR`. Cancelar con `0`, Ctrl+C, EOF o el cierre de readline
+regresa o termina el flujo limpiamente según el punto de interacción.
+
+La opción `0. Salir`, Ctrl+C, EOF y el cierre de `readline` terminan la sesión
+limpiamente. Al volver de una opción se imprime el estado de requests, ventana,
+disponibilidad, tokens y costo estimado. Los costos desconocidos se muestran como
+no disponibles.
 
 ### Caso de uso System Prompt
 
@@ -350,9 +414,9 @@ El flujo es:
 
 `DOCUMENTATION_ASSISTANT_PROMPT` vive en
 `src/application/use-cases/streaming-response/prompts/` y contiene instrucciones
-textuales sobre las tools filesystem existentes. Esta ejecución no envía `tools` ni
-`toolExecutor`; el prompt no habilita capacidades que no estén presentes en la
-solicitud.
+para responder sobre temas técnicos usando únicamente la información de la
+conversación. No incluye instrucciones sobre tools ni presupone acceso al sistema
+de archivos. Esta ejecución no envía `tools` ni `toolExecutor`.
 
 Si el proveedor falla después de emitir chunks, la salida parcial se conserva, se
 muestra una alerta segura y no se inventan métricas finales. La cancelación, el
@@ -422,65 +486,114 @@ chunks quedan en cero, la falla ocurre al abrir el stream o antes de recibir el
 primer evento; si son mayores que cero, la forma del evento o sus métricas señalan
 la etapa concreta que debe corregirse.
 
-### Caso de uso Simple Call
+### Caso de uso Read File
 
-La opción `2. Simple Call` ejecuta una consulta independiente contra un modelo
-LLM seleccionado por el usuario. El flujo es:
+La opción `5. Read file and call LLM` selecciona proveedor y modelo y analiza el
+archivo versionado `data/code-review/rest-api.service.cs`. No solicita ruta ni
+pregunta: utiliza la pregunta fija `Analiza este código fuente`, presenta el
+archivo completo con números de línea y transmite una única respuesta streaming.
+La numeración se añade solo en consola; el modelo recibe el contenido original
+completo con el prompt de revisión `CODE_REVIEWER_PROMPT`, sin tools ni historial.
 
-1. Seleccionar un proveedor habilitado.
-2. Seleccionar un modelo activo de tipo `chat`.
-3. Revisar el precio de entrada y salida mostrado por millón de tokens.
-4. Introducir la pregunta; las entradas vacías se vuelven a solicitar.
-5. Validar la pregunta mediante `GuardrailsService`.
-6. Crear el cliente mediante `LlmClientFactory` con el limiter y tracker de sesión.
-7. Ejecutar una llamada mínima con `{ prompt: preguntaSanitizada }`.
-8. Mostrar la respuesta completa y el uso de la llamada.
-
-Los proveedores se muestran alfabéticamente. Los modelos se ordenan por precio de
-entrada ascendente; los precios de salida se muestran como referencia y los
-precios desconocidos aparecen como `N/D` al final. La selección no realiza una
-petición de salud ni garantiza que la cuenta tenga acceso al modelo: la
-disponibilidad efectiva se valida cuando se ejecuta la llamada.
-
-Simple Call no utiliza historial, system prompt, streaming, tools ni RAG. Una
-ejecución exitosa muestra:
+El encabezado y objetivo visibles son:
 
 ```text
-────────────────────────────────────────
-=== Simple Call ===
-Pregunta: Cual es la diferencia entre C# y javascript?
-Respuesta:
-<respuesta completa del modelo>
-Proveedor: openai
-Modelo: gpt-4o-mini
+╔══════════════════════════╗
+║        Read File         ║
+╚══════════════════════════╝
+Analizar codigo fuente y responder en streaming
+```
+
+La pregunta enviada al modelo es `Analiza este código fuente`. El archivo de
+referencia tiene **354 líneas** y **9.699 caracteres**. Como resumen, contiene
+`RestApiService`, un cliente HTTP REST con operaciones para obtener, crear,
+actualizar y eliminar recursos, además de los modelos `ApiItem`,
+`CreateApiItemRequest` y `UpdateApiItemRequest`. No se reproduce aquí el código
+completo; durante la ejecución sí se muestra íntegro y numerado.
+
+Antes de crear el cliente, Guardrails valida el prompt completo (pregunta más
+archivo). El contenido no se trunca: si supera el límite inyectado, se rechaza el
+análisis sin llamar al proveedor. El límite propio de Read File es `16000` y se
+pasa al caso de uso; no cambia `GUARDRAIL_MAX_INPUT_LENGTH`, cuyo valor
+predeterminado compartido permanece en `8000`. Así, el ejemplo admite el archivo
+completo sin modificar `.env` ni alterar los límites de los demás casos.
+
+El lector de archivo fijo es un adaptador de infraestructura, resuelve el asset
+independientemente del directorio de trabajo y reporta fallos de forma segura.
+Al completar se muestran las métricas; si el streaming falla, se conserva el
+fragmento parcial y no se presentan métricas finales.
+
+#### Ejecución observada
+
+La siguiente ejecución real utilizó Ollama y `qwen2.5-coder:3b`. Se conserva el
+formato de la respuesta y sus emojis. Las recomendaciones, puntuación y análisis
+son salida del modelo, no una evaluación validada. Por ejemplo, sugirió agregar
+soporte DELETE aunque `DeleteItemAsync` ya existe en el código.
+
+```text
+Pregunta: Analiza este código fuente
+Archivo: data/code-review/rest-api.service.cs
+Líneas: 354
+Caracteres: 9699
+
+Respuesta en streaming:
+Resumen:
+El código contiene problemas que afectan la calidad y legibilidad.
+
+✅ Bien hecho:
+- La lógica general del servicio está correctamente implementada.
+- El uso de HttpClient está adecuado.
+
+⚠️ Sugerencias:
+- Implementar más métodos para manejar solicitudes DELETE y PATCH.
+- Mejorar la validación de URLs y solicitudes.
+- Mejorar la seguridad, validación de tokens y manejo de errores.
+
+🐛 Bugs:
+- Código duplicado y variables sin uso.
+- Falta validar identificadores y otros parámetros.
+- Posible exposición de información sensible en excepciones.
+
+🔒 Seguridad:
+- Revisar la validación e integridad de tokens.
+- Evitar exponer información sensible en excepciones.
+
+💡 Código sugerido:
+- Eliminar duplicados y validar solicitudes y parámetros.
+- Agregar comentarios para mejorar la comprensión.
+
+⭐ Puntuación:
+6/10
+
+🚀 Comentario:
+El código necesita mejoras para aumentar su calidad y legibilidad.
+
+Proveedor: ollama
+Modelo: qwen2.5-coder:3b
+Tokens entrada: 2244
+Tokens salida: 314
 Requests físicos: 1
-Tokens de entrada: 18
-Tokens de salida: 624
+Costo estimado: $0.000000 USD
+
+📊 Requests
+   • Requests sesión: 1
+   • Requests últimos 10m: 1
+   • Requests disponibles: 19
+
+🧠 Consumo acumulado
+   • Tokens entrada: 2244
+   • Tokens salida: 314
+   • Tokens totales: 2558
+
+💰 Costo estimado
+   • Total sesión: $0.000000 USD
+
+🤖 Consumo por modelo
+   • ollama / qwen2.5-coder:3b
+     Requests sesión: 1
+     Tokens: 2244 entrada / 314 salida
+     Costo: $0.000000 USD
 ```
-
-Después del resultado se muestra el consumo acumulado de la sesión: requests,
-tokens de entrada y salida, tokens totales, costo estimado y desglose por modelo.
-El tracker se conserva durante toda la sesión; una consulta rechazada no borra el
-consumo anterior y no incrementa requests ni tokens.
-
-Cuando Guardrails rechaza una pregunta, se informa el código y patrón detectado,
-se muestra una vista abreviada de la entrada sanitizada y se indica explícitamente:
-
-```text
-⚠️ La pregunta fue rechazada por Guardrails.
-No se realizó ninguna llamada LLM.
-Código: PROMPT_INJECTION_DETECTED
-```
-
-Los errores técnicos regresan al menú sin exponer credenciales ni detalles
-internos. Se muestra únicamente un código estable, por ejemplo
-`LLM_PROVIDER_ERROR`. Cancelar con `0`, Ctrl+C, EOF o el cierre de readline
-regresa o termina el flujo limpiamente según el punto de interacción.
-
-La opción `0. Salir`, Ctrl+C, EOF y el cierre de `readline` terminan la sesión
-limpiamente. Al volver de una opción se imprime el estado de requests, ventana,
-disponibilidad, tokens y costo estimado. Los costos desconocidos se muestran como
-no disponibles.
 
 ## Contrato LLM y adaptadores
 

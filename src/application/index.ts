@@ -30,6 +30,11 @@ export type {
 export type { SimpleCallInteractionPort } from './ports/index.js';
 export type { SystemPromptInteractionPort } from './ports/index.js';
 export type { StreamingResponseInteractionPort } from './ports/index.js';
+export type {
+  ReadFileInteractionPort,
+  SourceFile,
+  SourceFileReader,
+} from './ports/index.js';
 export {
   ImportLlmCatalogUseCase,
   type ImportLlmCatalogRequest,
@@ -53,6 +58,12 @@ export {
   StreamingResponseUseCase,
   type StreamingResponseResult,
 } from './use-cases/index.js';
+export {
+  DEFAULT_READ_FILE_MAX_INPUT_LENGTH,
+  CODE_REVIEWER_PROMPT,
+  ReadFileUseCase,
+  type ReadFileResult,
+} from './use-cases/index.js';
 
 export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
@@ -64,31 +75,18 @@ export {
   getGuardrailsConfig,
   getLlmUsageConfig,
   GuardrailsService,
-  LLM_ERROR_CODES,
-  LLM_SELECTION_ERROR_CODES,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
   LlmUsageAccumulator,
   LlmSelectorService,
-  incompleteConfigurationError,
-  invalidModelTypeError,
-  modelNotAvailableError,
   normalizeLlmLimit,
-  providerNotEnabledError,
   preview,
-  selectionUnavailableError,
   validatePrompt,
   writeGuardrailResult,
-  CONVERSATION_ERROR_CODES,
   ConversationService,
-  conversationSendInProgressError,
-  emptyConversationPromptError,
-  invalidConversationConfigurationError,
-  invalidConversationToolConfigurationError,
   validateConversationOptions,
   validateConversationPrompt,
   validateConversationTurnOptions,
-  CUSTOM_TOOL_ERROR_CODES,
   CustomToolRegistryService,
   executeRegisteredToolCalls,
 } from './services/index.js';
@@ -104,18 +102,14 @@ export type {
   LlmUsageLimitStats,
   LlmUsageLimiterOptions,
   LlmUsageSummary,
-  LlmErrorCode,
-  LlmSelectionErrorCode,
   LlmExecutionDependencies,
   LlmExecutionUsage,
   RateLimiterConfig,
   ToolExecutionResult,
-  ConversationErrorCode,
   ConversationExecutor,
   ConversationOptions,
   ConversationStats,
   ConversationTurnOptions,
   CustomTool,
-  CustomToolErrorCode,
   CustomToolRegistry,
 } from './services/index.js';

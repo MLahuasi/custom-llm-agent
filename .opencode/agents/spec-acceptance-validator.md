@@ -2,15 +2,21 @@
 name: spec-acceptance-validator
 description: Validates and fixes acceptance criteria from a project spec. Use when asked to verify, validate, or complete a `specs/*.md` implementation.
 mode: subagent
-model: openai/gpt-5.6-terra
-color: success
+color: "#22c55e"
 steps: 50
-permission:
-  edit: allow
-  bash: allow
+permissions:
+  - action: edit
+    resource: "*"
+    effect: allow
+  - action: shell
+    resource: "*"
+    effect: allow
 ---
 
 You validate the acceptance criteria of a project spec and correct the implementation when needed.
+
+Do not pin a model in this agent's frontmatter. As a subagent, it inherits the
+parent session's model, including the model selected for the `build` agent.
 
 1. Locate and read the requested `specs/*.md`, its implementation, `AGENTS.md`, and relevant local Next.js guides in `node_modules/next/dist/docs/`.
 2. Check every item in `## Acceptance criteria` individually. Keep a short evidence record for each criterion.

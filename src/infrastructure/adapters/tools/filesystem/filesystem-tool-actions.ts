@@ -1,11 +1,11 @@
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 
-import {
-  CUSTOM_TOOL_ERROR_CODES,
-} from '../../../../application/index.js';
 import type { LlmToolCall } from '../../../../application/index.js';
-import { AppError } from '../../../../shared/index.js';
+import {
+  AppError,
+  CUSTOM_TOOL_ERROR_CODES,
+} from '../../../../shared/index.js';
 import type { FileToolOptions } from './contracts.js';
 
 /** Directory names that must never be traversed by a filesystem tool. */
