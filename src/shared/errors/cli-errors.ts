@@ -1,14 +1,14 @@
-import { AppError } from './app-error.js';
+import { AppError } from "./app-error.js";
 
 /** Stable error codes used by CLI input and LLM selection. */
 export const CLI_ERROR_CODES = {
-  providerNotEnabled: 'LLM_PROVIDER_NOT_ENABLED',
-  modelNotAvailable: 'LLM_MODEL_NOT_AVAILABLE',
-  invalidModelType: 'LLM_INVALID_MODEL_TYPE',
-  incompleteConfiguration: 'LLM_INCOMPLETE_CONFIGURATION',
-  selectionUnavailable: 'LLM_SELECTION_UNAVAILABLE',
-  inputUnavailable: 'CLI_INPUT_UNAVAILABLE',
-  invalidOption: 'CLI_INVALID_OPTION',
+  providerNotEnabled: "LLM_PROVIDER_NOT_ENABLED",
+  modelNotAvailable: "LLM_MODEL_NOT_AVAILABLE",
+  invalidModelType: "LLM_INVALID_MODEL_TYPE",
+  incompleteConfiguration: "LLM_INCOMPLETE_CONFIGURATION",
+  selectionUnavailable: "LLM_SELECTION_UNAVAILABLE",
+  inputUnavailable: "CLI_INPUT_UNAVAILABLE",
+  invalidOption: "CLI_INVALID_OPTION",
 } as const;
 
 /** Union of stable CLI error codes. */
@@ -22,7 +22,7 @@ export type CliErrorCode =
  */
 export function providerNotEnabledError(provider: string): AppError {
   return new AppError(
-    `El proveedor LLM '${provider}' no está habilitado.`,
+    "El proveedor LLM seleccionado no está habilitado.",
     CLI_ERROR_CODES.providerNotEnabled,
     { context: { provider } },
   );
@@ -39,7 +39,7 @@ export function modelNotAvailableError(
   model: string,
 ): AppError {
   return new AppError(
-    `El modelo LLM '${model}' no está disponible para el proveedor '${provider}'.`,
+    "El modelo LLM seleccionado no está disponible para el proveedor.",
     CLI_ERROR_CODES.modelNotAvailable,
     { context: { provider, model } },
   );
@@ -52,7 +52,7 @@ export function modelNotAvailableError(
  */
 export function invalidModelTypeError(type: string): AppError {
   return new AppError(
-    `El tipo de modelo LLM '${type}' no es compatible con la selección.`,
+    "El tipo de modelo LLM no es compatible con la selección.",
     CLI_ERROR_CODES.invalidModelType,
     { context: { type } },
   );
@@ -81,7 +81,7 @@ export function incompleteConfigurationError(
  */
 export function selectionUnavailableError(): AppError {
   return new AppError(
-    'No hay modelos LLM disponibles para seleccionar.',
+    "No hay modelos LLM disponibles para seleccionar.",
     CLI_ERROR_CODES.selectionUnavailable,
   );
 }
@@ -91,7 +91,7 @@ export function selectionUnavailableError(): AppError {
  * @returns Safe user-facing CLI message.
  */
 export function cliInputUnavailableMessage(): string {
-  return 'No se pudo leer la entrada. Inténtalo nuevamente.';
+  return "No se pudo leer la entrada. Inténtalo nuevamente.";
 }
 
 /** Returns the reusable message for an invalid CLI option.
@@ -99,7 +99,7 @@ export function cliInputUnavailableMessage(): string {
  * @returns Safe user-facing CLI message.
  */
 export function cliInvalidOptionMessage(): string {
-  return 'Opción inválida. Inténtalo nuevamente.';
+  return "Opción inválida. Inténtalo nuevamente.";
 }
 
 /** Returns the reusable message for a recoverable menu read failure.
@@ -107,7 +107,7 @@ export function cliInvalidOptionMessage(): string {
  * @returns Safe user-facing CLI message.
  */
 export function cliMenuReadFailedMessage(): string {
-  return 'No se pudo leer la entrada del menú. Inténtalo nuevamente.';
+  return "No se pudo leer la entrada del menú. Inténtalo nuevamente.";
 }
 
 /** Returns the reusable message for a recoverable menu operation failure.
@@ -133,7 +133,7 @@ export function cliOperationUnavailableMessage(operation: string): string {
  * @returns Safe command usage text.
  */
 export function catalogImportUsageMessage(): string {
-  return 'Uso: npm run catalog:import -- <ruta-csv>';
+  return "Uso: npm run catalog:import -- <ruta-csv>";
 }
 
 /** Returns the safe CLI message for an unreadable or invalid catalog source.
@@ -141,7 +141,7 @@ export function catalogImportUsageMessage(): string {
  * @returns User-facing catalog recovery message.
  */
 export function llmCatalogSourceRejectedMessage(): string {
-  return 'No se pudo leer o validar el catálogo CSV.';
+  return "No se pudo leer o validar el catálogo CSV.";
 }
 
 /** Returns the safe CLI message for a catalog snapshot rejected during preview.
@@ -149,7 +149,7 @@ export function llmCatalogSourceRejectedMessage(): string {
  * @returns User-facing catalog recovery message.
  */
 export function llmCatalogPreviewRejectedMessage(): string {
-  return 'El catálogo CSV no es válido y no se aplicaron cambios.';
+  return "El catálogo CSV no es válido y no se aplicaron cambios.";
 }
 
 /** Returns the safe CLI message for a failed catalog import.
@@ -157,5 +157,5 @@ export function llmCatalogPreviewRejectedMessage(): string {
  * @returns User-facing catalog recovery message.
  */
 export function llmCatalogImportFailedMessage(): string {
-  return 'No se pudo aplicar la importación. No se conservaron cambios parciales.';
+  return "No se pudo aplicar la importación. No se conservaron cambios parciales.";
 }

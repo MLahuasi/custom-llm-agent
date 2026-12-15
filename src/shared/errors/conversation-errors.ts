@@ -1,11 +1,11 @@
-import { AppError } from './app-error.js';
+import { AppError } from "./app-error.js";
 
 /** Stable error codes raised by the conversation service. */
 export const CONVERSATION_ERROR_CODES = {
-  emptyPrompt: 'CONVERSATION_EMPTY_PROMPT',
-  invalidConfiguration: 'CONVERSATION_INVALID_CONFIGURATION',
-  invalidToolConfiguration: 'CONVERSATION_INVALID_TOOL_CONFIGURATION',
-  sendInProgress: 'CONVERSATION_SEND_IN_PROGRESS',
+  emptyPrompt: "CONVERSATION_EMPTY_PROMPT",
+  invalidConfiguration: "CONVERSATION_INVALID_CONFIGURATION",
+  invalidToolConfiguration: "CONVERSATION_INVALID_TOOL_CONFIGURATION",
+  sendInProgress: "CONVERSATION_SEND_IN_PROGRESS",
 } as const;
 
 /** Union of stable conversation service error codes. */
@@ -18,7 +18,7 @@ export type ConversationErrorCode =
  */
 export function emptyConversationPromptError(): AppError {
   return new AppError(
-    'A conversation prompt is required.',
+    "Se requiere un mensaje para la conversación.",
     CONVERSATION_ERROR_CODES.emptyPrompt,
   );
 }
@@ -30,7 +30,7 @@ export function emptyConversationPromptError(): AppError {
  */
 export function invalidConversationConfigurationError(field: string): AppError {
   return new AppError(
-    'The conversation configuration is invalid.',
+    "La configuración de la conversación no es válida.",
     CONVERSATION_ERROR_CODES.invalidConfiguration,
     { context: { field } },
   );
@@ -42,7 +42,7 @@ export function invalidConversationConfigurationError(field: string): AppError {
  */
 export function invalidConversationToolConfigurationError(): AppError {
   return new AppError(
-    'Tools and their executor must be configured together.',
+    "Las tools y su ejecutor deben configurarse juntas.",
     CONVERSATION_ERROR_CODES.invalidToolConfiguration,
   );
 }
@@ -53,7 +53,7 @@ export function invalidConversationToolConfigurationError(): AppError {
  */
 export function conversationSendInProgressError(): AppError {
   return new AppError(
-    'A conversation turn is already in progress.',
+    "Ya hay una operación de conversación en curso.",
     CONVERSATION_ERROR_CODES.sendInProgress,
   );
 }

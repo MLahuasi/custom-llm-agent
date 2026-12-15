@@ -6,50 +6,65 @@ afterEach(() => {
 });
 
 describe("handleError", () => {
-  it("logs safe information for an AppError without throwing", () => {
+  it("logs only normalized identifiers for an AppError", () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
-    const error = new AppError("Configuration is invalid.", "CONFIGURATION_ERROR", {
-      context: { variableName: "TEST_VARIABLE" },
+    const error = new AppError("secret prompt text", "CONFIGURATION_ERROR", {
+      context: { variableName: "private value" },
     });
 
     expect(() => handleError(error)).not.toThrow();
     expect(consoleError).toHaveBeenCalledWith("Application error:", {
       name: "AppError",
       code: "CONFIGURATION_ERROR",
-      message: "Configuration is invalid.",
-      context: { variableName: "TEST_VARIABLE" },
     });
+    expect(JSON.stringify(consoleError.mock.calls)).not.toContain(
+      "secret prompt text",
+    );
+    expect(JSON.stringify(consoleError.mock.calls)).not.toContain(
+      "private value",
+    );
   });
 
-  it("normalizes native errors without exposing the original object", () => {
+  it("normalizes native errors and logs their original cause", () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
 
-    handleError(new Error("Unexpected failure."));
+    const originalError = new Error("Unexpected failure.");
+    handleError(originalError);
 
     expect(consoleError).toHaveBeenCalledWith("Application error:", {
       name: "Error",
       code: "UNEXPECTED_ERROR",
-      message: "Unexpected failure.",
+      cause: originalError,
     });
   });
 
-  it("handles unknown thrown values and continues execution", () => {
+  it("logs unknown thrown values as their original cause", () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
 
-    expect(() => handleError({ secret: "must not be logged" })).not.toThrow();
+    const originalCause = { secret: "must not be logged" };
+    expect(() => handleError(originalCause)).not.toThrow();
     expect(consoleError).toHaveBeenCalledWith("Application error:", {
       name: "UnknownError",
       code: "UNKNOWN_ERROR",
-      message: "An unknown error occurred.",
+      cause: originalCause,
     });
-    expect(consoleError.mock.calls[0]?.[1]).not.toHaveProperty(
-      "secret",
+    expect(consoleError.mock.calls[0]?.[1]).toHaveProperty(
+      "cause",
+      originalCause,
     );
+  });
+
+  it("does not propagate failures raised by the logger", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {
+      throw new Error("logger failure");
+    });
+
+    expect(() => handleError(new Error("unexpected"))).not.toThrow();
   });
 });

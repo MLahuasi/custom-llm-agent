@@ -33,7 +33,13 @@ export {
   selectionUnavailableError,
 } from './cli-errors.js';
 export type { CliErrorCode } from './cli-errors.js';
-export { CUSTOM_TOOL_ERROR_CODES } from './custom-tool-errors.js';
+export {
+  CUSTOM_TOOL_ERROR_CODES,
+  customToolDuplicateNameError,
+  customToolInvalidArgumentsError,
+  customToolInvalidConfigurationError,
+  customToolPathRejectedError,
+} from './custom-tool-errors.js';
 export type { CustomToolErrorCode } from './custom-tool-errors.js';
 export {
   FILE_ERROR_CODES,

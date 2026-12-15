@@ -1,19 +1,21 @@
-import { readdir, readFile, realpath, stat } from 'node:fs/promises';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { readdir, readFile, realpath, stat } from "node:fs/promises";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 
-import type { LlmToolCall } from '../../../../application/index.js';
+import type { LlmToolCall } from "../../../../application/index.js";
 import {
-  AppError,
   CUSTOM_TOOL_ERROR_CODES,
-} from '../../../../shared/index.js';
-import type { FileToolOptions } from './contracts.js';
+  customToolInvalidArgumentsError,
+  customToolInvalidConfigurationError,
+  customToolPathRejectedError,
+} from "../../../../shared/index.js";
+import type { FileToolOptions } from "./contracts.js";
 
 /** Directory names that must never be traversed by a filesystem tool. */
 export const EXCLUDED_DIRECTORY_NAMES = new Set([
-  'build',
-  'coverage',
-  'dist',
-  'node_modules',
+  "build",
+  "coverage",
+  "dist",
+  "node_modules",
 ]);
 
 /** Validated composition boundary for read-only filesystem tool actions. */
@@ -28,17 +30,14 @@ export class FileSystemToolActions {
   public constructor(options: FileToolOptions) {
     // Validate configuration before any future filesystem operation is composed.
     if (
-      typeof options.projectRoot !== 'string' ||
+      typeof options.projectRoot !== "string" ||
       options.projectRoot.trim().length === 0 ||
       !isPositiveInteger(options.maxFileSize) ||
       !isPositiveInteger(options.maxSearchResults) ||
       !isPositiveInteger(options.maxFileResults) ||
       !isPositiveInteger(options.contextLines)
     ) {
-      throw new AppError(
-        'The filesystem tool configuration is invalid.',
-        CUSTOM_TOOL_ERROR_CODES.invalidConfiguration,
-      );
+      throw customToolInvalidConfigurationError();
     }
 
     // Normalize only the lexical root here; canonical filesystem resolution is
@@ -66,41 +65,33 @@ export class FileSystemToolActions {
    * @returns Canonical path suitable for a subsequent filesystem operation.
    */
   public async resolveSafePath(requestedPath: string): Promise<string> {
-    if (
-      typeof requestedPath !== 'string' ||
-      requestedPath.includes('\0')
-    ) {
-      throw new AppError(
-        'The filesystem path is invalid.',
-        CUSTOM_TOOL_ERROR_CODES.invalidArguments,
-      );
+    if (typeof requestedPath !== "string" || requestedPath.includes("\0")) {
+      throw customToolInvalidArgumentsError();
     }
 
     // Resolve the root and candidate independently so symlinks cannot move a
     // requested resource outside the configured project boundary.
     const canonicalRoot = await realpath(this.options.projectRoot);
-    const candidate = resolve(this.options.projectRoot, requestedPath || '.');
+    const candidate = resolve(this.options.projectRoot, requestedPath || ".");
     const canonicalCandidate = await realpath(candidate);
     const relativeCandidate = relative(canonicalRoot, canonicalCandidate);
 
     if (
-      relativeCandidate === '..' ||
+      relativeCandidate === ".." ||
       relativeCandidate.startsWith(`..${sep}`) ||
       isAbsolute(relativeCandidate)
     ) {
-      throw new AppError(
-        'The requested filesystem path is outside the project root.',
-        CUSTOM_TOOL_ERROR_CODES.pathRejected,
-      );
+      throw customToolPathRejectedError();
     }
 
     // Do not allow a caller to target an excluded path directly. Traversal
     // already skips these entries, and this keeps every operation consistent.
-    if (relativeCandidate.split(sep).some((segment) => this.isExcludedEntry(segment))) {
-      throw new AppError(
-        'The requested filesystem path is not available.',
-        CUSTOM_TOOL_ERROR_CODES.pathRejected,
-      );
+    if (
+      relativeCandidate
+        .split(sep)
+        .some((segment) => this.isExcludedEntry(segment))
+    ) {
+      throw customToolPathRejectedError();
     }
 
     return canonicalCandidate;
@@ -115,8 +106,8 @@ export class FileSystemToolActions {
    */
   public isExcludedEntry(entryName: string): boolean {
     return (
-      typeof entryName !== 'string' ||
-      entryName.startsWith('.') ||
+      typeof entryName !== "string" ||
+      entryName.startsWith(".") ||
       EXCLUDED_DIRECTORY_NAMES.has(entryName)
     );
   }
@@ -131,24 +122,35 @@ export class FileSystemToolActions {
     // Validate untrusted arguments before resolving or reading any path.
     const argumentsResult = parseListFilesArguments(call?.arguments);
     if (!argumentsResult.success) {
-      return serializeFailure('list_files', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+      return serializeFailure(
+        "list_files",
+        CUSTOM_TOOL_ERROR_CODES.invalidArguments,
+      );
     }
 
     try {
       // Resolve and validate the directory before reading any entries.
-      const directory = await this.resolveSafePath(argumentsResult.path ?? '.');
+      const directory = await this.resolveSafePath(argumentsResult.path ?? ".");
       if (!(await stat(directory)).isDirectory()) {
-        return serializeFailure('list_files', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+        return serializeFailure(
+          "list_files",
+          CUSTOM_TOOL_ERROR_CODES.invalidArguments,
+        );
       }
 
       const entries = await readdir(directory, { withFileTypes: true });
       const files: string[] = [];
-      for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
+      for (const entry of entries.sort((left, right) =>
+        left.name.localeCompare(right.name),
+      )) {
         // Hidden and dependency/build entries are never traversed or returned.
         if (this.isExcludedEntry(entry.name)) {
           continue;
         }
-        if (argumentsResult.extension && !matchesExtension(entry.name, argumentsResult.extension)) {
+        if (
+          argumentsResult.extension &&
+          !matchesExtension(entry.name, argumentsResult.extension)
+        ) {
           continue;
         }
 
@@ -168,12 +170,15 @@ export class FileSystemToolActions {
 
       return JSON.stringify({
         success: true,
-        operation: 'list_files',
+        operation: "list_files",
         files,
         truncated: files.length >= this.options.maxFileResults,
       });
     } catch {
-      return serializeFailure('list_files', CUSTOM_TOOL_ERROR_CODES.executionFailed);
+      return serializeFailure(
+        "list_files",
+        CUSTOM_TOOL_ERROR_CODES.executionFailed,
+      );
     }
   }
 
@@ -187,14 +192,22 @@ export class FileSystemToolActions {
     // Validate untrusted arguments before resolving or traversing any path.
     const argumentsResult = parseFindFileArguments(call?.arguments);
     if (!argumentsResult.success) {
-      return serializeFailure('find_file', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+      return serializeFailure(
+        "find_file",
+        CUSTOM_TOOL_ERROR_CODES.invalidArguments,
+      );
     }
 
     try {
       // Resolve and validate the starting directory before traversal.
-      const startingDirectory = await this.resolveSafePath(argumentsResult.path ?? '.');
+      const startingDirectory = await this.resolveSafePath(
+        argumentsResult.path ?? ".",
+      );
       if (!(await stat(startingDirectory)).isDirectory()) {
-        return serializeFailure('find_file', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+        return serializeFailure(
+          "find_file",
+          CUSTOM_TOOL_ERROR_CODES.invalidArguments,
+        );
       }
 
       // Traverse breadth-first while retaining canonical directories to avoid
@@ -202,7 +215,10 @@ export class FileSystemToolActions {
       const pendingDirectories = [startingDirectory];
       const visitedDirectories = new Set<string>();
       const files: string[] = [];
-      while (pendingDirectories.length > 0 && files.length < this.options.maxFileResults) {
+      while (
+        pendingDirectories.length > 0 &&
+        files.length < this.options.maxFileResults
+      ) {
         // Read one safe directory and validate every child before using it.
         const directory = pendingDirectories.shift() as string;
         if (visitedDirectories.has(directory)) {
@@ -210,7 +226,9 @@ export class FileSystemToolActions {
         }
         visitedDirectories.add(directory);
         const entries = await readdir(directory, { withFileTypes: true });
-        for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
+        for (const entry of entries.sort((left, right) =>
+          left.name.localeCompare(right.name),
+        )) {
           if (this.isExcludedEntry(entry.name)) {
             continue;
           }
@@ -227,7 +245,10 @@ export class FileSystemToolActions {
           const entryStats = await stat(safeEntry);
           if (entryStats.isDirectory()) {
             pendingDirectories.push(safeEntry);
-          } else if (entryStats.isFile() && entry.name === argumentsResult.fileName) {
+          } else if (
+            entryStats.isFile() &&
+            entry.name === argumentsResult.fileName
+          ) {
             files.push(await this.toPublicPath(safeEntry));
             if (files.length >= this.options.maxFileResults) {
               break;
@@ -238,12 +259,15 @@ export class FileSystemToolActions {
 
       return JSON.stringify({
         success: true,
-        operation: 'find_file',
+        operation: "find_file",
         files,
         truncated: files.length >= this.options.maxFileResults,
       });
     } catch {
-      return serializeFailure('find_file', CUSTOM_TOOL_ERROR_CODES.executionFailed);
+      return serializeFailure(
+        "find_file",
+        CUSTOM_TOOL_ERROR_CODES.executionFailed,
+      );
     }
   }
 
@@ -257,7 +281,10 @@ export class FileSystemToolActions {
     // Validate untrusted arguments before resolving or reading any path.
     const argumentsResult = parseReadFileArguments(call?.arguments);
     if (!argumentsResult.success) {
-      return serializeFailure('read_file', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+      return serializeFailure(
+        "read_file",
+        CUSTOM_TOOL_ERROR_CODES.invalidArguments,
+      );
     }
 
     try {
@@ -265,21 +292,30 @@ export class FileSystemToolActions {
       const filePath = await this.resolveSafePath(argumentsResult.filePath);
       const fileStats = await stat(filePath);
       if (!fileStats.isFile()) {
-        return serializeFailure('read_file', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+        return serializeFailure(
+          "read_file",
+          CUSTOM_TOOL_ERROR_CODES.invalidArguments,
+        );
       }
       if (fileStats.size > this.options.maxFileSize) {
-        return serializeFailure('read_file', CUSTOM_TOOL_ERROR_CODES.fileTooLarge);
+        return serializeFailure(
+          "read_file",
+          CUSTOM_TOOL_ERROR_CODES.fileTooLarge,
+        );
       }
 
-      const content = await readFile(filePath, { encoding: 'utf8' });
+      const content = await readFile(filePath, { encoding: "utf8" });
       return JSON.stringify({
         success: true,
-        operation: 'read_file',
+        operation: "read_file",
         filePath: await this.toPublicPath(filePath),
         content,
       });
     } catch {
-      return serializeFailure('read_file', CUSTOM_TOOL_ERROR_CODES.executionFailed);
+      return serializeFailure(
+        "read_file",
+        CUSTOM_TOOL_ERROR_CODES.executionFailed,
+      );
     }
   }
 
@@ -293,13 +329,18 @@ export class FileSystemToolActions {
     // Validate untrusted arguments before resolving or reading any path.
     const argumentsResult = parseSearchArguments(call?.arguments);
     if (!argumentsResult.success) {
-      return serializeFailure('search_file_content', CUSTOM_TOOL_ERROR_CODES.invalidArguments);
+      return serializeFailure(
+        "search_file_content",
+        CUSTOM_TOOL_ERROR_CODES.invalidArguments,
+      );
     }
 
     try {
       // Resolve the starting path before deciding whether to inspect one file
       // or traverse a bounded set of visible files.
-      const startingPath = await this.resolveSafePath(argumentsResult.path ?? '.');
+      const startingPath = await this.resolveSafePath(
+        argumentsResult.path ?? ".",
+      );
       const startingStats = await stat(startingPath);
       const files = startingStats.isFile()
         ? [startingPath]
@@ -315,7 +356,7 @@ export class FileSystemToolActions {
         if (!fileStats.isFile() || fileStats.size > this.options.maxFileSize) {
           continue;
         }
-        const content = await readFile(filePath, { encoding: 'utf8' });
+        const content = await readFile(filePath, { encoding: "utf8" });
         const lines = content.split(/\r?\n/);
         for (let index = 0; index < lines.length; index += 1) {
           if (!lines[index].includes(argumentsResult.searchText)) {
@@ -326,8 +367,14 @@ export class FileSystemToolActions {
             line: index + 1,
             text: lines[index],
             context: {
-              before: lines.slice(Math.max(0, index - this.options.contextLines), index),
-              after: lines.slice(index + 1, index + 1 + this.options.contextLines),
+              before: lines.slice(
+                Math.max(0, index - this.options.contextLines),
+                index,
+              ),
+              after: lines.slice(
+                index + 1,
+                index + 1 + this.options.contextLines,
+              ),
             },
           });
           if (matches.length >= this.options.maxSearchResults) {
@@ -341,13 +388,16 @@ export class FileSystemToolActions {
 
       return JSON.stringify({
         success: true,
-        operation: 'search_file_content',
+        operation: "search_file_content",
         searchText: argumentsResult.searchText,
         matches,
         truncated: matches.length >= this.options.maxSearchResults,
       });
     } catch {
-      return serializeFailure('search_file_content', CUSTOM_TOOL_ERROR_CODES.executionFailed);
+      return serializeFailure(
+        "search_file_content",
+        CUSTOM_TOOL_ERROR_CODES.executionFailed,
+      );
     }
   }
 
@@ -357,25 +407,34 @@ export class FileSystemToolActions {
    * @param startingDirectory Canonical directory from which traversal begins.
    * @returns Canonical regular file paths bounded by the configured limit.
    */
-  private async collectVisibleFiles(startingDirectory: string): Promise<string[]> {
+  private async collectVisibleFiles(
+    startingDirectory: string,
+  ): Promise<string[]> {
     // Traverse canonical directories while avoiding cycles from internal links.
     const pendingDirectories = [startingDirectory];
     const visitedDirectories = new Set<string>();
     const files: string[] = [];
-    while (pendingDirectories.length > 0 && files.length < this.options.maxFileResults) {
+    while (
+      pendingDirectories.length > 0 &&
+      files.length < this.options.maxFileResults
+    ) {
       const directory = pendingDirectories.shift() as string;
       if (visitedDirectories.has(directory)) {
         continue;
       }
       visitedDirectories.add(directory);
       const entries = await readdir(directory, { withFileTypes: true });
-      for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
+      for (const entry of entries.sort((left, right) =>
+        left.name.localeCompare(right.name),
+      )) {
         if (this.isExcludedEntry(entry.name)) {
           continue;
         }
         try {
           // Validate every child before reading metadata or traversing it.
-          const safeEntry = await this.resolveSafePath(resolve(directory, entry.name));
+          const safeEntry = await this.resolveSafePath(
+            resolve(directory, entry.name),
+          );
           const entryStats = await stat(safeEntry);
           if (entryStats.isDirectory()) {
             pendingDirectories.push(safeEntry);
@@ -396,7 +455,7 @@ export class FileSystemToolActions {
   /** Converts a canonical path to a root-relative model-facing path. */
   private async toPublicPath(canonicalPath: string): Promise<string> {
     const canonicalRoot = await realpath(this.options.projectRoot);
-    return (relative(canonicalRoot, canonicalPath) || '.').split(sep).join('/');
+    return (relative(canonicalRoot, canonicalPath) || ".").split(sep).join("/");
   }
 }
 
@@ -416,17 +475,20 @@ function isPositiveInteger(value: number): boolean {
  * @param argumentsValue Untrusted tool arguments.
  * @returns Parsed arguments or a validation failure.
  */
-function parseListFilesArguments(argumentsValue: unknown):
-  | { success: true; path?: string; extension?: string }
-  | { success: false } {
-  if (!isArgumentsObject(argumentsValue) || !hasOnlyKeys(argumentsValue, ['path', 'extension'])) {
+function parseListFilesArguments(
+  argumentsValue: unknown,
+): { success: true; path?: string; extension?: string } | { success: false } {
+  if (
+    !isArgumentsObject(argumentsValue) ||
+    !hasOnlyKeys(argumentsValue, ["path", "extension"])
+  ) {
     return { success: false };
   }
   const pathValue = argumentsValue.path;
   const extensionValue = argumentsValue.extension;
   if (
-    (pathValue !== undefined && typeof pathValue !== 'string') ||
-    (extensionValue !== undefined && typeof extensionValue !== 'string')
+    (pathValue !== undefined && typeof pathValue !== "string") ||
+    (extensionValue !== undefined && typeof extensionValue !== "string")
   ) {
     return { success: false };
   }
@@ -443,20 +505,23 @@ function parseListFilesArguments(argumentsValue: unknown):
  * @param argumentsValue Untrusted tool arguments.
  * @returns Parsed arguments or a validation failure.
  */
-function parseFindFileArguments(argumentsValue: unknown):
-  | { success: true; fileName: string; path?: string }
-  | { success: false } {
-  if (!isArgumentsObject(argumentsValue) || !hasOnlyKeys(argumentsValue, ['file_name', 'path'])) {
+function parseFindFileArguments(
+  argumentsValue: unknown,
+): { success: true; fileName: string; path?: string } | { success: false } {
+  if (
+    !isArgumentsObject(argumentsValue) ||
+    !hasOnlyKeys(argumentsValue, ["file_name", "path"])
+  ) {
     return { success: false };
   }
   const fileName = argumentsValue.file_name;
   const pathValue = argumentsValue.path;
   if (
-    typeof fileName !== 'string' ||
+    typeof fileName !== "string" ||
     fileName.trim().length === 0 ||
-    fileName.includes('/') ||
-    fileName.includes('\\') ||
-    (pathValue !== undefined && typeof pathValue !== 'string')
+    fileName.includes("/") ||
+    fileName.includes("\\") ||
+    (pathValue !== undefined && typeof pathValue !== "string")
   ) {
     return { success: false };
   }
@@ -476,30 +541,36 @@ interface SearchMatch {
 }
 
 /** Validates read_file arguments without touching the filesystem. */
-function parseReadFileArguments(argumentsValue: unknown):
-  | { success: true; filePath: string }
-  | { success: false } {
-  if (!isArgumentsObject(argumentsValue) || !hasOnlyKeys(argumentsValue, ['file_path'])) {
+function parseReadFileArguments(
+  argumentsValue: unknown,
+): { success: true; filePath: string } | { success: false } {
+  if (
+    !isArgumentsObject(argumentsValue) ||
+    !hasOnlyKeys(argumentsValue, ["file_path"])
+  ) {
     return { success: false };
   }
   const filePath = argumentsValue.file_path;
-  return typeof filePath === 'string' && filePath.trim().length > 0
+  return typeof filePath === "string" && filePath.trim().length > 0
     ? { success: true, filePath }
     : { success: false };
 }
 
 /** Validates search_file_content arguments without touching the filesystem. */
-function parseSearchArguments(argumentsValue: unknown):
-  | { success: true; searchText: string; path?: string }
-  | { success: false } {
-  if (!isArgumentsObject(argumentsValue) || !hasOnlyKeys(argumentsValue, ['searchText', 'path'])) {
+function parseSearchArguments(
+  argumentsValue: unknown,
+): { success: true; searchText: string; path?: string } | { success: false } {
+  if (
+    !isArgumentsObject(argumentsValue) ||
+    !hasOnlyKeys(argumentsValue, ["searchText", "path"])
+  ) {
     return { success: false };
   }
   const searchText = argumentsValue.searchText;
   const pathValue = argumentsValue.path;
-  return typeof searchText === 'string' &&
+  return typeof searchText === "string" &&
     searchText.length > 0 &&
-    (pathValue === undefined || typeof pathValue === 'string')
+    (pathValue === undefined || typeof pathValue === "string")
     ? { success: true, searchText, path: pathValue as string | undefined }
     : { success: false };
 }
@@ -511,7 +582,7 @@ function parseSearchArguments(argumentsValue: unknown):
  * @returns Whether the payload can be read as tool arguments.
  */
 function isArgumentsObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -521,7 +592,10 @@ function isArgumentsObject(value: unknown): value is Record<string, unknown> {
  * @param allowedKeys Supported argument names.
  * @returns Whether every supplied key is supported.
  */
-function hasOnlyKeys(value: Record<string, unknown>, allowedKeys: string[]): boolean {
+function hasOnlyKeys(
+  value: Record<string, unknown>,
+  allowedKeys: string[],
+): boolean {
   return Object.keys(value).every((key) => allowedKeys.includes(key));
 }
 
@@ -533,7 +607,9 @@ function hasOnlyKeys(value: Record<string, unknown>, allowedKeys: string[]): boo
  * @returns Whether the basename ends with the requested extension.
  */
 function matchesExtension(fileName: string, extension: string): boolean {
-  const normalizedExtension = extension.startsWith('.') ? extension : `.${extension}`;
+  const normalizedExtension = extension.startsWith(".")
+    ? extension
+    : `.${extension}`;
   return fileName.endsWith(normalizedExtension);
 }
 

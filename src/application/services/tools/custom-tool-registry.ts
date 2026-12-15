@@ -1,14 +1,15 @@
-import { AppError } from '../../../shared/index.js';
 import type {
   LlmToolCall,
   LlmToolDefinition,
   LlmToolExecutor,
-} from '../../ports/index.js';
-import { executeToolCalls } from '../llm/index.js';
+} from "../../ports/index.js";
+import { executeToolCalls } from "../llm/index.js";
 import {
   CUSTOM_TOOL_ERROR_CODES,
-} from '../../../shared/index.js';
-import type { CustomTool, CustomToolRegistry } from './contracts.js';
+  customToolDuplicateNameError,
+  customToolInvalidConfigurationError,
+} from "../../../shared/index.js";
+import type { CustomTool, CustomToolRegistry } from "./contracts.js";
 
 /** Immutable registry that composes neutral definitions with custom handlers. */
 export class CustomToolRegistryService implements CustomToolRegistry {
@@ -26,16 +27,10 @@ export class CustomToolRegistryService implements CustomToolRegistry {
     const handlers = new Map<string, CustomTool>();
     for (const tool of tools) {
       if (!isCustomTool(tool) || tool.definition.name.trim().length === 0) {
-        throw new AppError(
-          'The custom tool configuration is invalid.',
-          CUSTOM_TOOL_ERROR_CODES.invalidConfiguration,
-        );
+        throw customToolInvalidConfigurationError();
       }
       if (handlers.has(tool.definition.name)) {
-        throw new AppError(
-          'Custom tool names must be unique.',
-          CUSTOM_TOOL_ERROR_CODES.duplicateName,
-        );
+        throw customToolDuplicateNameError();
       }
       handlers.set(tool.definition.name, tool);
       definitions.push(tool.definition);
@@ -91,7 +86,10 @@ function isCustomTool(value: unknown): value is CustomTool {
   if (!isRecord(value) || !isRecord(value.definition)) {
     return false;
   }
-  return typeof value.definition.name === 'string' && typeof value.execute === 'function';
+  return (
+    typeof value.definition.name === "string" &&
+    typeof value.execute === "function"
+  );
 }
 
 /**
@@ -113,9 +111,9 @@ function isArgumentsObject(value: unknown): value is Record<string, unknown> {
 function isToolCall(value: unknown): value is LlmToolCall {
   return (
     isRecord(value) &&
-    typeof value.id === 'string' &&
-    typeof value.name === 'string' &&
-    'arguments' in value
+    typeof value.id === "string" &&
+    typeof value.name === "string" &&
+    "arguments" in value
   );
 }
 
@@ -126,7 +124,7 @@ function isToolCall(value: unknown): value is LlmToolCall {
  * @returns Whether the value is an object record.
  */
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**

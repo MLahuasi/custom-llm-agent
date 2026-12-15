@@ -11,6 +11,10 @@ export {
   invalidConversationConfigurationError,
   invalidConversationToolConfigurationError,
   CUSTOM_TOOL_ERROR_CODES,
+  customToolDuplicateNameError,
+  customToolInvalidArgumentsError,
+  customToolInvalidConfigurationError,
+  customToolPathRejectedError,
   getSafeErrorSummary,
   FILE_ERROR_CODES,
   readFileConfigurationInvalidError,
@@ -65,7 +69,7 @@ export {
   sqliteInvalidSnapshotError,
   sqliteSchemaUnsupportedError,
   sqliteSeedReadFailedError,
-} from './errors/index.js';
+} from "./errors/index.js";
 export type {
   CliErrorCode,
   CsvErrorCode,
@@ -78,7 +82,7 @@ export type {
   SqliteErrorCode,
   CustomToolErrorCode,
   SafeErrorSummary,
-} from './errors/index.js';
+} from "./errors/index.js";
 export {
   ENVIRONMENT_VARIABLES,
   type EnvironmentVariableName,
