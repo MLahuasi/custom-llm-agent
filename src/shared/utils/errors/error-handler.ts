@@ -1,4 +1,4 @@
-import { AppError } from "./app-error.js";
+import { AppError } from './app-error.js';
 
 interface ErrorLog {
   name: string;

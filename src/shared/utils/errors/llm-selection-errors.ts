@@ -1,4 +1,4 @@
-import { AppError } from '../../../../shared/index.js';
+import { AppError } from './app-error.js';
 
 /** Stable error codes raised while selecting or configuring an LLM client. */
 export const LLM_SELECTION_ERROR_CODES = {
@@ -32,7 +32,10 @@ export function providerNotEnabledError(provider: string): AppError {
  * @param model Model identifier that is unavailable.
  * @returns Safe application error with a stable code.
  */
-export function modelNotAvailableError(provider: string, model: string): AppError {
+export function modelNotAvailableError(
+  provider: string,
+  model: string,
+): AppError {
   return new AppError(
     `The LLM model '${model}' is not available for provider '${provider}'.`,
     LLM_SELECTION_ERROR_CODES.modelNotAvailable,

@@ -10,7 +10,7 @@ import type {
 } from './contracts.js';
 import {
   conversationSendInProgressError,
-} from './errors.js';
+} from '../../../shared/index.js';
 import {
   validateConversationOptions,
   validateConversationPrompt,

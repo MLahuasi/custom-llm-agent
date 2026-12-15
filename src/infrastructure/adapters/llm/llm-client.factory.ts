@@ -11,13 +11,11 @@ import type {
   LlmExecutionDependencies,
 } from '../../../application/index.js';
 import {
+  ENVIRONMENT_VARIABLES,
   incompleteConfigurationError,
   modelNotAvailableError,
-  providerNotEnabledError,
-} from '../../../application/index.js';
-import {
-  ENVIRONMENT_VARIABLES,
   optionalEnv,
+  providerNotEnabledError,
 } from '../../../shared/index.js';
 import { AnthropicClient } from './anthropic/client.js';
 import { GeminiClient } from './gemini/client.js';

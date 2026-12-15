@@ -20,13 +20,11 @@ export type {
 
 export {
   executeToolCalls,
-  LLM_ERROR_CODES,
   LlmUsageAccumulator,
   normalizeLlmLimit,
 } from './llm/index.js';
 export type {
   ExecuteToolCallsOptions,
-  LlmErrorCode,
   LlmExecutionDependencies,
   LlmExecutionUsage,
   ToolExecutionResult,
@@ -41,15 +39,8 @@ export {
 } from './llm/index.js';
 
 export {
-  LLM_SELECTION_ERROR_CODES,
   LlmSelectorService,
-  incompleteConfigurationError,
-  invalidModelTypeError,
-  modelNotAvailableError,
-  providerNotEnabledError,
-  selectionUnavailableError,
 } from './llm/index.js';
-export type { LlmSelectionErrorCode } from './llm/index.js';
 export type {
   LlmUsage,
   LlmUsageCost,
@@ -59,18 +50,12 @@ export type {
 } from './llm/index.js';
 
 export {
-  CONVERSATION_ERROR_CODES,
   ConversationService,
-  conversationSendInProgressError,
-  emptyConversationPromptError,
-  invalidConversationConfigurationError,
-  invalidConversationToolConfigurationError,
   validateConversationOptions,
   validateConversationPrompt,
   validateConversationTurnOptions,
 } from './conversation/index.js';
 export type {
-  ConversationErrorCode,
   ConversationExecutor,
   ConversationOptions,
   ConversationStats,
@@ -78,12 +63,10 @@ export type {
 } from './conversation/index.js';
 
 export {
-  CUSTOM_TOOL_ERROR_CODES,
   CustomToolRegistryService,
   executeRegisteredToolCalls,
 } from './tools/index.js';
 export type {
   CustomTool,
-  CustomToolErrorCode,
   CustomToolRegistry,
 } from './tools/index.js';

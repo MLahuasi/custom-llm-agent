@@ -5,9 +5,11 @@ import type {
   ConversationTurnOptions,
 } from '../../../../src/application/services/conversation/contracts.js';
 import { ConversationService } from '../../../../src/application/services/conversation/conversation.service.js';
-import { CONVERSATION_ERROR_CODES } from '../../../../src/application/services/conversation/errors.js';
 import type { LlmResponse } from '../../../../src/application/ports/llm/contracts.js';
-import { AppError } from '../../../../src/shared/index.js';
+import {
+  AppError,
+  CONVERSATION_ERROR_CODES,
+} from '../../../../src/shared/index.js';
 
 /** Creates a normalized response for conversation tests. */
 function response(overrides: Partial<LlmResponse> = {}): LlmResponse {

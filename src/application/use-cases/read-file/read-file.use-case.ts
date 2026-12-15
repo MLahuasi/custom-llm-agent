@@ -9,7 +9,10 @@ import type {
   GuardrailResult,
   GuardrailsService,
 } from '../../services/index.js';
-import { AppError } from '../../../shared/index.js';
+import {
+  readFileConfigurationInvalidError,
+  sourceFileEmptyError,
+} from '../../../shared/index.js';
 import { CODE_REVIEWER_PROMPT } from './prompts/index.js';
 
 const REVIEW_QUESTION = 'Analiza este código fuente';
@@ -45,10 +48,7 @@ export class ReadFileUseCase {
     private readonly maxInputLength: number,
   ) {
     if (!Number.isInteger(maxInputLength) || maxInputLength <= 0) {
-      throw new AppError(
-        'The Read File input limit must be a positive integer.',
-        'READ_FILE_CONFIGURATION_INVALID',
-      );
+      throw readFileConfigurationInvalidError();
     }
   }
 
@@ -69,10 +69,7 @@ export class ReadFileUseCase {
     // Read the fixed source file and reject an empty asset before contacting an LLM.
     const sourceFile = await this.sourceFileReader.read();
     if (sourceFile.content.length === 0) {
-      throw new AppError(
-        'The source file is empty and cannot be reviewed.',
-        'SOURCE_FILE_EMPTY',
-      );
+      throw sourceFileEmptyError();
     }
 
     // Include the complete source in the user prompt without display line numbers.

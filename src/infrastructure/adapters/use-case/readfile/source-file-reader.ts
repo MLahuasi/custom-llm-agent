@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
 import type { SourceFile, SourceFileReader } from '../../../../application/index.js';
-import { AppError } from '../../../../shared/index.js';
+import { sourceFileUnavailableError } from '../../../../shared/index.js';
 
 const SOURCE_FILE_PATH = 'data/code-review/rest-api.service.cs';
 
@@ -26,11 +26,7 @@ export class FixedSourceFileReader implements SourceFileReader {
       };
     } catch (cause: unknown) {
       // Normalize filesystem errors without exposing absolute paths or details.
-      throw new AppError(
-        'The source file could not be read.',
-        'SOURCE_FILE_UNAVAILABLE',
-        { cause },
-      );
+      throw sourceFileUnavailableError(cause);
     }
   }
 }
