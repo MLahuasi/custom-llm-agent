@@ -58,6 +58,11 @@ export {
   StreamingResponseUseCase,
   type StreamingResponseResult,
 } from './use-cases/index.js';
+export {
+  CODE_REVIEWER_PROMPT,
+  ReadFileUseCase,
+  type ReadFileResult,
+} from './use-cases/index.js';
 
 export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,

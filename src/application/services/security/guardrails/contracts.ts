@@ -10,7 +10,8 @@ export interface GuardrailResult {
 /** Stable rejection codes returned by the input guardrail policies. */
 export type GuardrailRejectionCode =
   | 'PROMPT_INJECTION_DETECTED'
-  | 'GUARDRAIL_RATE_LIMIT_EXCEEDED';
+  | 'GUARDRAIL_RATE_LIMIT_EXCEEDED'
+  | 'GUARDRAIL_INPUT_TOO_LONG';
 
 /** Request limit applied during a time window. */
 export interface RateLimiterConfig {
