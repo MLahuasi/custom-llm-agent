@@ -24,6 +24,11 @@ import {
   cliOperationFailedMessage,
   cliOperationUnavailableMessage,
 } from '../../shared/index.js';
+import {
+  clearTerminal,
+  writeCliHeader,
+  type TerminalOutput,
+} from './display-utils.js';
 import { printLlmUsage } from './usage-utils.js';
 import { runGuardrailsMenu } from './guardrails.js';
 import {
@@ -49,21 +54,66 @@ import {
 export interface MenuOption {
   readonly value: string;
   readonly label: string;
+  readonly description: string;
 }
 
 /** The immutable list of provisional LLM examples shown by the CLI. */
 export const MENU_OPTIONS: readonly MenuOption[] = Object.freeze([
-  { value: '1', label: 'Security - Guardrails' },
-  { value: '2', label: 'Simple Call' },
-  { value: '3', label: 'System Prompt' },
-  { value: '4', label: 'Streaming Response' },
-  { value: '5', label: 'Read file and call LLM' },
-  { value: '6', label: 'Chat' },
-  { value: '7', label: 'Agentic Loop with tools' },
-  { value: '8', label: 'Agentic Loop with RAG' },
-  { value: '9', label: 'Agentic Loop' },
-  { value: '10', label: 'Orchestrate Llms' },
-  { value: '11', label: 'Mantenimiento: catálogo LLM' },
+  {
+    value: '1',
+    label: 'Security - Guardrails',
+    description: '🛡️ Validar prompts y ejecutar ejemplos de Guardrails.',
+  },
+  {
+    value: '2',
+    label: 'Simple Call',
+    description: '💬 Enviar una pregunta y mostrar la respuesta completa.',
+  },
+  {
+    value: '3',
+    label: 'System Prompt',
+    description: '🧠 Revisar código de ejemplo con un system prompt.',
+  },
+  {
+    value: '4',
+    label: 'Streaming Response',
+    description: '⚡ Responder una pregunta en streaming.',
+  },
+  {
+    value: '5',
+    label: 'Read file and call LLM',
+    description: '📄 Analizar código fuente y responder en streaming.',
+  },
+  {
+    value: '6',
+    label: 'Chat',
+    description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
+  },
+  {
+    value: '7',
+    label: 'Agentic Loop with tools',
+    description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
+  },
+  {
+    value: '8',
+    label: 'Agentic Loop with RAG',
+    description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
+  },
+  {
+    value: '9',
+    label: 'Agentic Loop',
+    description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
+  },
+  {
+    value: '10',
+    label: 'Orchestrate Llms',
+    description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
+  },
+  {
+    value: '11',
+    label: 'Mantenimiento: catálogo LLM',
+    description: '📦 Previsualizar e importar el catálogo LLM desde CSV.',
+  },
 ]);
 
 /** Dependencies used to create and render one menu session. */
@@ -144,6 +194,14 @@ export async function runMenu(
         output.write(`${cliInvalidOptionMessage()}\n`);
         continue;
       }
+
+      // Start each valid menu route with a consistent display before its flow.
+      clearTerminal(output as TerminalOutput);
+      writeCliHeader(
+        option.label,
+        option.description,
+        (message) => output.write(message),
+      );
 
       if (selection === '11') {
         if (!dependencies.catalogMaintenance) {
