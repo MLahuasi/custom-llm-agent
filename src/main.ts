@@ -7,12 +7,14 @@ import {
   LlmSelectorService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
+  ReadFileUseCase,
   SimpleCallUseCase,
   StreamingResponseUseCase,
   SystemPromptUseCase,
 } from "./application/index.js";
 import {
   LlmClientFactory,
+  FixedSourceFileReader,
   parseLlmCatalogCsv,
   SqliteLlmCatalogAdapter,
 } from "./infrastructure/index.js";
@@ -47,6 +49,12 @@ const streamingResponseUseCase = new StreamingResponseUseCase(
   guardrails,
   llmFactory,
 );
+const readFileUseCase = new ReadFileUseCase(
+  guardrails,
+  llmFactory,
+  new FixedSourceFileReader(),
+  guardrailsConfig.maxInputLength,
+);
 const catalogImporter = new ImportLlmCatalogUseCase(catalog);
 
 const loadCatalogSnapshot = async (
@@ -74,6 +82,7 @@ try {
     simpleCallUseCase,
     systemPromptUseCase,
     streamingResponseUseCase,
+    readFileUseCase,
     selector,
     limiter,
     tracker,
