@@ -151,6 +151,21 @@ Copia `.env.template` a `.env` y completa únicamente las credenciales que neces
 
 `src/shared/utils/environment.ts` expone `loadEnvironment`, `optionalEnv` y `requiredEnv`. Las variables requeridas se validan al ejecutar el caso de uso que las necesita, no durante el arranque global.
 
+## Manejo centralizado de errores
+
+`src/shared/errors/` centraliza `AppError`, los códigos estables, las funciones
+de creación por responsabilidad, la normalización de fallos de proveedor y los
+resúmenes seguros para presentación. Consulta
+[`src/shared/errors/README.md`](src/shared/errors/README.md) para las reglas y el
+catálogo de familias.
+
+Los errores técnicos se presentan mediante mensajes seguros y códigos estables;
+no se muestran mensajes arbitrarios, credenciales, prompts ni detalles internos.
+`handleError` registra nombre y código para `AppError`, y conserva en `cause` el
+valor original de errores no normalizados para diagnóstico en consola. Las
+capturas operativas permanecen junto a la operación para permitir recuperación,
+limpieza, rollback y conservación de streaming parcial.
+
 ## Catálogo de modelos y precios
 
 El catálogo versionado vive en `data/llm-model-catalog.csv` y su plantilla en

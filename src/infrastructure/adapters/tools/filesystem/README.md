@@ -53,6 +53,9 @@ con `realpath` y se comparan con la raíz canónica; se rechazan traversal y
 symlinks que escapen. Los recorridos omiten entradas ocultas, `node_modules`,
 `dist`, `build` y `coverage`. Los handlers devuelven strings JSON y convierten
 los errores internos en códigos seguros sin stack traces ni rutas sensibles.
+Los códigos públicos se mantienen en
+[`src/shared/errors/custom-tool-errors.ts`](../../../../shared/errors/custom-tool-errors.ts);
+la forma JSON de los resultados se conserva.
 
 La definición JSON permanece en infraestructura solo como composición del
 contrato neutral; no contiene tipos de SDK. La integración con Chat, Agentic

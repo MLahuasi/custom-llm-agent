@@ -16,6 +16,11 @@ Esta carpeta contiene implementaciones de puertos para sistemas externos.
 Cada módulo mantiene aislados los tipos del SDK o de la tecnología externa y
 expone únicamente los contratos definidos por la aplicación.
 
+Los adaptadores normalizan fallos mediante las factories de
+[`src/shared/errors/`](../../shared/errors/README.md). Los detalles de SDK y del
+sistema de archivos no cruzan la frontera de infraestructura ni se presentan
+directamente al usuario.
+
 `FixedSourceFileReader` no acepta rutas arbitrarias. Resuelve
 `data/code-review/rest-api.service.cs` respecto al módulo para que el acceso al
 archivo funcione desde desarrollo y desde la aplicación compilada, y normaliza

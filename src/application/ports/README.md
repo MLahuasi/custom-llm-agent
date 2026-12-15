@@ -45,6 +45,8 @@ el nombre de la tool y sus argumentos ya interpretados.
 adaptador convierte al formato del proveedor. Los adaptadores deben convertir en
 resultados seguros los nombres desconocidos, argumentos inválidos y errores de
 ejecución, sin filtrar credenciales, payloads sensibles ni detalles internos.
+Los códigos de error de esos resultados provienen de
+`src/shared/errors/custom-tool-errors.ts`; se conserva la forma JSON del contrato.
 
 ## Tipos de puertos
 
@@ -95,6 +97,8 @@ caso de uso decide qué clientes conservar y cuándo descartarlos.
   los tipos nativos del proveedor permanecen dentro de infraestructura.
 - La composición de clientes y ejecutores se realiza mediante inyección por
   constructor o composición manual, no mediante un contenedor obligatorio.
+- Los puertos conservan contratos de resultado neutrales y no definen códigos ni
+  mensajes públicos de error; estos pertenecen a `src/shared/errors/`.
 
 ## Embeddings
 

@@ -9,6 +9,7 @@ deben ejecutarse antes de procesar una entrada con un LLM.
 - [Arquitectura del repositorio](../../../../ARCHITECTURE.md)
 - [Guía para agentes](../../../../AGENTS.md)
 - [Servicios de aplicación](../README.md)
+- [Errores centralizados](../../../shared/errors/README.md)
 
 ## Responsabilidades
 
@@ -18,6 +19,9 @@ deben ejecutarse antes de procesar una entrada con un LLM.
 - Aplicar el rate limit propio de entradas seguras de Guardrails.
 - Devolver códigos y patrones estables para que los casos de uso no analicen
   mensajes libres.
+- Obtener códigos de rechazo y errores de configuración desde
+  `src/shared/errors/guardrail-errors.ts`; los rechazos tipados siguen siendo
+  resultados y no se convierten en excepciones.
 - Formatear resultados de forma segura mediante `writeGuardrailResult` y
   `preview`.
 

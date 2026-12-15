@@ -2,6 +2,12 @@
 
 Esta carpeta contiene las implementaciones de persistencia para datos de la aplicación.
 
+Los errores de parsing CSV y persistencia SQLite usan las familias centrales
+`csv-errors.ts` y `sqlite-errors.ts` de
+[`src/shared/errors/`](../../../shared/errors/README.md). Los adaptadores
+conservan las capturas necesarias para traducir fallos sin alterar rollback ni
+la atomicidad de las transacciones.
+
 ## Tecnologías previstas
 
 - SQLite mediante `better-sqlite3`.

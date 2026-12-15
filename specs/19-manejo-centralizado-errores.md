@@ -43,7 +43,8 @@
 | `conversation-errors.ts` | Configuración y operaciones de conversaciones.                         |
 | `custom-tool-errors.ts`  | Registro, argumentos y ejecución de tools.                             |
 | `guardrail-errors.ts`    | Configuración, validaciones y rechazos de Guardrails.                  |
-| `llm-catalog-errors.ts`  | Validación, importación y persistencia del catálogo.                   |
+| `csv-errors.ts`          | Lectura, parsing y validación de la fuente CSV del catálogo.           |
+| `sqlite-errors.ts`       | Validación de snapshots y persistencia del catálogo en SQLite.         |
 | `index.ts`               | Exportaciones públicas explícitas.                                     |
 | `README.md`              | Reglas de uso, responsabilidades y catálogo de errores.                |
 
@@ -106,7 +107,7 @@ Cada paso mantendrá el proyecto compilable y sus pruebas aplicables operativas.
 - [ ] Se preservan la recuperación del menú, el rollback y el streaming parcial.
 - [ ] Las pruebas arquitectónicas detectan nuevas declaraciones fuera del módulo.
 - [ ] Las pruebas no requieren red ni credenciales reales.
-- [ ] Toda la documentación indicada está revisada y actualizada.
+- [x] Toda la documentación indicada está revisada y actualizada.
 - [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
 
 ## Decisiones tomadas y descartadas

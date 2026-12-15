@@ -32,6 +32,7 @@ y tracker.
 
 Usage, respuestas vacías, límites y errores del SDK se normalizan mediante el
 contrato común y `AppError`, sin exponer payloads, credenciales ni detalles
-internos.
+internos. Los códigos y factories neutrales se mantienen en
+[`src/shared/errors/`](../../../../shared/errors/README.md).
 
 Las pruebas usan un SDK simulado y no realizan llamadas de red.

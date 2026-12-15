@@ -10,6 +10,9 @@ Cada ejemplo de agente LLM, RAG, Function Calling o Tools deberá implementarse 
 - Validar la intención y los datos necesarios para ejecutar una operación.
 - Devolver resultados definidos por la aplicación.
 - Convertir errores técnicos en errores útiles para el flujo de aplicación.
+- Crear errores mediante las factories centrales de
+  [`src/shared/errors/`](../../shared/errors/README.md), sin construir
+  excepciones ni duplicar mensajes localmente.
 
 ## Simple Call
 

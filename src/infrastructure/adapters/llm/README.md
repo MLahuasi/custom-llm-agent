@@ -4,6 +4,11 @@ Esta carpeta contiene implementaciones de los puertos LLM definidos en
 `src/application/ports/llm/`. Cada proveedor debe permanecer aislado en su propio
 módulo y no debe filtrar tipos del SDK hacia la aplicación.
 
+Los errores neutrales y la clasificación de estados de proveedor se centralizan
+en `src/shared/errors/llm-errors.ts`; consulta
+[`src/shared/errors/README.md`](../../../shared/errors/README.md). Los adaptadores
+preservan errores ya normalizados y no exponen payloads ni credenciales.
+
 ## Reglas
 
 - Inyectar el cliente del proveedor mediante el constructor.
