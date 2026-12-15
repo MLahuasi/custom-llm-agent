@@ -1,6 +1,6 @@
 # SPEC 19 — Manejo centralizado de errores
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 08, SPEC 15, SPEC 16, SPEC 18
 > **Fecha:** 2026-12-15
 > **Objetivo:** Centralizar los códigos, mensajes, creación y tratamiento seguro de todos los errores de la aplicación en `src/shared/errors/`, eliminando duplicidades y preservando los flujos existentes.
@@ -91,24 +91,24 @@ Cada paso mantendrá el proyecto compilable y sus pruebas aplicables operativas.
 
 ## Criterios de aceptación
 
-- [ ] `src/shared/errors/` es la única ubicación de definiciones y políticas de errores.
-- [ ] No quedan imports ni archivos en `src/shared/utils/errors/`.
-- [ ] No se construyen `AppError` ni excepciones explícitas de producción fuera del módulo central.
-- [ ] Los códigos y mensajes de fallo de producción están centralizados.
-- [ ] Cada familia expone códigos, tipos y funciones documentadas.
-- [ ] Los errores de selectores están agrupados en `cli-errors.ts`.
-- [ ] Los códigos equivalentes se unifican y sus sustituciones están documentadas.
-- [ ] No se fusionan errores con causas o tratamientos distintos.
-- [ ] Los mensajes públicos están en español y se reutilizan.
-- [ ] Se mantienen los resultados tipados y las estructuras JSON existentes.
-- [ ] `safe-error-summary.ts` conserva sus fallbacks y protección.
-- [ ] El registro omite mensajes y contextos de `AppError`; los errores no normalizados conservan su causa original en consola para diagnóstico.
-- [ ] Las capturas locales necesarias delegan el tratamiento centralizado.
-- [ ] Se preservan la recuperación del menú, el rollback y el streaming parcial.
-- [ ] Las pruebas arquitectónicas detectan nuevas declaraciones fuera del módulo.
-- [ ] Las pruebas no requieren red ni credenciales reales.
+- [x] `src/shared/errors/` es la única ubicación de definiciones y políticas de errores.
+- [x] No quedan imports ni archivos en `src/shared/utils/errors/`.
+- [x] No se construyen `AppError` ni excepciones explícitas de producción fuera del módulo central.
+- [x] Los códigos y mensajes de fallo de producción están centralizados.
+- [x] Cada familia expone códigos, tipos y funciones documentadas.
+- [x] Los errores de selectores están agrupados en `cli-errors.ts`.
+- [x] Los códigos equivalentes se unifican y sus sustituciones están documentadas.
+- [x] No se fusionan errores con causas o tratamientos distintos.
+- [x] Los mensajes públicos están en español y se reutilizan.
+- [x] Se mantienen los resultados tipados y las estructuras JSON existentes.
+- [x] `safe-error-summary.ts` conserva sus fallbacks y protección.
+- [x] El registro omite mensajes y contextos de `AppError`; los errores no normalizados conservan su causa original en consola para diagnóstico.
+- [x] Las capturas locales necesarias delegan el tratamiento centralizado.
+- [x] Se preservan la recuperación del menú, el rollback y el streaming parcial.
+- [x] Las pruebas arquitectónicas detectan nuevas declaraciones fuera del módulo.
+- [x] Las pruebas no requieren red ni credenciales reales.
 - [x] Toda la documentación indicada está revisada y actualizada.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
 
 ## Decisiones tomadas y descartadas
 
@@ -143,24 +143,24 @@ Cada paso mantendrá el proyecto compilable y sus pruebas aplicables operativas.
 
 El inventario del paso 1 identificó estas fuentes de errores y fallos:
 
-| Responsabilidad | Ubicación actual | Hallazgos |
-|---|---|---|
-| Errores comunes y resúmenes seguros | `src/shared/utils/errors/` | `AppError`, manejo de errores, resumen público y familias de conversación, archivo, LLM, selección y tools. |
-| Entorno y límites | `src/shared/utils/environment.ts`, `src/shared/utils/llm-config.ts`, `src/application/services/llm/usage/`, `src/application/services/security/guardrails/` | Variable requerida ausente y configuración numérica inválida en límites LLM, uso LLM y Guardrails. |
-| Clientes y mapeadores LLM | `src/infrastructure/adapters/llm/` | Errores repetidos entre proveedores para respuesta vacía, respuesta inválida, límites de ejecución y fallos de proveedor; hay familias específicas de embeddings. |
-| Catálogo | `src/infrastructure/adapters/persistence/llm-catalog/`, `src/scripts/llm-catalog/` | Validación CSV, validación del snapshot SQLite, lectura del seed y errores del esquema. La importación transaccional conserva su captura operativa. |
-| CLI y selectores | `src/presentation/cli/` | Errores de lectura/validación de opciones y mensajes de recuperación; los selectores consumen errores de configuración y disponibilidad LLM. |
-| Conversaciones, Guardrails y tools | `src/application/services/`, `src/application/use-cases/`, `src/infrastructure/adapters/tools/` | Excepciones, rechazos tipados de Guardrails y resultados JSON seguros de tools. |
-| Archivos | `src/infrastructure/adapters/use-case/readfile/`, `src/application/use-cases/read-file/` | Lectura del recurso fijo, fuente vacía y configuración del límite de entrada. |
-| Fallbacks | `src/shared/utils/errors/error-handler.ts` | Códigos `UNEXPECTED_ERROR` y `UNKNOWN_ERROR` para errores no normalizados. |
+| Responsabilidad                     | Ubicación actual                                                                                                                                            | Hallazgos                                                                                                                                                         |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Errores comunes y resúmenes seguros | `src/shared/utils/errors/`                                                                                                                                  | `AppError`, manejo de errores, resumen público y familias de conversación, archivo, LLM, selección y tools.                                                       |
+| Entorno y límites                   | `src/shared/utils/environment.ts`, `src/shared/utils/llm-config.ts`, `src/application/services/llm/usage/`, `src/application/services/security/guardrails/` | Variable requerida ausente y configuración numérica inválida en límites LLM, uso LLM y Guardrails.                                                                |
+| Clientes y mapeadores LLM           | `src/infrastructure/adapters/llm/`                                                                                                                          | Errores repetidos entre proveedores para respuesta vacía, respuesta inválida, límites de ejecución y fallos de proveedor; hay familias específicas de embeddings. |
+| Catálogo                            | `src/infrastructure/adapters/persistence/llm-catalog/`, `src/scripts/llm-catalog/`                                                                          | Validación CSV, validación del snapshot SQLite, lectura del seed y errores del esquema. La importación transaccional conserva su captura operativa.               |
+| CLI y selectores                    | `src/presentation/cli/`                                                                                                                                     | Errores de lectura/validación de opciones y mensajes de recuperación; los selectores consumen errores de configuración y disponibilidad LLM.                      |
+| Conversaciones, Guardrails y tools  | `src/application/services/`, `src/application/use-cases/`, `src/infrastructure/adapters/tools/`                                                             | Excepciones, rechazos tipados de Guardrails y resultados JSON seguros de tools.                                                                                   |
+| Archivos                            | `src/infrastructure/adapters/use-case/readfile/`, `src/application/use-cases/read-file/`                                                                    | Lectura del recurso fijo, fuente vacía y configuración del límite de entrada.                                                                                     |
+| Fallbacks                           | `src/shared/utils/errors/error-handler.ts`                                                                                                                  | Códigos `UNEXPECTED_ERROR` y `UNKNOWN_ERROR` para errores no normalizados.                                                                                        |
 
 Las capturas encontradas se mantienen junto a sus operaciones: los adaptadores LLM normalizan fallos de SDK y streaming; el lector de archivos oculta detalles del sistema de archivos; el lector CSV y la inicialización SQLite traducen fallos de lectura y conservan la semántica transaccional; el registro de tools serializa fallos seguros; y la CLI recupera errores de interacción sin cerrar la sesión. El streaming conserva salida parcial si falla después de emitir chunks. También existen capturas de control para cancelación, limpieza de readline, inspección de herramientas y análisis de resultados; no todas representan errores que deban relanzarse.
 
 ### Correspondencias confirmadas
 
-| Código actual | Código canónico | Motivo |
-|---|---|---|
-| `LLM_USAGE_INVALID_CONFIGURATION` | `LLM_INVALID_LIMIT` | Ambos indican que un límite LLM configurado no es un entero positivo. El contexto conservará el nombre de la variable y el punto de configuración. |
+| Código actual                     | Código canónico          | Motivo                                                                                                                                                                                                                |
+| --------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LLM_USAGE_INVALID_CONFIGURATION` | `LLM_INVALID_LIMIT`      | Ambos indican que un límite LLM configurado no es un entero positivo. El contexto conservará el nombre de la variable y el punto de configuración.                                                                    |
 | `LLM_CATALOG_CSV_DUPLICATE_MODEL` | `SQLITE_DUPLICATE_MODEL` | Ambos rechazan una identidad de modelo duplicada durante la importación. El código canónico queda alineado con el módulo de errores de persistencia; el contexto podrá conservar la línea CSV cuando esté disponible. |
 
 La misma cadena `LLM_INVALID_LIMIT` ya se usa en `src/shared/utils/llm-config.ts` y en validaciones de límites de adaptadores, por lo que no requiere sustitución adicional. `GUARDRAIL_INVALID_CONFIGURATION` aparece tanto en la lectura de configuración como en la validación del límite por llamada; ya es un código común y se conserva. Los errores genéricos de proveedor (`LLM_PROVIDER_ERROR`) y de streaming (`LLM_STREAM_PROVIDER_ERROR`) permanecen diferenciados porque describen operaciones y tratamiento de presentación distintos. Los errores de embeddings permanecen separados de los de chat.
@@ -181,16 +181,3 @@ Las familias y códigos existentes que se migrarán incluyen:
 Los mensajes de validación de CLI y los fallos tipados de Guardrails/tools también forman parte del inventario aunque no lancen excepciones. Se migrarán sin alterar la forma de los resultados ni el JSON serializado.
 
 ---
-
-Plan de implementación
-
-1.  Inventariar errores, capturas y resultados de fallo; documentar duplicados y correspondencias de códigos.
-2.  Mover el módulo y actualizar imports y barrels.
-3.  Consolidar familias, integrar selectores en CLI y añadir las familias restantes.
-4.  Migrar errores de entorno y límites.
-5.  Migrar errores LLM y de selectores.
-6.  Migrar conversaciones, Guardrails y tools.
-7.  Migrar archivos, catálogo, CLI y scripts preservando sus flujos.
-8.  Unificar mensajes seguros y endurecer resúmenes y registro.
-9.  Añadir pruebas arquitectónicas y de regresión.
-10. Actualizar README.md, AGENTS.md, ARCHITECTURE.md y todos los README bajo src/.
