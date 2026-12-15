@@ -1,4 +1,4 @@
-import { AppError } from '../errors/index.js';
+import { llmInvalidLimitError } from '../errors/index.js';
 import { ENVIRONMENT_VARIABLES, optionalEnv } from './environment.js';
 
 export const DEFAULT_LLM_MAX_ITERATIONS = 8;
@@ -31,9 +31,7 @@ function readPositiveInteger(name: string, fallback: number): number {
 
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new AppError(`The ${name} environment variable is invalid.`, 'LLM_INVALID_LIMIT', {
-      context: { variableName: name },
-    });
+    throw llmInvalidLimitError(name);
   }
 
   return parsed;

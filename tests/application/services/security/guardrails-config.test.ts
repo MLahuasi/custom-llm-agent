@@ -45,7 +45,7 @@ describe('guardrails configuration', () => {
 
     expect(() => getGuardrailsConfig()).toThrowError(AppError);
     expect(() => getGuardrailsConfig()).toThrowError(
-      'The GUARDRAIL_MAX_INPUT_LENGTH environment variable is invalid.',
+      'La configuración de Guardrails no es válida.',
     );
   });
 
@@ -57,7 +57,13 @@ describe('guardrails configuration', () => {
 
     expect(() => getGuardrailsConfig()).toThrowError(AppError);
     expect(() => getGuardrailsConfig()).toThrowError(
-      `The ${name} environment variable is invalid.`,
+      'La configuración de Guardrails no es válida.',
+    );
+    expect(() => getGuardrailsConfig()).toThrowError(
+      expect.objectContaining({
+        code: 'GUARDRAIL_INVALID_CONFIGURATION',
+        context: { variableName: name },
+      }),
     );
   });
 });

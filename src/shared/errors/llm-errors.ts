@@ -20,6 +20,21 @@ export const LLM_ERROR_CODES = {
 export type LlmErrorCode =
   (typeof LLM_ERROR_CODES)[keyof typeof LLM_ERROR_CODES];
 
+/** Creates a safe error when an LLM limit configuration is invalid.
+ *
+ * @param variableName Optional environment variable containing the invalid limit.
+ * @returns Application error that does not include the configured value.
+ */
+export function llmInvalidLimitError(variableName?: string): AppError {
+  return new AppError(
+    'El límite configurado para LLM no es válido.',
+    LLM_ERROR_CODES.invalidLimit,
+    {
+      ...(variableName !== undefined ? { context: { variableName } } : {}),
+    },
+  );
+}
+
 /**
  * Normalizes provider failures while keeping implementation details out of callers.
  *

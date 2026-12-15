@@ -34,6 +34,7 @@ export {
   promptInjectionDetectedReason,
   LLM_ERROR_CODES,
   createProviderError,
+  llmInvalidLimitError,
   LLM_CATALOG_ERROR_CODES,
   llmCatalogCsvInvalidHeadersError,
   llmCatalogCsvInvalidRowError,

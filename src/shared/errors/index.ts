@@ -49,6 +49,7 @@ export type { GuardrailErrorCode } from './guardrail-errors.js';
 export {
   LLM_ERROR_CODES,
   createProviderError,
+  llmInvalidLimitError,
 } from './llm-errors.js';
 export type { LlmErrorCode } from './llm-errors.js';
 export {

@@ -1,4 +1,8 @@
-import { AppError, ENVIRONMENT_VARIABLES, optionalEnv } from '../../../../shared/index.js';
+import {
+  ENVIRONMENT_VARIABLES,
+  invalidGuardrailConfigurationError,
+  optionalEnv,
+} from '../../../../shared/index.js';
 import type { GuardrailsConfig } from './contracts.js';
 
 /** Default maximum number of guardrail-checked requests in the session window. */
@@ -53,11 +57,7 @@ function readPositiveInteger(name: string, fallback: number): number {
 
   // Reject values that could create an unsafe or unusable service limit.
   if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new AppError(
-      `The ${name} environment variable is invalid.`,
-      'GUARDRAIL_INVALID_CONFIGURATION',
-      { context: { variableName: name } },
-    );
+    throw invalidGuardrailConfigurationError(name);
   }
 
   return parsed;
