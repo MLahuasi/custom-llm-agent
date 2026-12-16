@@ -8,12 +8,12 @@ Este proyecto contiene el bootstrap técnico, el contrato LLM neutral y adaptado
 para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutrales
 de guardrails y seguimiento de consumo en memoria. Al iniciar, compone una instancia
 de cada servicio, inicializa el catálogo LLM local y muestra un menú CLI interactivo
-con las opciones funcionales de Simple Call, System Prompt, Streaming Response y
-Read File, las opciones aún provisionales y una opción de mantenimiento.
+con las opciones funcionales de Chat, Simple Call, System Prompt, Streaming Response
+y Read File, las opciones aún provisionales y una opción de mantenimiento.
 
-Los casos de uso de agentes, RAG y persistencia vectorial se incorporarán en specs
-posteriores. Los adaptadores ya encapsulan el chat, el streaming y la ejecución de
-tools necesarias para que esos casos de uso los orquesten.
+Los Agentic Loops, RAG y la persistencia vectorial se incorporarán en specs
+posteriores. Chat reutiliza el servicio de conversaciones en memoria, pero no
+configura ni ejecuta tools.
 
 ### Tools: registro reutilizable de custom tools
 
@@ -221,7 +221,7 @@ La configuración de OpenCode usa `CONTEXT7_API_KEY` desde el entorno del proces
 `src/main.ts` carga el entorno y compone una sola instancia por ejecución de
 `GuardrailsService`, `GuardrailsUseCase`, `LlmUsageLimiterService` y
 `LlmUsageTrackerService`. También compone `LlmSelectorService`,
-`LlmClientFactory`, `SimpleCallUseCase`, `SystemPromptUseCase`,
+`LlmClientFactory`, `ChatUseCase`, `SimpleCallUseCase`, `SystemPromptUseCase`,
 `StreamingResponseUseCase` y `ReadFileUseCase`; la fábrica recibe
 el limiter y tracker compartidos. Los casos de uso reciben Guardrails y la fábrica
 por inyección y se entregan al menú CLI. Read File recibe además el lector fijo
@@ -240,7 +240,8 @@ El menú muestra estas opciones en este orden:
    mostrando cada chunk en tiempo real y las métricas al finalizar.
 5. `Read file and call LLM` — revisa el archivo fijo C# completo, numerado en
    pantalla y transmitido al modelo sin numeración.
-6. `Chat`
+6. `Chat` — conversación técnica en memoria con selección fija por sesión,
+   respuestas en streaming y comandos.
 7. `Agentic Loop with tools`
 8. `Agentic Loop with RAG`
 9. `Agentic Loop`
@@ -610,6 +611,35 @@ Costo estimado: $0.000000 USD
      Costo: $0.000000 USD
 ```
 
+### Caso de uso Chat
+
+La opción `6. Chat` selecciona proveedor y modelo una sola vez, crea una
+conversación nueva en memoria y mantiene ese estado hasta salir. Reutiliza
+`ConversationService` para historial confirmado, turnos y estadísticas; cada
+pregunta no vacía pasa por Guardrails y los turnos se ejecutan con
+`client.stream()` usando `CHAT_DOCUMENTATION_ASSISTANT_PROMPT`. Los chunks se
+muestran incrementalmente sin volver a imprimir `response.text`. Chat no configura
+tools, persistencia, recorte automático ni cambio de modelo durante la sesión.
+
+El CLI muestra `yo:` en verde y `agente:` en rojo únicamente en terminal. Tras
+cada turno exitoso presenta el bloque común `writeLlmUsage`. Si el proveedor falla,
+conserva la salida parcial, muestra un resumen seguro y permite continuar, sin
+confirmar el turno ni presentar sus métricas.
+
+Los comandos se reconocen exactamente en minúsculas después de `trim`:
+
+| Comando | Efecto |
+| --- | --- |
+| `/clear` | Limpia historial y estadísticas de Chat; no reinicia limiter ni tracker globales. |
+| `/stats` | Muestra turnos, requests, tokens, contexto estimado y tools del último turno. |
+| `/usage` | Muestra el consumo compartido mediante `printLlmUsage`. |
+| `/exit`, `/salida` | Presenta el resumen local de turnos y tokens y vuelve al menú. |
+
+Las líneas vacías se ignoran. Los comandos desconocidos que comienzan con `/`
+muestran ayuda y no pasan por Guardrails ni llegan al LLM. Los rechazos de
+Guardrails permiten continuar. Ctrl+C, EOF y el cierre de readline conservan el
+cierre normal de la aplicación.
+
 ## Contrato LLM y adaptadores
 
 El contrato neutral está en `src/application/ports/llm/` e incluye clientes,
@@ -643,8 +673,9 @@ de turnos, requests físicos, tokens, tools y contexto estimado. Los mensajes de
 internos no forman parte del historial público.
 
 El estado es exclusivamente en memoria. `clear()` reinicia historial y estadísticas;
-no existe todavía persistencia, recorte automático de contexto, cambio de modelo ni
-integración con las opciones Chat o Agentic Loop del menú.
+no existe persistencia, recorte automático de contexto ni cambio de modelo. Chat
+consume este servicio desde un caso de uso independiente; la lógica de comandos no
+se incorpora al módulo reusable.
 
 `src/infrastructure/adapters/llm/anthropic/` implementa `AnthropicClient` con
 `ask`, streaming, historial, ejecución iterativa de tools —incluido el ciclo

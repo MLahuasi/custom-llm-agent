@@ -51,15 +51,22 @@ payloads arbitrarios de excepciones.
   íntegro y sin numerar.
 - Presentar chunks y métricas de Read File sin duplicar la respuesta final, y
   conservar la salida parcial ante fallos.
+- Adaptar `ChatInteractionPort` mediante `ChatCliInteraction`, reutilizando
+  selector, readline, output, limiter y tracker compartidos.
+- Presentar las etiquetas `yo:` y `agente:` en verde/rojo únicamente cuando la
+  salida es una terminal; transmitir chunks una sola vez y usar `writeLlmUsage`
+  para métricas por turno y `printLlmUsage` para consumo global.
+- Presentar estadísticas de conversación independientes de los acumulados
+  globales; `/clear` no reinicia limiter ni tracker.
 
 ## Reglas
 
 - No contiene reglas de negocio.
 - No accede directamente a SDKs LLM ni a bases de datos.
-- El menú conecta Simple Call, System Prompt, Streaming Response y Read File; las
-  opciones pendientes siguen siendo provisionales y el mantenimiento del catálogo
-  tiene una opción separada. `0`, Ctrl+C, EOF o el cierre de `readline` terminan la
-  sesión limpiamente.
+- El menú conecta Chat, Simple Call, System Prompt, Streaming Response y Read
+  File; las demás opciones pendientes siguen siendo provisionales y el
+  mantenimiento del catálogo tiene una opción separada. `0`, Ctrl+C, EOF o el
+  cierre de `readline` terminan la sesión limpiamente.
 - El menú limpia la salida solo después de validar una opción principal. Las
   opciones inválidas, la salida, el retorno al menú y los submenús no provocan una
   limpieza adicional; la salida redirigida no recibe controles de terminal.

@@ -73,6 +73,15 @@ antes de la respuesta y transmitir chunks. `SourceFileReader` entrega el conteni
 completo junto con un nombre y ruta relativa; la lectura concreta permanece en
 infraestructura. La numeración de líneas es exclusiva de la presentación.
 
+### Interacción de Chat
+
+`ChatInteractionPort` desacopla el ciclo de una sesión de Chat de la consola:
+selección única de proveedor/modelo, lectura de líneas, presentación de chunks,
+avisos, estadísticas locales, consumo global y métricas de turnos exitosos. Sus
+contratos usan `ConversationStats` y `LlmUsage`, sin importar readline, streams
+concretos ni SDKs. Los comandos se interpretan en el caso de uso y no forman parte
+de las capacidades del puerto de selección.
+
 ## Selección y fábrica de clientes
 
 `LlmSelection` identifica un proveedor y un modelo de chat del catálogo activo.

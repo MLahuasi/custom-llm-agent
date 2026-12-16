@@ -4,7 +4,7 @@
 
 This repository contains a private Node.js ESM console application written in TypeScript. Its current entrypoint is `src/main.ts`, and the compiled entrypoint is `dist/main.js`.
 
-The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, centralized error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Simple Call, System Prompt, Streaming Response and Read File use cases plus provisional options. Functional agent use cases, RAG and the remaining menu calls remain out of scope until later approved specs.
+The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, centralized error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Chat, Simple Call, System Prompt, Streaming Response and Read File use cases plus provisional options. Functional agent loops, RAG and the remaining menu calls remain out of scope until later approved specs.
 
 ## Runtime and package manager
 
@@ -72,10 +72,10 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - The LLM catalog source of truth is the versioned CSV under `data/`; SQLite is a local query/import projection configured by `LLM_CATALOG_DB_PATH`.
 - Catalog imports must validate the complete snapshot before writing and apply all changes in one SQLite transaction; omitted models are deactivated, never physically deleted.
 - `src/application/services/llm/execution` owns provider-neutral execution policy; see `src/application/services/README.md` for its detailed behavior.
-- `src/presentation/cli/menu.ts` owns the provisional interactive menu and uses one shared `readline/promises` interface. It must close cleanly on `0`, Ctrl+C, EOF, and interface closure.
+- `src/presentation/cli/menu.ts` owns the interactive menu and uses one shared `readline/promises` interface for Chat and the other options. It must close cleanly on `0`, Ctrl+C, EOF, and interface closure.
 - `src/presentation/cli/usage-utils.ts` receives limiter and tracker services explicitly; it must not create hidden singletons.
 - Keep the common presentation for menu options 1–11 coordinated by `menu.ts`. Use `display-utils.ts` for TTY-only visible-area clearing and heading rendering; do not clear on invalid input, exit, return, or submenus, and do not reset shared session services.
-- Use `writeLlmUsage(usage, write)` from `usage-utils.ts` for the per-call metrics block in all four LLM CLI cases. Do not duplicate its fields/separators or mix session totals into it; show it only after a successful completion.
+- Use `writeLlmUsage(usage, write)` from `usage-utils.ts` for the per-call metrics block in all LLM CLI cases, including each successful Chat turn. Do not duplicate its fields/separators or mix session totals into it; show it only after a successful completion.
 - LLM adapter behavior, provider mappings, streaming, tools, limits, embeddings,
   and metrics are documented in `src/infrastructure/adapters/llm/README.md` and
   the provider-specific README files. The limiter/tracker rules described there
@@ -116,6 +116,23 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
   `Writable`. It writes chunks directly to validate incremental delivery for the
   user experience, never reprints `response.text`, and preserves partial output
   when the provider fails after streaming has started.
+- `ChatUseCase` receives the shared `GuardrailsService` and `LlmClientFactory`.
+  Each invocation selects one model and creates a fresh `ConversationService`;
+  each accepted turn uses its fixed client through `client.stream()` and confirms
+  only successful history. Do not add tools, persistence, trimming, or model
+  switching to Chat.
+- Chat commands are exact lowercase matches after `trim`; empty input is ignored,
+  unknown slash commands show help, and commands bypass Guardrails and history.
+  `/clear` resets only `ConversationService`; `/usage` delegates display to the
+  CLI adapter and leaves the shared limiter/tracker untouched.
+- Chat stream failures use `getSafeErrorSummary`, preserve already-written chunks,
+  allow another turn, and must not emit final metrics or add failed turns to
+  conversation history.
+- `CHAT_DOCUMENTATION_ASSISTANT_PROMPT` belongs only to the Chat use-case module;
+  it must not imply tools or filesystem access. `ChatCliInteraction` reuses the
+  shared selector, readline, output, limiter and tracker, applies TTY-only ANSI
+  coloring to its `yo:` and `agente:` interaction labels, and writes chunks
+  without replaying the final response text.
 - `ConversationService` is provider-neutral and receives a fixed executor through
   its constructor. It stores only successful user/assistant turns in memory, sends
   the current prompt only through `LlmRequest.prompt`, and rejects concurrent
@@ -123,8 +140,8 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - Conversation configuration is validated at construction and per-turn tools must
   include both `tools` and `toolExecutor`. Conversation statistics are defensive
   views, context estimation uses `Math.ceil(characters / 4)`, and the module does
-  not provide persistence, automatic trimming, model switching, Chat, or Agentic
-  Loop integration.
+  not provide persistence, automatic trimming, model switching, Chat-specific
+  command handling, or Agentic Loop integration.
 - Custom tools remain split by layer: contracts, registry and neutral execution
   composition belong under `src/application/services/tools/`; filesystem access
   belongs under `src/infrastructure/adapters/tools/filesystem/`. Keep definitions
