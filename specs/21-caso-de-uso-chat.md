@@ -1,6 +1,6 @@
 # SPEC 21 — Caso de uso Chat
 
-> **Estado:** Aporbado
+> **Estado:** Implementado
 > **Depende de:** SPEC 11, SPEC 12, SPEC 15, SPEC 19, SPEC 20
 > **Fecha:** 2026-12-16
 > **Objetivo:** Implementar un chat técnico por consola con historial en memoria, respuestas en streaming, comandos y selección de proveedor y modelo.
@@ -148,30 +148,30 @@ Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 
 ## Criterios de aceptación
 
-- [ ] La opción `6` ejecuta Chat con la presentación común.
-- [ ] Proveedor y modelo se seleccionan una sola vez por sesión.
-- [ ] Cada entrada a Chat comienza sin historial anterior.
-- [ ] Chat reutiliza el módulo de conversaciones existente y no duplica su lógica ni sus contratos.
-- [ ] Se reutiliza `ConversationService` para el historial confirmado, los turnos, la limpieza y las estadísticas.
-- [ ] Las modificaciones al módulo existente, si fueran necesarias, conservan compatibilidad y tienen pruebas de regresión.
-- [ ] La pregunta actual no se duplica en el historial enviado.
-- [ ] Cada pregunta pasa por Guardrails antes de enviarse.
-- [ ] Los chunks se muestran una sola vez.
-- [ ] `yo:` aparece verde y `agente:` rojo en terminal.
-- [ ] Las nuevas etiquetas no añaden escapes fuera de terminal.
-- [ ] Los cinco comandos producen los efectos definidos.
-- [ ] `/clear` no reinicia limiter ni tracker globales.
-- [ ] Entradas vacías y comandos desconocidos no llaman al LLM.
-- [ ] Un rechazo o fallo permite introducir otra pregunta.
-- [ ] Un fallo conserva historial confirmado y salida parcial.
-- [ ] La ayuda detallada se muestra una sola vez al entrar en Chat.
-- [ ] Tras cada respuesta se muestra la línea compacta de comandos antes del siguiente prompt `yo:`.
-- [ ] Chat no muestra métricas por turno; `/usage` conserva el consumo global explícito.
-- [ ] Los errores reutilizan el módulo central y su presentación segura.
-- [ ] El prompt no contiene instrucciones ni ejemplos de tools.
-- [ ] Ctrl+C y EOF cierran sin dejar readline activo.
-- [ ] Las pruebas no requieren red ni credenciales.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] La opción `6` ejecuta Chat con la presentación común.
+- [x] Proveedor y modelo se seleccionan una sola vez por sesión.
+- [x] Cada entrada a Chat comienza sin historial anterior.
+- [x] Chat reutiliza el módulo de conversaciones existente y no duplica su lógica ni sus contratos.
+- [x] Se reutiliza `ConversationService` para el historial confirmado, los turnos, la limpieza y las estadísticas.
+- [x] Las modificaciones al módulo existente, si fueran necesarias, conservan compatibilidad y tienen pruebas de regresión.
+- [x] La pregunta actual no se duplica en el historial enviado.
+- [x] Cada pregunta pasa por Guardrails antes de enviarse.
+- [x] Los chunks se muestran una sola vez.
+- [x] `yo:` aparece verde y `agente:` rojo en terminal.
+- [x] Las nuevas etiquetas no añaden escapes fuera de terminal.
+- [x] Los cinco comandos producen los efectos definidos.
+- [x] `/clear` no reinicia limiter ni tracker globales.
+- [x] Entradas vacías y comandos desconocidos no llaman al LLM.
+- [x] Un rechazo o fallo permite introducir otra pregunta.
+- [x] Un fallo conserva historial confirmado y salida parcial.
+- [x] La ayuda detallada se muestra una sola vez al entrar en Chat.
+- [x] Tras cada respuesta se muestra la línea compacta de comandos antes del siguiente prompt `yo:`.
+- [x] Chat no muestra métricas por turno; `/usage` conserva el consumo global explícito.
+- [x] Los errores reutilizan el módulo central y su presentación segura.
+- [x] El prompt no contiene instrucciones ni ejemplos de tools.
+- [x] Ctrl+C y EOF cierran sin dejar readline activo.
+- [x] Las pruebas no requieren red ni credenciales.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
 
 ## Decisiones tomadas y descartadas
 
