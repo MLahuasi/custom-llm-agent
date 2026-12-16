@@ -5,6 +5,7 @@ import {
   GuardrailsUseCase,
   GuardrailsService,
   DEFAULT_READ_FILE_MAX_INPUT_LENGTH,
+  ChatUseCase,
   LlmSelectorService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
@@ -56,6 +57,7 @@ const readFileUseCase = new ReadFileUseCase(
   new FixedSourceFileReader(),
   DEFAULT_READ_FILE_MAX_INPUT_LENGTH,
 );
+const chatUseCase = new ChatUseCase(guardrails, llmFactory);
 const catalogImporter = new ImportLlmCatalogUseCase(catalog);
 
 const loadCatalogSnapshot = async (
@@ -84,6 +86,7 @@ try {
     systemPromptUseCase,
     streamingResponseUseCase,
     readFileUseCase,
+    chatUseCase,
     selector,
     limiter,
     tracker,
