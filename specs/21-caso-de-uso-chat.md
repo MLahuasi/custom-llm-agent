@@ -203,19 +203,3 @@ Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 - Nuevas dependencias o variables de entorno.
 
 ---
-
-Plan de implementación
-
-1. Crear ChatInteractionPort, sus exportaciones y el prompt local.
-2. Implementar selección y ciclo de sesión de ChatUseCase reutilizando ConversationService, con pruebas.
-3. Incorporar comandos y pruebas de estado y consumo.
-4. Incorporar recuperación de rechazos y fallos, con pruebas de historial y streaming parcial.
-5. Implementar ChatCliInteraction, presentación, estadísticas y métricas, con pruebas.
-6. Componer Chat en main.ts y conectar la opción 6, con pruebas de navegación.
-7. Actualizar documentación general y README afectados.
-
-Extras:
-
-1. Modificar ChatCliInteraction para cambiar cuándo y cómo presenta comandos y quitar el bloque por turno.
-2. Actualizar pruebas de presentación y de navegación para reflejar el nuevo formato.
-3. Ejecutar npm run typecheck, npm test, npm run build y git diff --check.
