@@ -48,7 +48,9 @@ el contenido íntegro y la pregunta fija, valida el prompt completo con Guardrai
 antes de crear el cliente y realiza exactamente una llamada `LlmClient.stream()`
 con `CODE_REVIEWER_PROMPT`, sin tools, executor ni historial. El límite de entrada
 se inyecta y no se trunca el código cuando el prompt excede ese límite. Devuelve
-estados tipados `completed`, `rejected` o `cancelled`.
+estados tipados `completed`, `rejected` o `cancelled`. La solicitud establece
+`maxTokens: 4096` solo para este análisis; no cambia el límite predeterminado de
+los demás casos de uso.
 
 ## Chat
 

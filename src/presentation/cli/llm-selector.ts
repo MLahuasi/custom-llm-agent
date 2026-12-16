@@ -174,11 +174,11 @@ async function chooseOption(
   output: Writable,
 ): Promise<string | null> {
   // Render the stable list on every retry so invalid input does not alter ordering.
-  output.write(`\n${ANSI_ORANGE}${title}${ANSI_RESET}\n\n\n`);
+  output.write(`\n${ANSI_ORANGE}${title}${ANSI_RESET}\n\n`);
   options.forEach((option, index) => {
     output.write(`${ANSI_GREEN}${index + 1}${ANSI_RESET}. ${option.label}\n`);
   });
-  output.write(`${ANSI_GREEN}0${ANSI_RESET}. Cancelar\n`);
+  output.write(`${ANSI_GREEN}0${ANSI_RESET}. Cancelar\n\n`);
 
   while (true) {
     const answer = await askQuestion(readline, closedPromise, 'Opción: ');

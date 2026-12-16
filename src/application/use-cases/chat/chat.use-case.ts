@@ -1,14 +1,13 @@
 import type {
   ChatInteractionPort,
   LlmClientFactory,
-  LlmResponse,
 } from '../../ports/index.js';
 import type {
   GuardrailResult,
   GuardrailsService,
 } from '../../services/index.js';
 import { ConversationService } from '../../services/conversation/index.js';
-import { getSafeErrorSummary } from '../../../shared/index.js';
+import { getSafeErrorSummary, handleError } from '../../../shared/index.js';
 import { CHAT_DOCUMENTATION_ASSISTANT_PROMPT } from './prompts/index.js';
 
 /** Result of a Chat session. */
@@ -95,14 +94,14 @@ export class ChatUseCase {
       }
 
       interaction.beginResponse(guardrail.sanitized);
-      let response: LlmResponse;
       try {
         // Keep the confirmed history unchanged when a provider turn fails.
-        response = await conversation.send(guardrail.sanitized, {
+        await conversation.send(guardrail.sanitized, {
           onChunk: (chunk) => interaction.writeChunk(chunk),
         });
       } catch (error) {
         // Report only a registered safe summary and allow another user turn.
+        handleError(error);
         const summary = getSafeErrorSummary(error);
         interaction.writeNotice(
           `La respuesta quedó incompleta. ${summary.message}`,
@@ -110,7 +109,7 @@ export class ChatUseCase {
         continue;
       }
 
-      this.writeCompletedTurn(interaction, response);
+      interaction.showTurnCommands();
     }
   }
 
@@ -128,15 +127,4 @@ export class ChatUseCase {
     );
   }
 
-  /** Presents normalized metrics after a successfully confirmed turn.
-   *
-   * @param interaction Port used to present turn metrics.
-   * @param response Completed response returned by the conversation service.
-   */
-  private writeCompletedTurn(
-    interaction: ChatInteractionPort,
-    response: LlmResponse,
-  ): void {
-    interaction.writeTurnUsage(response.usage);
-  }
 }

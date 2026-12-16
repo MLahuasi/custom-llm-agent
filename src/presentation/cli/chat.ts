@@ -3,19 +3,19 @@ import type {
   ConversationStats,
   LlmSelection,
   LlmSelectorService,
-  LlmUsage,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
 } from '../../application/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
 import { runLlmSelector } from './llm-selector.js';
-import { printLlmUsage, writeLlmUsage } from './usage-utils.js';
+import { printLlmUsage } from './usage-utils.js';
 import type { TerminalOutput } from './display-utils.js';
 
 const ANSI_RESET = '\u001B[0m';
 const ANSI_GREEN = '\u001B[32m';
 const ANSI_RED = '\u001B[31m';
+const ANSI_PURPLE = '\u001B[35m';
 
 /** Dependencies required by the Chat CLI interaction adapter. */
 export interface ChatCliInteractionDependencies {
@@ -70,9 +70,20 @@ export class ChatCliInteraction implements ChatInteractionPort {
   /** Announces the commands available during the chat session. */
   public showCommands(): void {
     this.output.write(
-      'Comandos: /clear limpia la conversación, /stats muestra sus estadísticas, ' +
-        '/usage muestra el consumo global, /exit o /salida regresan al menú.\n',
+      '\nComandos:\n\n' +
+        `\t${this.colorCommand('/clear')}: limpia la conversación\n` +
+        `\t${this.colorCommand('/stats')}: muestra sus estadísticas\n` +
+        `\t${this.colorCommand('/usage')}: muestra el consumo global\n` +
+        `\t${this.colorCommand('/exit')}: regresa al menú.\n\n`,
     );
+  }
+
+  /** Displays the compact command reminder between completed chat turns. */
+  public showTurnCommands(): void {
+    const commands = ['/clear', '/stats', '/usage', '/exit']
+      .map((command) => this.colorLabel(command, ANSI_GREEN))
+      .join('  ');
+    this.output.write(`\n\nComandos: ${commands}\n\n`);
   }
 
   /** Starts presenting a response before streamed chunks arrive.
@@ -142,15 +153,6 @@ export class ChatCliInteraction implements ChatInteractionPort {
     this.output.write(`   • Tokens salida: ${stats.outputTokens}\n\n`);
   }
 
-  /** Writes the shared per-turn usage block after successful completion.
-   *
-   * @param usage Physical request and token metrics for the completed turn.
-   */
-  public writeTurnUsage(usage: LlmUsage): void {
-    this.output.write('\n');
-    writeLlmUsage(usage, (line) => this.output.write(`${line}\n`));
-  }
-
   /** Returns a colored label only when the configured output is a terminal.
    *
    * @param label Label displayed before user or assistant text.
@@ -159,5 +161,14 @@ export class ChatCliInteraction implements ChatInteractionPort {
    */
   private colorLabel(label: string, color: string): string {
     return this.output.isTTY ? `${color}${label}${ANSI_RESET}` : label;
+  }
+
+  /** Colors a command name only when output is an interactive terminal.
+   *
+   * @param command Command name displayed in the entry help.
+   * @returns Command name with terminal color controls when supported.
+   */
+  private colorCommand(command: string): string {
+    return this.colorLabel(command, ANSI_PURPLE);
   }
 }

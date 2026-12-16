@@ -20,6 +20,7 @@ import {
 } from './llm-catalog.js';
 import {
   AppError,
+  handleError,
   cliInvalidOptionMessage,
   cliMenuReadFailedMessage,
   cliOperationFailedMessage,
@@ -254,10 +255,15 @@ export async function runMenu(
             output,
           });
           const result = await dependencies.simpleCallUseCase.execute(interaction);
-          writeSimpleCallResult(result, (message) => output.write(message));
+          writeSimpleCallResult(
+            result,
+            (message) => output.write(message),
+            (output as TerminalOutput).isTTY === true,
+          );
           printSessionUsage(dependencies, output);
         } catch (error: unknown) {
           // Keep provider and factory failures inside the interactive menu.
+          handleError(error);
           output.write(`⚠️ ${cliOperationFailedMessage('Simple Call')}\n`);
           if (error instanceof AppError) {
             output.write(`Código: ${error.code}\n`);
@@ -280,10 +286,15 @@ export async function runMenu(
           const result = await dependencies.systemPromptUseCase.execute(
             interaction,
           );
-          writeSystemPromptResult(result, (message) => output.write(message));
+          writeSystemPromptResult(
+            result,
+            (message) => output.write(message),
+            (output as TerminalOutput).isTTY === true,
+          );
           printSessionUsage(dependencies, output);
         } catch (error: unknown) {
           // Keep provider and factory failures inside the interactive menu.
+          handleError(error);
           output.write(`⚠️ ${cliOperationFailedMessage('System Prompt')}\n`);
           if (error instanceof AppError) {
             output.write(`Código: ${error.code}\n`);
@@ -310,6 +321,7 @@ export async function runMenu(
           printSessionUsage(dependencies, output);
         } catch (error) {
           // Keep partial streamed output and return safely to the main menu.
+          handleError(error);
           writeStreamingResponseError((message) => output.write(message), error);
         }
         continue;
@@ -331,6 +343,7 @@ export async function runMenu(
           printSessionUsage(dependencies, output);
         } catch (error: unknown) {
           // Keep file and provider failures inside the shared interactive menu.
+          handleError(error);
           writeReadFileError((message) => output.write(message), error);
         }
         continue;
@@ -362,6 +375,7 @@ export async function runMenu(
           printSessionUsage(dependencies, output);
         } catch (error: unknown) {
           // Keep client construction and other session setup failures in the menu.
+          handleError(error);
           output.write(`⚠️ ${cliOperationFailedMessage('Chat')}\n`);
           if (error instanceof AppError) {
             output.write(`Código: ${error.code}\n`);

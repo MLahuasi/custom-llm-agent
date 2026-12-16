@@ -15,6 +15,10 @@ import { writeLlmUsage } from "./usage-utils.js";
 import type { Interface as ReadlineInterface } from "node:readline/promises";
 import type { Writable } from "node:stream";
 
+const ANSI_RESET = "\u001B[0m";
+const ANSI_GREEN = "\u001B[32m";
+const ANSI_RED = "\u001B[31m";
+
 /** Dependencies required by the Streaming Response CLI interaction adapter. */
 export interface StreamingResponseCliInteractionDependencies {
   readonly selector: LlmSelectorService;
@@ -53,13 +57,19 @@ export class StreamingResponseCliInteraction implements StreamingResponseInterac
    * @returns Trimmed question or null when readline is closed or fails.
    */
   public async askQuestion(): Promise<string | null> {
+    let firstPrompt = true;
+
     while (true) {
       let question: string;
 
       try {
         question = await this.dependencies.readline.question(
-          "Ingresa tu pregunta para validar el streaming: ",
+          `${firstPrompt ? "\n" : ""}${this.colorLabel(
+            "Ingresa tu pregunta:",
+            ANSI_GREEN,
+          )} `,
         );
+        firstPrompt = false;
       } catch {
         // Readline closure and input failures return control to the menu safely.
         return null;
@@ -75,14 +85,25 @@ export class StreamingResponseCliInteraction implements StreamingResponseInterac
     }
   }
 
+  /** Adds terminal coloring to the question label only for TTY output.
+   *
+   * @param label Text shown before user input.
+   * @param color ANSI color sequence for terminal output.
+   * @returns Colored or plain label according to the output destination.
+   */
+  private colorLabel(label: string, color: string): string {
+    const terminalOutput = this.output as Writable & { readonly isTTY?: boolean };
+    return terminalOutput.isTTY ? `${color}${label}${ANSI_RESET}` : label;
+  }
+
   /** Starts the live response area before the first streamed chunk arrives.
    *
-   * @param question Sanitized question being sent to the selected LLM.
+   * @param _question Sanitized question; it is not repeated in the output.
    */
-  public beginResponse(question: string): void {
-    // Start the live output without repeating the menu's case heading.
-    this.output.write(`Pregunta: ${preview(question)}\n`);
-    this.output.write("Respuesta en tiempo real: ");
+  public beginResponse(_question: string): void {
+    // Keep the live response distinct from input without echoing the question.
+    const agentLabel = this.colorLabel("agente:", ANSI_RED);
+    this.output.write(`\n${agentLabel}\n`);
   }
 
   /** Writes one streamed chunk directly to the shared output stream.
@@ -129,9 +150,8 @@ export function writeStreamingResponseResult(
   }
 
   const { usage } = result.response;
-  // Finish the live section with metrics only; response.text was already streamed.
+  // Finish the live section with metrics only; response and question were already shown.
   write("\n\n────────────────────────────────────────\n");
-  write(`Pregunta: ${preview(result.sanitizedQuestion)}\n`);
   writeLlmUsage(usage, (line) => write(`${line}\n`));
 }
 

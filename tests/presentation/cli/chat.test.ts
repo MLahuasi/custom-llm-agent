@@ -141,11 +141,12 @@ describe('Chat CLI interaction', () => {
     expect(text).not.toContain('\u001B[32m\u001B[31m');
   });
 
-  it('prints commands, local statistics and the local exit summary', () => {
+  it('prints detailed entry help, compact turn commands, statistics and summary', () => {
     const output = new PassThrough();
     const interaction = createInteraction(output);
 
     interaction.showCommands();
+    interaction.showTurnCommands();
     interaction.writeStats({
       turns: 2,
       providerRequests: 3,
@@ -166,10 +167,20 @@ describe('Chat CLI interaction', () => {
     });
     const text = output.read()?.toString() ?? '';
 
-    expect(text).toContain('/clear');
-    expect(text).toContain('/stats');
-    expect(text).toContain('/usage');
-    expect(text).toContain('/exit');
+    expect(text).toContain('/clear: limpia la conversación');
+    expect(text).toContain('/stats: muestra sus estadísticas');
+    expect(text).toContain('/usage: muestra el consumo global');
+    expect(text).toContain('/exit: regresa al menú.');
+    expect(text).toContain(
+      '\nComandos:\n\n\t/clear: limpia la conversación\n' +
+        '\t/stats: muestra sus estadísticas\n' +
+        '\t/usage: muestra el consumo global\n' +
+        '\t/exit: regresa al menú.\n\n',
+    );
+    expect(text).toContain('Comandos: /clear  /stats  /usage  /exit');
+    expect(text).toContain(
+      '\n\nComandos: /clear  /stats  /usage  /exit\n\n',
+    );
     expect(text).toContain('Turnos: 2');
     expect(text).toContain('Requests físicos: 3');
     expect(text).toContain('Tokens entrada: 10');
@@ -180,7 +191,34 @@ describe('Chat CLI interaction', () => {
     expect(text).toContain('Resumen de la conversación');
   });
 
-  it('uses the shared usage formatter for global usage and per-turn metrics', () => {
+  it('colors command names purple only for terminal output', () => {
+    const output = new PassThrough();
+    Object.defineProperty(output, 'isTTY', { value: true });
+    const interaction = createInteraction(output);
+
+    interaction.showCommands();
+
+    const text = output.read()?.toString() ?? '';
+    expect(text).toContain('\u001B[35m/clear\u001B[0m: limpia la conversación');
+    expect(text).toContain('\u001B[35m/stats\u001B[0m: muestra sus estadísticas');
+    expect(text).toContain('\u001B[35m/usage\u001B[0m: muestra el consumo global');
+    expect(text).toContain('\u001B[35m/exit\u001B[0m: regresa al menú.');
+  });
+
+  it('colors compact command names green only for terminal output', () => {
+    const output = new PassThrough();
+    Object.defineProperty(output, 'isTTY', { value: true });
+    const interaction = createInteraction(output);
+
+    interaction.showTurnCommands();
+
+    expect(output.read()?.toString()).toContain(
+      '\n\nComandos: \u001B[32m/clear\u001B[0m  \u001B[32m/stats\u001B[0m  ' +
+        '\u001B[32m/usage\u001B[0m  \u001B[32m/exit\u001B[0m\n\n',
+    );
+  });
+
+  it('uses the shared usage formatter only for explicit global usage', () => {
     const output = new PassThrough();
     const dependencies = createUsageServices();
     dependencies.limiter.consume();
@@ -193,16 +231,14 @@ describe('Chat CLI interaction', () => {
     });
 
     interaction.writeUsage();
-    interaction.writeTurnUsage(createUsage());
     const text = output.read()?.toString() ?? '';
 
     expect(text).toContain('Requests sesión: 1');
     expect(text).toContain('Requests últimos 1s: 1');
-    expect(text).toContain('Tokens Entrada: 4');
-    expect(text).toContain('Tokens Salida: 6');
-    expect(text).toContain('Proveedor: openai');
-    expect(text).toContain('Modelo: test-model');
-    expect(text).toContain('Requests físicos: 1');
+    expect(text).toContain('Tokens entrada: 4');
+    expect(text).toContain('Tokens salida: 6');
+    expect(text).not.toContain('Proveedor: openai');
+    expect(text).not.toContain('Modelo: test-model');
   });
 
   it('returns null when the shared readline interface is closed', async () => {

@@ -278,13 +278,7 @@ describe('CLI menu', () => {
         await interaction.readInput();
         interaction.beginResponse('pregunta');
         interaction.writeChunk('respuesta de Chat');
-        interaction.writeTurnUsage({
-          provider: 'openai',
-          model: 'test-model',
-          providerRequests: 1,
-          inputTokens: 4,
-          outputTokens: 6,
-        });
+        interaction.showTurnCommands();
         await interaction.readInput();
         interaction.writeSummary({
           turns: 1,
@@ -324,10 +318,10 @@ describe('CLI menu', () => {
     const text = output.read()?.toString() ?? '';
     expect(chatUseCase.execute).toHaveBeenCalledTimes(1);
     expect(text).toContain('Conversación técnica en memoria');
-    expect(text).toContain('Comandos: /clear');
+    expect(text).toContain('/clear: limpia la conversación');
+    expect(text).toContain('Comandos: /clear  /stats  /usage  /exit');
     expect(text).toContain('respuesta de Chat');
     expect(text).toContain('Resumen de la conversación');
-    expect(text).toContain('Requests físicos: 1');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
   });
 

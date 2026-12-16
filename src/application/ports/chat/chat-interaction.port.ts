@@ -1,4 +1,4 @@
-import type { LlmSelection, LlmUsage } from '../llm/index.js';
+import type { LlmSelection } from '../llm/index.js';
 import type { ConversationStats } from '../../services/conversation/index.js';
 
 /** Provides the user interactions required by the Chat use case. */
@@ -17,6 +17,9 @@ export interface ChatInteractionPort {
 
   /** Announces the commands available during the chat session. */
   showCommands(): void;
+
+  /** Displays a compact command reminder after a completed turn. */
+  showTurnCommands(): void;
 
   /** Starts presenting a response before streaming chunks are written.
    *
@@ -51,9 +54,4 @@ export interface ChatInteractionPort {
    */
   writeSummary(stats: ConversationStats): void;
 
-  /** Presents normalized metrics for one successfully completed provider request.
-   *
-   * @param usage Physical request and token metrics for the completed turn.
-   */
-  writeTurnUsage(usage: LlmUsage): void;
 }

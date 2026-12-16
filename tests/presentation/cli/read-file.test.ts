@@ -85,11 +85,32 @@ describe('Read File CLI', () => {
     const text = output.read()?.toString() ?? '';
     expect(text).not.toContain('Analizar codigo fuente y responder en streaming');
     expect(text).not.toContain('║        Read File         ║');
-    expect(text).toContain(`Archivo: ${sourceFile.filePath}`);
+    expect(text).toContain(
+      `Analiza el siguiente archivo: ${sourceFile.filePath}\n\nCódigo fuente:\n\n`,
+    );
     expect(text).toContain('1 | public class Service');
     expect(text).toContain('4 | }');
-    expect(text).toContain('Respuesta en streaming:\nhallazgo');
+    expect(text).toContain('\nagente:\nhallazgo');
     readline.close();
+  });
+
+  it('colors the file-review prompt green and agent label red on a TTY', () => {
+    const output = new PassThrough();
+    Object.defineProperty(output, 'isTTY', { value: true });
+    const interaction = new ReadFileCliInteraction({
+      selector: createSelector(),
+      readline: {} as never,
+      output,
+    });
+
+    interaction.presentSourceFile(createSourceFile());
+    interaction.beginResponse();
+
+    const text = output.read()?.toString() ?? '';
+    expect(text).toContain(
+      '\u001B[32mAnaliza el siguiente archivo:\u001B[0m',
+    );
+    expect(text).toContain('\u001B[31magente:\u001B[0m');
   });
 
   it('renders completion metrics without repeating the streamed response', () => {

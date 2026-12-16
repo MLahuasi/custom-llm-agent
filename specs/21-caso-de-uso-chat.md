@@ -1,6 +1,6 @@
 # SPEC 21 — Caso de uso Chat
 
-> **Estado:** Aprobado
+> **Estado:** Aporbado
 > **Depende de:** SPEC 11, SPEC 12, SPEC 15, SPEC 19, SPEC 20
 > **Fecha:** 2026-12-16
 > **Objetivo:** Implementar un chat técnico por consola con historial en memoria, respuestas en streaming, comandos y selección de proveedor y modelo.
@@ -68,7 +68,7 @@ El resultado del caso de uso distinguirá salida voluntaria, cancelación de sel
 1. El menú muestra la cabecera común y la descripción de Chat.
 2. El selector existente solicita proveedor y modelo.
 3. Cancelar la selección devuelve al menú sin llamadas LLM.
-4. Se muestran los comandos disponibles.
+4. Se muestra una sola vez la ayuda detallada de comandos al entrar en Chat.
 5. Cada pregunta válida se sanitiza antes de enviarse.
 6. Se reutiliza el cliente seleccionado y una única conversación durante la sesión.
 7. Cada turno usa `ConversationService.send()` con un executor basado en `client.stream()` y el callback de chunks.
@@ -76,7 +76,19 @@ El resultado del caso de uso distinguirá salida voluntaria, cancelación de sel
 
 La entrada se solicita con **`yo:` en verde** y la respuesta comienza con **`agente:` en rojo**. Solo se colorean las etiquetas y se restablece el color antes del contenido. Las nuevas etiquetas no emiten escapes en salida no terminal.
 
-Cada turno exitoso presenta sus métricas mediante `writeLlmUsage`. No se reimprime `response.text`.
+No se muestra el bloque de métricas por turno en Chat. `/usage` conserva la consulta explícita del consumo global. No se reimprime `response.text`.
+
+Al terminar cada respuesta, se muestra una línea compacta `Comandos: /clear  /stats  /usage  /exit` antes del siguiente prompt `yo:`. Esta línea no sustituye la ayuda detallada que se muestra una vez al entrar.
+
+La ayuda inicial se presenta así:
+
+```text
+Comandos:
+/clear: limpia la conversación
+/stats: muestra sus estadísticas
+/usage: muestra el consumo global
+/exit: regresa al menú.
+```
 
 ### Comandos
 
@@ -128,7 +140,7 @@ Si se alcanza el límite de contexto del proveedor, el usuario podrá ejecutar `
 2. Implementar selección y ciclo de sesión de `ChatUseCase` reutilizando `ConversationService`, con pruebas.
 3. Incorporar comandos y sus pruebas de estado y consumo.
 4. Incorporar recuperación de rechazos y fallos, con pruebas de historial y streaming parcial.
-5. Implementar `ChatCliInteraction`, etiquetas, estadísticas y métricas, con pruebas de presentación.
+5. Implementar `ChatCliInteraction`, etiquetas, estadísticas y presentación de comandos sin métricas por turno, con pruebas de presentación.
 6. Componer Chat en `main.ts` y conectar la opción `6`, con pruebas de navegación.
 7. Actualizar `README.md`, `AGENTS.md`, `ARCHITECTURE.md` y los README afectados de aplicación, servicios, puertos y CLI.
 
@@ -152,7 +164,9 @@ Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 - [ ] Entradas vacías y comandos desconocidos no llaman al LLM.
 - [ ] Un rechazo o fallo permite introducir otra pregunta.
 - [ ] Un fallo conserva historial confirmado y salida parcial.
-- [ ] Solo los turnos exitosos muestran métricas finales.
+- [ ] La ayuda detallada se muestra una sola vez al entrar en Chat.
+- [ ] Tras cada respuesta se muestra la línea compacta de comandos antes del siguiente prompt `yo:`.
+- [ ] Chat no muestra métricas por turno; `/usage` conserva el consumo global explícito.
 - [ ] Los errores reutilizan el módulo central y su presentación segura.
 - [ ] El prompt no contiene instrucciones ni ejemplos de tools.
 - [ ] Ctrl+C y EOF cierran sin dejar readline activo.
@@ -168,7 +182,7 @@ Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 - **Sí:** prompt propio sin tools para reflejar las capacidades reales.
 - **No:** conservar instrucciones condicionales de herramientas inexistentes.
 - **Sí:** continuar después de fallos sin confirmar turnos incompletos.
-- **Sí:** métricas por turno separadas del consumo global.
+- **Revisión propuesta:** retirar las métricas por turno de la presentación de Chat y conservar `/usage` para el consumo global explícito.
 - **Condicional:** modificar el módulo de conversaciones solo si una necesidad concreta de Chat no puede resolverse mediante sus contratos actuales, con compatibilidad y pruebas de regresión.
 
 **Evidencia:** código de referencia y documentación oficial de function calling consultada mediante Context7. Las herramientas requieren configuración explícita y ejecución por la aplicación; mencionarlas en el prompt no las habilita.
@@ -199,3 +213,9 @@ Plan de implementación
 5. Implementar ChatCliInteraction, presentación, estadísticas y métricas, con pruebas.
 6. Componer Chat en main.ts y conectar la opción 6, con pruebas de navegación.
 7. Actualizar documentación general y README afectados.
+
+Extras:
+
+1. Modificar ChatCliInteraction para cambiar cuándo y cómo presenta comandos y quitar el bloque por turno.
+2. Actualizar pruebas de presentación y de navegación para reflejar el nuevo formato.
+3. Ejecutar npm run typecheck, npm test, npm run build y git diff --check.
