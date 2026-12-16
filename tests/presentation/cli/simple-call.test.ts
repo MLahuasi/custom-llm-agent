@@ -156,7 +156,7 @@ describe('Simple Call CLI', () => {
     await menuPromise;
 
     const text = output.read()?.toString() ?? '';
-    expect(text).toContain('Enviar una pregunta y mostrar la respuesta completa.');
+    expect(text).toContain('💬 Pregunta libre, sin prompt especializado.');
     expect(text).not.toContain('Simple Call LLM');
     expect(text).toContain('Respuesta completa del proveedor.');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');

@@ -1,6 +1,6 @@
 # SPEC 20 — Refactorizar CLI
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 09, SPEC 11, SPEC 13, SPEC 14, SPEC 17, SPEC 18, SPEC 19
 > **Fecha:** 2026-12-15
 > **Objetivo:** Unificar la presentación de las opciones del menú, la selección de LLM y las métricas por llamada sin alterar las funcionalidades ni las estadísticas acumuladas.
@@ -58,15 +58,15 @@ La documentación afectada será `src/presentation/cli/README.md`, `ARCHITECTURE
 
 Las descripciones serán:
 
-| Opción | Descripción                                                    |
-| ------ | -------------------------------------------------------------- |
-| 1      | Validar prompts y ejecutar ejemplos de Guardrails.             |
-| 2      | Enviar una pregunta y mostrar la respuesta completa.           |
-| 3      | Revisar código de ejemplo con un system prompt.                |
-| 4      | Responder una pregunta en streaming.                           |
-| 5      | Analizar código fuente y responder en streaming.               |
-| 6–10   | Opción provisional; funcionalidad pendiente de implementación. |
-| 11     | Previsualizar e importar el catálogo LLM desde CSV.            |
+| Opción | Descripción                                                                                                                                                             |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | Validar prompts y ejecutar ejemplos de Guardrails.                                                                                                                      |
+| 2      | Pregunta libre, sin prompt especializado. La respuesta depende del LLM y modelo seleccionados.                                                                          |
+| 3      | Code review sénior: busca bugs, riesgos de seguridad y mejoras relevantes. La respuesta depende del LLM y modelo seleccionados.                                         |
+| 4      | Asistente de documentación técnica, programación y análisis de código; rechaza temas fuera de ese alcance. La respuesta depende del LLM y modelo seleccionados.         |
+| 5      | Code review sénior del archivo: busca bugs, riesgos de seguridad y mejoras relevantes, con respuesta en streaming. El resultado depende del LLM y modelo seleccionados. |
+| 6–10   | Opción provisional; funcionalidad pendiente de implementación.                                                                                                          |
+| 11     | Previsualizar e importar el catálogo LLM desde CSV.                                                                                                                     |
 
 En las opciones 2–5, después de la descripción se muestra el selector existente:
 
@@ -119,25 +119,25 @@ Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 
 ## Criterios de aceptación
 
-- [ ] Las opciones 1–11 presentan separador, cabecera y descripción antes de su primera interacción.
-- [ ] El separador inicial contiene exactamente 50 guiones.
-- [ ] Todas las cabeceras usan cian, bordes completos y nombre centrado.
-- [ ] Hay exactamente dos líneas vacías entre cabecera y descripción.
-- [ ] Las opciones 2–5 solicitan proveedor y después modelo.
-- [ ] Hay exactamente dos líneas vacías entre cada título de selección y su listado.
-- [ ] Las demás opciones no solicitan LLM.
-- [ ] No se duplican cabeceras ni descripciones.
-- [ ] La limpieza ocurre una sola vez por selección válida en terminal.
-- [ ] No hay limpieza en salida no terminal, entradas inválidas, salida o retorno al menú.
-- [ ] Dos ejecuciones consecutivas conservan el consumo acumulado y el estado del limiter.
-- [ ] Los cuatro casos reutilizan el mismo componente de métricas.
-- [ ] El bloque reproduce exactamente los campos, orden y separadores acordados.
-- [ ] Cancelaciones, rechazos y fallos no muestran métricas finales inventadas.
-- [ ] Se conservan los metadatos específicos y los chunks se muestran una sola vez.
-- [ ] Un fallo streaming conserva la salida parcial.
-- [ ] Se mantienen cancelación, Ctrl+C, EOF y cierre de readline.
-- [ ] Las pruebas no requieren red ni credenciales.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] Las opciones 1–11 presentan separador, cabecera y descripción antes de su primera interacción.
+- [x] El separador inicial contiene exactamente 50 guiones.
+- [x] Todas las cabeceras usan cian, bordes completos y nombre centrado.
+- [x] Hay exactamente dos líneas vacías entre cabecera y descripción.
+- [x] Las opciones 2–5 solicitan proveedor y después modelo.
+- [x] Hay exactamente dos líneas vacías entre cada título de selección y su listado.
+- [x] Las demás opciones no solicitan LLM.
+- [x] No se duplican cabeceras ni descripciones.
+- [x] La limpieza ocurre una sola vez por selección válida en terminal.
+- [x] No hay limpieza en salida no terminal, entradas inválidas, salida o retorno al menú.
+- [x] Dos ejecuciones consecutivas conservan el consumo acumulado y el estado del limiter.
+- [x] Los cuatro casos reutilizan el mismo componente de métricas.
+- [x] El bloque reproduce exactamente los campos, orden y separadores acordados.
+- [x] Cancelaciones, rechazos y fallos no muestran métricas finales inventadas.
+- [x] Se conservan los metadatos específicos y los chunks se muestran una sola vez.
+- [x] Un fallo streaming conserva la salida parcial.
+- [x] Se mantienen cancelación, Ctrl+C, EOF y cierre de readline.
+- [x] Las pruebas no requieren red ni credenciales.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
 
 ## Decisiones tomadas y descartadas
 
@@ -169,13 +169,3 @@ Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 - Nuevas dependencias.
 
 ---
-
-Plan de implementación
-
-1. Crear utilidades de limpieza y cabecera, exportaciones y pruebas.
-2. Presentar las descripciones de opciones desde el menú.
-3. Retirar cabeceras y descripciones tardías de los cuatro casos LLM.
-4. Ajustar el espaciado del selector y sus pruebas.
-5. Añadir writeLlmUsage y reemplazar los bloques duplicados.
-6. Completar pruebas de navegación, acumulados y streaming parcial.
-7. Actualizar documentación y registrar decisiones en ARCHITECTURE.md.

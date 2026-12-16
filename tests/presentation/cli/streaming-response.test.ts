@@ -163,7 +163,7 @@ describe('Streaming Response CLI', () => {
     const text = output.read()?.toString() ?? '';
     expect(useCase.execute).toHaveBeenCalledTimes(1);
     expect(text).toContain('respuesta en streaming');
-    expect(text).toContain('⚡ Responder una pregunta en streaming.');
+    expect(text).toContain('⚡ Asistente de documentación técnica, programación y análisis de código; rechaza temas fuera de ese alcance.');
     expect(text).not.toContain('║    Streaming Response    ║');
     expect(text).not.toContain('Respuesta final que no debe volver a imprimirse.');
     expect(text).toContain('📡 Requests físicos: 1');

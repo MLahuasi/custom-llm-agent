@@ -145,7 +145,7 @@ describe('System Prompt CLI', () => {
 
     const text = output.read()?.toString() ?? '';
     expect(useCase.execute).toHaveBeenCalledTimes(1);
-    expect(text).toContain('🧠 Revisar código de ejemplo con un system prompt.');
+    expect(text).toContain('🧠 Code review sénior: busca bugs, riesgos de seguridad y mejoras relevantes.');
     expect(text).toContain('Respuesta completa de la revisión.');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
   });
