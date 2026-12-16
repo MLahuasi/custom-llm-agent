@@ -29,4 +29,6 @@ export {
 } from './read-file/index.js';
 export {
   CHAT_DOCUMENTATION_ASSISTANT_PROMPT,
+  ChatUseCase,
+  type ChatResult,
 } from './chat/index.js';

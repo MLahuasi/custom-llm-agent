@@ -67,6 +67,8 @@ export {
 } from './use-cases/index.js';
 export {
   CHAT_DOCUMENTATION_ASSISTANT_PROMPT,
+  ChatUseCase,
+  type ChatResult,
 } from './use-cases/index.js';
 
 export {
