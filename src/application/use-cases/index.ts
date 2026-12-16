@@ -27,3 +27,6 @@ export {
   ReadFileUseCase,
   type ReadFileResult,
 } from './read-file/index.js';
+export {
+  CHAT_DOCUMENTATION_ASSISTANT_PROMPT,
+} from './chat/index.js';

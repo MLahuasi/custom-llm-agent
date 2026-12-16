@@ -35,6 +35,7 @@ export type {
   SourceFile,
   SourceFileReader,
 } from './ports/index.js';
+export type { ChatInteractionPort } from './ports/index.js';
 export {
   ImportLlmCatalogUseCase,
   type ImportLlmCatalogRequest,
@@ -63,6 +64,9 @@ export {
   CODE_REVIEWER_PROMPT,
   ReadFileUseCase,
   type ReadFileResult,
+} from './use-cases/index.js';
+export {
+  CHAT_DOCUMENTATION_ASSISTANT_PROMPT,
 } from './use-cases/index.js';
 
 export {

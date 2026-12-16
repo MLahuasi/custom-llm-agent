@@ -39,3 +39,4 @@ export type {
   SourceFile,
   SourceFileReader,
 } from './read-file/index.js';
+export type { ChatInteractionPort } from './chat/index.js';
