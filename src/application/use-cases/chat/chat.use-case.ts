@@ -60,6 +60,33 @@ export class ChatUseCase {
         continue;
       }
 
+      const command = input.trim();
+
+      // Handle known commands before guardrails so they never become LLM prompts.
+      if (command === '/clear') {
+        conversation.clear();
+        interaction.writeNotice('La conversación y sus estadísticas fueron limpiadas.');
+        continue;
+      }
+      if (command === '/stats') {
+        interaction.writeStats(conversation.stats);
+        continue;
+      }
+      if (command === '/usage') {
+        interaction.writeUsage();
+        continue;
+      }
+      if (command === '/exit' || command === '/salida') {
+        interaction.writeSummary(conversation.stats);
+        return { status: 'exited' };
+      }
+      if (command.startsWith('/')) {
+        interaction.writeNotice(
+          'Comandos disponibles: /clear, /stats, /usage, /exit, /salida.',
+        );
+        continue;
+      }
+
       const guardrail = this.guardrails.checkInput(input);
       if (!guardrail.safe) {
         this.writeGuardrailNotice(interaction, guardrail);

@@ -1,6 +1,5 @@
 import type { LlmSelection, LlmUsage } from '../llm/index.js';
 import type { ConversationStats } from '../../services/conversation/index.js';
-import type { LlmUsageSummary } from '../../services/llm/index.js';
 
 /** Provides the user interactions required by the Chat use case. */
 export interface ChatInteractionPort {
@@ -43,11 +42,8 @@ export interface ChatInteractionPort {
    */
   writeStats(stats: ConversationStats): void;
 
-  /** Presents process-wide LLM usage.
-   *
-   * @param summary Aggregated usage from the shared tracker.
-   */
-  writeUsage(summary: LlmUsageSummary): void;
+  /** Presents process-wide LLM usage from the shared limiter and tracker. */
+  writeUsage(): void;
 
   /** Presents the final local conversation summary when the user exits.
    *

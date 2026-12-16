@@ -164,4 +164,128 @@ describe('ChatUseCase', () => {
     expect(stream.mock.calls[0]?.[0]).toMatchObject({ history: [] });
     expect(stream.mock.calls[1]?.[0]).toMatchObject({ history: [] });
   });
+
+  it('ignores blank input and handles unknown commands without calling guardrails', async () => {
+    const interaction = createInteraction(['   ', '/unknown', null]);
+    const guardrails = { checkInput: vi.fn() } as unknown as GuardrailsService;
+    const factory = {
+      create: vi.fn().mockReturnValue(createClient(vi.fn())),
+    } as unknown as LlmClientFactory;
+
+    const result = await new ChatUseCase(guardrails, factory).execute(
+      interaction,
+    );
+
+    expect(result).toEqual({ status: 'closed' });
+    expect(guardrails.checkInput).not.toHaveBeenCalled();
+    expect(interaction.writeNotice).toHaveBeenCalledWith(
+      'Comandos disponibles: /clear, /stats, /usage, /exit, /salida.',
+    );
+    expect(factory.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows session usage on /usage without ending the conversation', async () => {
+    const interaction = createInteraction(['/usage', '/exit']);
+    const guardrails = { checkInput: vi.fn() } as unknown as GuardrailsService;
+    const factory = {
+      create: vi.fn().mockReturnValue(createClient(vi.fn())),
+    } as unknown as LlmClientFactory;
+
+    const result = await new ChatUseCase(guardrails, factory).execute(
+      interaction,
+    );
+
+    expect(result).toEqual({ status: 'exited' });
+    expect(interaction.writeUsage).toHaveBeenCalledTimes(1);
+    expect(interaction.writeSummary).toHaveBeenCalledTimes(1);
+    expect(guardrails.checkInput).not.toHaveBeenCalled();
+  });
+
+  it('reports current conversation statistics and clears only local state', async () => {
+    const interaction = createInteraction([
+      'pregunta uno',
+      '/stats',
+      '/usage',
+      '/clear',
+      '/stats',
+      '/usage',
+      '/exit',
+    ]);
+    const stream = vi.fn().mockResolvedValue(createResponse('respuesta uno'));
+    const factory = {
+      create: vi.fn().mockReturnValue(createClient(stream)),
+    } as unknown as LlmClientFactory;
+    const guardrails = {
+      checkInput: vi.fn().mockReturnValue({
+        safe: true,
+        sanitized: 'pregunta uno',
+      }),
+    } as unknown as GuardrailsService;
+
+    const result = await new ChatUseCase(guardrails, factory).execute(
+      interaction,
+    );
+
+    expect(result).toEqual({ status: 'exited' });
+    expect(interaction.writeStats).toHaveBeenNthCalledWith(1, {
+      turns: 1,
+      providerRequests: 1,
+      inputTokens: 8,
+      outputTokens: 7,
+      toolCallsLastTurn: 0,
+      toolsUsedLastTurn: [],
+      estimatedContextTokens: expect.any(Number),
+    });
+    expect(interaction.writeStats).toHaveBeenNthCalledWith(2, {
+      turns: 0,
+      providerRequests: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      toolCallsLastTurn: 0,
+      toolsUsedLastTurn: [],
+      estimatedContextTokens: 0,
+    });
+    expect(interaction.writeNotice).toHaveBeenCalledWith(
+      'La conversación y sus estadísticas fueron limpiadas.',
+    );
+    expect(interaction.writeUsage).toHaveBeenCalledTimes(2);
+    expect(interaction.writeSummary).toHaveBeenCalledWith({
+      turns: 0,
+      providerRequests: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      toolCallsLastTurn: 0,
+      toolsUsedLastTurn: [],
+      estimatedContextTokens: 0,
+    });
+    expect(interaction.writeTurnUsage).toHaveBeenCalledTimes(1);
+    expect(stream).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['/exit', '/salida'])(
+    'returns to the menu after the %s command and shows a summary',
+    async (command) => {
+      const interaction = createInteraction([command]);
+      const guardrails = { checkInput: vi.fn() } as unknown as GuardrailsService;
+      const factory = {
+        create: vi.fn().mockReturnValue(createClient(vi.fn())),
+      } as unknown as LlmClientFactory;
+
+      const result = await new ChatUseCase(guardrails, factory).execute(
+        interaction,
+      );
+
+      expect(result).toEqual({ status: 'exited' });
+      expect(interaction.writeSummary).toHaveBeenCalledWith({
+        turns: 0,
+        providerRequests: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        toolCallsLastTurn: 0,
+        toolsUsedLastTurn: [],
+        estimatedContextTokens: 0,
+      });
+      expect(guardrails.checkInput).not.toHaveBeenCalled();
+    },
+  );
 });
