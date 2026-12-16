@@ -390,6 +390,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     onChunk: LlmRequest['onChunk'],
   ): Promise<StreamResult> {
     let lastEventType: string | undefined;
+    let lastEvent: unknown;
     let textDeltaCount = 0;
     let receivedCompletedEvent = false;
     let response: Response | undefined;
@@ -412,6 +413,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       // Reconstruct text, function-call arguments, and the completed response event.
       for await (const event of stream) {
         lastEventType = event.type;
+        lastEvent = event;
 
         if (event.type === 'response.output_text.delta') {
           textDeltaCount += 1;
@@ -463,16 +465,20 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
         toolCalls: [...toolCalls.values()],
       };
     } catch (error) {
-      // Trace only safe stream metadata; never log prompts, chunks, credentials, or payloads.
-      /* console.error('[OpenAI streaming trace]', {
-        errorCode: error instanceof AppError
-          ? error.code
-          : LLM_ERROR_CODES.streamProviderError,
-        lastEventType,
-        textDeltaCount,
-        receivedCompletedEvent,
-        responseStatus: response?.status,
-      }); */
+      // Reveal the provider event and original failure only in explicit development mode.
+      if (process.env.APP_ENV?.trim() === 'dev') {
+        console.error('[OpenAI streaming trace]', {
+          error,
+          lastEvent,
+          errorCode: error instanceof AppError
+            ? error.code
+            : LLM_ERROR_CODES.streamProviderError,
+          lastEventType,
+          textDeltaCount,
+          receivedCompletedEvent,
+          responseStatus: response?.status,
+        });
+      }
 
       if (error instanceof AppError) {
         throw error;

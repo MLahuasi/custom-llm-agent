@@ -213,6 +213,7 @@ describe('ReadFileUseCase', () => {
     expect(stream).toHaveBeenCalledWith({
       prompt: expectedPrompt,
       systemPrompt: CODE_REVIEWER_PROMPT,
+      maxTokens: 4_096,
       onChunk: expect.any(Function),
     });
     expect(interaction.writeChunk).toHaveBeenNthCalledWith(1, 'Revisión ');

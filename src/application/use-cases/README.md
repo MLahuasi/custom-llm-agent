@@ -48,7 +48,25 @@ el contenido íntegro y la pregunta fija, valida el prompt completo con Guardrai
 antes de crear el cliente y realiza exactamente una llamada `LlmClient.stream()`
 con `CODE_REVIEWER_PROMPT`, sin tools, executor ni historial. El límite de entrada
 se inyecta y no se trunca el código cuando el prompt excede ese límite. Devuelve
-estados tipados `completed`, `rejected` o `cancelled`.
+estados tipados `completed`, `rejected` o `cancelled`. La solicitud establece
+`maxTokens: 4096` solo para este análisis; no cambia el límite predeterminado de
+los demás casos de uso.
+
+## Chat
+
+`ChatUseCase` selecciona proveedor y modelo una vez por sesión y crea un
+`ConversationService` temporal con `CHAT_DOCUMENTATION_ASSISTANT_PROMPT`. Cada
+entrada no vacía pasa por el `GuardrailsService`; los turnos válidos se envían
+secuencialmente mediante el executor `client.stream()` y los chunks se entregan
+al `ChatInteractionPort`. El historial y las estadísticas confirmadas pertenecen
+al servicio de conversaciones, no se duplican en el caso de uso.
+
+El caso reconoce `/clear`, `/stats`, `/usage`, `/exit` y `/salida` antes de
+Guardrails. `/clear` reinicia solo la conversación local; el puerto solicita la
+presentación del consumo compartido sin exponer los servicios globales al caso de
+uso. Los rechazos y fallos de proveedor permiten continuar. `ConversationService`
+confirma solo turnos exitosos; los fallos muestran un resumen seguro y mantienen
+visible cualquier salida parcial sin emitir métricas finales.
 
 ## Reglas
 

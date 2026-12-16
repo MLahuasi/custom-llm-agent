@@ -1,5 +1,5 @@
 import type OpenAI from 'openai';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OpenAiClient } from '../../../../../src/infrastructure/adapters/llm/openai/client.js';
 
 /** Creates an isolated OpenAI SDK mock for adapter tests. */
@@ -60,6 +60,11 @@ async function* streamEvents(events: unknown[]) {
 }
 
 describe('OpenAiClient', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
   it('maps history and normalizes a complete response', async () => {
     const sdk = createSdkMock();
     sdk.responses.create.mockResolvedValue(
@@ -337,5 +342,34 @@ describe('OpenAiClient', () => {
     await expect(client.ask({ prompt: 'Hello' })).rejects.toMatchObject({
       code: 'LLM_EMPTY_RESPONSE',
     });
+  });
+
+  it('logs the original incomplete stream event only in development mode', async () => {
+    vi.stubEnv('APP_ENV', 'dev');
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const sdk = createSdkMock();
+    const incompleteEvent = {
+      type: 'response.incomplete',
+      response: {
+        status: 'incomplete',
+        incomplete_details: { reason: 'max_output_tokens' },
+      },
+    };
+    sdk.responses.create.mockReturnValue(streamEvents([incompleteEvent]));
+    const client = new OpenAiClient(sdk, 'gpt-test', 'text-embedding-test');
+
+    await expect(client.stream({ prompt: 'Review this file.' })).rejects.toMatchObject({
+      code: 'LLM_STREAM_PROVIDER_ERROR',
+    });
+
+    expect(consoleError).toHaveBeenCalledWith(
+      '[OpenAI streaming trace]',
+      expect.objectContaining({
+        lastEvent: incompleteEvent,
+        lastEventType: 'response.incomplete',
+      }),
+    );
   });
 });

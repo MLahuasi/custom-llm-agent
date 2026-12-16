@@ -50,7 +50,8 @@ export class SystemPromptCliInteraction
 export type SystemPromptWrite = (message: string) => void;
 
 const ANSI_RESET = '\u001B[0m';
-const ANSI_BLUE = '\u001B[34m';
+const ANSI_GREEN = '\u001B[32m';
+const ANSI_RED = '\u001B[31m';
 
 /** Renders the code review response and physical usage returned by the use case.
  *
@@ -60,6 +61,7 @@ const ANSI_BLUE = '\u001B[34m';
 export function writeSystemPromptResult(
   result: SystemPromptResult,
   write: SystemPromptWrite,
+  isTTY = false,
 ): void {
   if (result.status === 'cancelled') {
     write('System Prompt cancelado.\n');
@@ -84,9 +86,15 @@ export function writeSystemPromptResult(
   }
 
   const { response } = result;
-  // Present the code sample and response beneath the menu's shared section header.
-  write(`${ANSI_BLUE}Código con problemas:${ANSI_RESET}\n`);
-  write(`\`\`\`javascript\n${result.problematicCode}\`\`\`\n`);
-  write(`${ANSI_BLUE}Respuesta:${ANSI_RESET} ${response.text}\n`);
+  // Present the fixed prompt as the user's turn and the model output as the agent turn.
+  const userLabel = isTTY
+    ? `${ANSI_GREEN}yo:${ANSI_RESET}`
+    : 'yo:';
+  const agentLabel = isTTY
+    ? `${ANSI_RED}agente:${ANSI_RESET}`
+    : 'agente:';
+  write(`\n${userLabel} Analiza este código con problemas:\n\n`);
+  write(`\`\`\`javascript\n${result.problematicCode}\`\`\`\n\n`);
+  write(`${agentLabel}\n${response.text}\n`);
   writeLlmUsage(response.usage, (line) => write(`${line}\n`));
 }

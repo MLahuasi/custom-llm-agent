@@ -3,10 +3,12 @@ import { AppError, handleError } from "../../../src/shared/index.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("handleError", () => {
-  it("logs only normalized identifiers for an AppError", () => {
+  it("does not log an AppError outside the dev environment", () => {
+    vi.stubEnv("APP_ENV", "production");
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
@@ -15,19 +17,11 @@ describe("handleError", () => {
     });
 
     expect(() => handleError(error)).not.toThrow();
-    expect(consoleError).toHaveBeenCalledWith("Application error:", {
-      name: "AppError",
-      code: "CONFIGURATION_ERROR",
-    });
-    expect(JSON.stringify(consoleError.mock.calls)).not.toContain(
-      "secret prompt text",
-    );
-    expect(JSON.stringify(consoleError.mock.calls)).not.toContain(
-      "private value",
-    );
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
-  it("normalizes native errors and logs their original cause", () => {
+  it("logs native errors and their original cause in dev", () => {
+    vi.stubEnv("APP_ENV", "dev");
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
@@ -42,7 +36,8 @@ describe("handleError", () => {
     });
   });
 
-  it("logs unknown thrown values as their original cause", () => {
+  it("logs unknown thrown values as their original cause in dev", () => {
+    vi.stubEnv("APP_ENV", "dev");
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
@@ -60,7 +55,37 @@ describe("handleError", () => {
     );
   });
 
+  it("does not log errors outside the exact dev environment", () => {
+    vi.stubEnv("APP_ENV", "development");
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const error = new Error("private provider details");
+
+    handleError(error);
+
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it("prints an AppError cause in dev for operator diagnosis", () => {
+    vi.stubEnv("APP_ENV", "dev");
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const cause = new Error("Original provider failure");
+    const error = new AppError("Safe message", "LLM_PROVIDER_ERROR", { cause });
+
+    handleError(error);
+
+    expect(consoleError).toHaveBeenCalledWith("Application error:", {
+      name: "AppError",
+      code: "LLM_PROVIDER_ERROR",
+      cause,
+    });
+  });
+
   it("does not propagate failures raised by the logger", () => {
+    vi.stubEnv("APP_ENV", "dev");
     vi.spyOn(console, "error").mockImplementation(() => {
       throw new Error("logger failure");
     });

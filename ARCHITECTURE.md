@@ -138,9 +138,9 @@ definitions and policy. `AppError` carries a stable code and optional cause or
 context; family-specific factories keep public messages and codes reusable.
 `getSafeErrorSummary` maps registered codes to safe presentation messages and
 uses generic fallbacks for unknown failures. `handleError` does not rethrow or
-terminate the process: it logs only name/code for `AppError`, and logs the
-original non-normalized value as `cause` for console diagnosis. Presentation
-must not print arbitrary exception messages or internal contexts. Operational
+terminate the process: it logs nothing unless `APP_ENV=dev`, in which case it
+logs original errors and normalized error causes for operator diagnosis.
+Presentation must not print arbitrary exception messages or internal contexts. Operational
 `try/catch` blocks remain local when needed for cleanup, transactions, recovery,
 or preserving partial streaming output.
 
@@ -154,6 +154,11 @@ against reintroducing the legacy `src/shared/utils/errors/` path.
 ## Environment configuration
 
 `.env` is local and ignored by Git. `.env.template` documents the required names without real secrets. `loadEnvironment` uses dotenv without overriding variables already present in the process. `optionalEnv` returns undefined for absent or blank values. `requiredEnv` throws `AppError` for absent or blank values. The menu session reads `GUARDRAIL_MAX_INPUT_LENGTH` (characters, default `8000`), `GUARDRAIL_MAX_REQUESTS` (requests, default `20`) and `GUARDRAIL_WINDOW_MS` (milliseconds, default `600000`) through validated application configuration readers. `LLM_MAX_REQUESTS` and `LLM_USAGE_WINDOW_MS` remain independent limits for LLM usage. `LLM_CATALOG_DB_PATH` selects the local catalog database and defaults to `data/llm-catalog.sqlite`.
+
+`APP_ENV=dev` enables logging original caught errors and their causes to the
+process console for development diagnostics. If the value is absent or anything
+other than the exact value `dev`, no error diagnostics are logged to stderr;
+user-facing safe messages remain available in every environment.
 
 Guardrails is the basic input-protection layer for every prompt-processing use
 case. The use case receives `GuardrailsService` through dependency injection and
@@ -192,7 +197,8 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
   results returned in original call order. Unknown, invalid, and failed tools
   produce safe model-facing results.
 - `LLM_MAX_ITERATIONS` and `LLM_MAX_TOOL_CALLS` are shared environment overrides, with positive defaults of `8` and `32`, exposed through `src/shared/utils/llm-config.ts`.
-- Provider error codes remain stable application constants; credentials, provider payloads, and internal error details are never exposed.
+- Provider error codes remain stable application constants; credentials, provider payloads, and internal error details are never exposed in normal CLI output. Original provider failures are available only in process-console diagnostics when `APP_ENV=dev`.
+- Development diagnostics are enabled only by the explicit `APP_ENV=dev` setting. Provider-normalization errors retain their original cause for this opt-in console logging; safe CLI summaries remain unchanged and no diagnostics are written to stderr outside development.
 - Error definitions, stable codes, normalization, and safe public summaries are
   centralized in `src/shared/errors/`. Normalized application errors are logged
   by identifiers only; unnormalized failures retain their original console
@@ -242,17 +248,20 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
 - LLM selection is split into `LlmSelectorService`, the neutral `LlmClientFactory` port, the infrastructure factory, and the independent CLI selector. The service filters active chat catalog rows by configured provider settings; the factory validates the catalog again, creates a fresh adapter per call, performs no health check, and exposes only `LlmClient` to application code.
 - Simple Call is implemented as an application use case. `SimpleCallInteractionPort` keeps model selection and question input outside application logic; `SimpleCallCliInteraction` adapts the shared readline session, while `SimpleCallUseCase` validates through injected Guardrails and creates clients through the neutral factory.
 - The infrastructure factory receives shared `LlmExecutionDependencies` during composition and passes limiter and tracker to every provider adapter. This preserves one usage policy and one session tracker across clients created for Simple Call.
-- Simple Call is connected to menu option 2. It performs one guarded call without history, system prompt or tools, returns typed `completed`, `rejected` or `cancelled` results, and presents full responses with abbreviated question previews and normalized usage metrics.
+- Simple Call is connected to menu option 2. It performs one guarded call without history, system prompt or tools, returns typed `completed`, `rejected` or `cancelled` results, prompts in green on TTY output, presents the response under a red `Agente:` label without echoing the question, and shows normalized usage metrics.
 - System Prompt is implemented as an application use case. `SystemPromptInteractionPort` only selects the provider and model; the fixed problematic code is validated through injected Guardrails, and `SystemPromptUseCase` sends `CODE_REVIEWER_PROMPT` through `LlmClient.ask({ prompt, systemPrompt })`.
-- System Prompt is connected to menu option 3. It performs one guarded call, prints the problematic code once, presents the complete response and normalized usage metrics, and returns immediately to the shared menu after completion, cancellation, rejection or a recoverable error.
+- System Prompt is connected to menu option 3. It performs one guarded call, prints the problematic code once as a `yo:` turn, presents the complete response beneath `agente:` and normalized usage metrics, colors those labels green/red only on TTY output, and returns immediately to the shared menu after completion, cancellation, rejection or a recoverable error.
 - Streaming Response is implemented as an independent application use case. `StreamingResponseInteractionPort` keeps model selection, question input and chunk presentation outside application logic; `StreamingResponseUseCase` validates the question through injected Guardrails and creates the client through the neutral factory.
 - Streaming Response is connected to menu option 4. It performs exactly one guarded `LlmClient.stream()` call with the sanitized question and `DOCUMENTATION_ASSISTANT_PROMPT`, emits each chunk once through the shared CLI `Writable`, and returns typed `completed`, `rejected` or `cancelled` results.
 - `DOCUMENTATION_ASSISTANT_PROMPT` limits Streaming Response to technical assistance based on information in the conversation. It contains no filesystem/tool instructions, and the request sends neither `tools` nor `toolExecutor`.
-- Streaming Response final output shows an abbreviated question and normalized tokens, provider, model and physical request metrics without reprinting `response.text`. If the provider fails after chunks were emitted, the CLI preserves the partial output, displays a safe alert and omits final metrics.
+- Streaming Response shows the question once at the green input prompt, streams chunks beneath a red `agente:` label, and finishes with normalized usage metrics without repeating the question or `response.text`. If the provider fails after chunks were emitted, the CLI preserves partial output, displays a safe alert and omits final metrics.
 - Read File is an independent application use case connected to menu option 5. It receives Guardrails, the neutral LLM factory, `FixedSourceFileReader`, and its own `16000`-character prompt limit through composition in `main.ts`.
 - `FixedSourceFileReader` reads the versioned `data/code-review/rest-api.service.cs` asset relative to its module, independent of the current working directory. The filesystem boundary remains in infrastructure; the application receives only the `SourceFileReader` port.
-- Read File validates the complete fixed question and unnumbered source before creating a client, rejects an over-limit prompt without truncation, and makes exactly one streaming request with `CODE_REVIEWER_PROMPT`, without tools or history. The CLI numbers lines for display only, streams chunks once, and presents normalized metrics after success.
+- Read File validates the complete fixed question and unnumbered source before creating a client, rejects an over-limit prompt without truncation, and makes exactly one streaming request with `CODE_REVIEWER_PROMPT` and a per-request `maxTokens` budget of `4096`, without tools or history. This budget applies only to Read File and does not alter provider defaults for other cases. The CLI shows the file prompt in green and the streaming `agente:` label in red on TTY output, numbers lines for display only, streams chunks once, and presents normalized metrics after success.
 - The shared Guardrails input-length default remains `8000`. Read File passes its injected `16000`-character ceiling to per-call validation, preserving shared rate accounting without modifying `.env` or other use cases' sanitization limits.
+- Chat is an application use case connected to menu option 6. Each entry selects one provider/model, creates one provider-neutral client and a fresh in-memory `ConversationService`, then uses that fixed client for each guarded streaming turn. The conversation service remains reusable and unchanged; Chat owns commands and session interaction.
+- Chat reuses `ConversationStats` and confirmed history from `ConversationService`. `/clear` clears only that local conversation, while `/usage` delegates to the CLI adapter's shared limiter/tracker formatter. Failed turns preserve streamed chunks, do not confirm history or metrics, and recover through `getSafeErrorSummary`.
+- `CHAT_DOCUMENTATION_ASSISTANT_PROMPT` is local to Chat and describes technical assistance using only conversation-provided information. Chat sends no tools or tool executor. `ChatCliInteraction` adapts the shared readline, selector, output and usage services; TTY-only ANSI coloring applies to its `yo:`/`agente:` interaction labels.
 - The `LlmClientFactory.create(selection)` contract intentionally remains limited to provider/model selection. A use-case-specific system prompt is request data, not client configuration, so it is never stored in the factory or provider adapter defaults.
 - `OLLAMA_BASE_URL` is the current Ollama host setting. `OLLAMA_API_KEY` remains optional and is applied only as a Bearer header through an infrastructure fetch wrapper when configured. `OPENAI_EMBEDDING_MODEL` is optional; chat remains available without it and embeddings fail with `EMBEDDING_MODEL_NOT_CONFIGURED`.
 - The LLM catalog uses the versioned CSV files as its editable source of truth and SQLite as its local query projection. Interactive and non-interactive imports share the same application use case, preview, validation and atomic transaction.

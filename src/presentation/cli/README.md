@@ -31,35 +31,46 @@ payloads arbitrarios de excepciones.
 - Adaptar `SimpleCallInteractionPort` mediante `SimpleCallCliInteraction`,
   reutilizando la interfaz `readline/promises` compartida.
 - Mostrar la respuesta completa y las métricas de una ejecución Simple Call sin
-  exponer el prompt completo ni detalles internos de errores.
+  volver a imprimir la pregunta ni exponer detalles internos de errores; usar
+  etiquetas verdes/rojas solo cuando la salida sea una terminal.
 - Adaptar `SystemPromptInteractionPort` mediante `SystemPromptCliInteraction`,
   reutilizando el selector y la interfaz `readline/promises` compartida.
-- Mostrar una sola vez el código problemático, la respuesta completa y las
-  métricas de System Prompt sin imprimir `CODE_REVIEWER_PROMPT`.
+- Mostrar una sola vez el código problemático como turno `yo:`, seguido de la
+  respuesta bajo `agente:` y sus métricas, sin imprimir `CODE_REVIEWER_PROMPT`;
+  colorear esas etiquetas solo en terminal.
 - Adaptar `StreamingResponseInteractionPort` mediante
   `StreamingResponseCliInteraction`, reutilizando el selector, la interfaz
   `readline/promises` y el `Writable` compartidos.
-- Presentar cada chunk de Streaming Response en tiempo real para validar la mejora
-  de experiencia de usuario, y mostrar únicamente la pregunta abreviada y métricas
-  al finalizar.
+- Presentar cada chunk de Streaming Response en tiempo real bajo la etiqueta
+  `agente:` y mostrar únicamente métricas al finalizar, sin repetir la pregunta
+  ni `response.text`.
 - Conservar la salida parcial y mostrar una alerta segura cuando el proveedor falla
   después de comenzar el streaming, sin inventar métricas ni exponer detalles.
 - Adaptar `ReadFileInteractionPort` mediante `ReadFileCliInteraction`,
   reutilizando selector, readline y salida compartidos.
-- Mostrar el archivo fijo completo con números de línea antes del streaming;
-  los números son solo de presentación y el texto enviado al modelo permanece
-  íntegro y sin numerar.
+- Mostrar el turno `Analiza el siguiente archivo:` en verde y el archivo fijo
+  completo con números de línea antes del streaming; los números son solo de
+  presentación y el texto enviado al modelo permanece íntegro y sin numerar.
+- Mostrar los chunks de Read File bajo `agente:` en rojo, coloreando las etiquetas
+  únicamente cuando la salida sea una terminal.
 - Presentar chunks y métricas de Read File sin duplicar la respuesta final, y
   conservar la salida parcial ante fallos.
+- Adaptar `ChatInteractionPort` mediante `ChatCliInteraction`, reutilizando
+  selector, readline, output, limiter y tracker compartidos.
+- Presentar las etiquetas `yo:` y `agente:` en verde/rojo únicamente cuando la
+  salida es una terminal; transmitir chunks una sola vez y usar `writeLlmUsage`
+  para métricas por turno y `printLlmUsage` para consumo global.
+- Presentar estadísticas de conversación independientes de los acumulados
+  globales; `/clear` no reinicia limiter ni tracker.
 
 ## Reglas
 
 - No contiene reglas de negocio.
 - No accede directamente a SDKs LLM ni a bases de datos.
-- El menú conecta Simple Call, System Prompt, Streaming Response y Read File; las
-  opciones pendientes siguen siendo provisionales y el mantenimiento del catálogo
-  tiene una opción separada. `0`, Ctrl+C, EOF o el cierre de `readline` terminan la
-  sesión limpiamente.
+- El menú conecta Chat, Simple Call, System Prompt, Streaming Response y Read
+  File; las demás opciones pendientes siguen siendo provisionales y el
+  mantenimiento del catálogo tiene una opción separada. `0`, Ctrl+C, EOF o el
+  cierre de `readline` terminan la sesión limpiamente.
 - El menú limpia la salida solo después de validar una opción principal. Las
   opciones inválidas, la salida, el retorno al menú y los submenús no provocan una
   limpieza adicional; la salida redirigida no recibe controles de terminal.

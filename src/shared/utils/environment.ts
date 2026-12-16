@@ -19,6 +19,7 @@ export const ENVIRONMENT_VARIABLES = {
   llmMaxRequests: "LLM_MAX_REQUESTS",
   llmUsageWindowMs: "LLM_USAGE_WINDOW_MS",
   llmCatalogDbPath: "LLM_CATALOG_DB_PATH",
+  appEnvironment: "APP_ENV",
 } as const;
 
 export type EnvironmentVariableName = string;

@@ -5,6 +5,7 @@ import {
 import type { Readable, Writable } from 'node:stream';
 import type {
   GuardrailsUseCase,
+  ChatUseCase,
   LlmSelectorService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
@@ -19,6 +20,7 @@ import {
 } from './llm-catalog.js';
 import {
   AppError,
+  handleError,
   cliInvalidOptionMessage,
   cliMenuReadFailedMessage,
   cliOperationFailedMessage,
@@ -49,6 +51,7 @@ import {
   writeReadFileError,
   writeReadFileResult,
 } from './read-file.js';
+import { ChatCliInteraction } from './chat.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -91,7 +94,8 @@ export const MENU_OPTIONS: readonly MenuOption[] = Object.freeze([
   {
     value: '6',
     label: 'Chat',
-    description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
+    description:
+      '💬 Conversación técnica en memoria con respuestas en streaming y comandos de sesión.',
   },
   {
     value: '7',
@@ -126,6 +130,7 @@ export interface MenuDependencies {
   readonly output?: Writable;
   readonly readline?: ReadlineInterface;
   readonly guardrailsUseCase?: GuardrailsUseCase;
+  readonly chatUseCase?: ChatUseCase;
   readonly simpleCallUseCase?: SimpleCallUseCase;
   readonly systemPromptUseCase?: SystemPromptUseCase;
   readonly streamingResponseUseCase?: StreamingResponseUseCase;
@@ -250,10 +255,15 @@ export async function runMenu(
             output,
           });
           const result = await dependencies.simpleCallUseCase.execute(interaction);
-          writeSimpleCallResult(result, (message) => output.write(message));
+          writeSimpleCallResult(
+            result,
+            (message) => output.write(message),
+            (output as TerminalOutput).isTTY === true,
+          );
           printSessionUsage(dependencies, output);
         } catch (error: unknown) {
           // Keep provider and factory failures inside the interactive menu.
+          handleError(error);
           output.write(`⚠️ ${cliOperationFailedMessage('Simple Call')}\n`);
           if (error instanceof AppError) {
             output.write(`Código: ${error.code}\n`);
@@ -276,10 +286,15 @@ export async function runMenu(
           const result = await dependencies.systemPromptUseCase.execute(
             interaction,
           );
-          writeSystemPromptResult(result, (message) => output.write(message));
+          writeSystemPromptResult(
+            result,
+            (message) => output.write(message),
+            (output as TerminalOutput).isTTY === true,
+          );
           printSessionUsage(dependencies, output);
         } catch (error: unknown) {
           // Keep provider and factory failures inside the interactive menu.
+          handleError(error);
           output.write(`⚠️ ${cliOperationFailedMessage('System Prompt')}\n`);
           if (error instanceof AppError) {
             output.write(`Código: ${error.code}\n`);
@@ -306,6 +321,7 @@ export async function runMenu(
           printSessionUsage(dependencies, output);
         } catch (error) {
           // Keep partial streamed output and return safely to the main menu.
+          handleError(error);
           writeStreamingResponseError((message) => output.write(message), error);
         }
         continue;
@@ -327,7 +343,43 @@ export async function runMenu(
           printSessionUsage(dependencies, output);
         } catch (error: unknown) {
           // Keep file and provider failures inside the shared interactive menu.
+          handleError(error);
           writeReadFileError((message) => output.write(message), error);
+        }
+        continue;
+      }
+
+      if (selection === '6') {
+        if (
+          !dependencies.chatUseCase ||
+          !dependencies.selector ||
+          !dependencies.limiter ||
+          !dependencies.tracker
+        ) {
+          output.write(`${cliOperationUnavailableMessage('Chat')}\n`);
+          continue;
+        }
+
+        try {
+          const interaction = new ChatCliInteraction({
+            selector: dependencies.selector,
+            readline,
+            limiter: dependencies.limiter,
+            tracker: dependencies.tracker,
+            output,
+          });
+          const result = await dependencies.chatUseCase.execute(interaction);
+          if (result.status === 'closed') {
+            return;
+          }
+          printSessionUsage(dependencies, output);
+        } catch (error: unknown) {
+          // Keep client construction and other session setup failures in the menu.
+          handleError(error);
+          output.write(`⚠️ ${cliOperationFailedMessage('Chat')}\n`);
+          if (error instanceof AppError) {
+            output.write(`Código: ${error.code}\n`);
+          }
         }
         continue;
       }

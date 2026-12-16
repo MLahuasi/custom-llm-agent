@@ -4,12 +4,12 @@ import {
   type GuardrailsExampleCase,
   type GuardrailsExampleReport,
   type GuardrailsUseCase,
-} from '../../application/index.js';
+} from "../../application/index.js";
 import {
   cliInvalidOptionMessage,
   cliMenuReadFailedMessage,
   cliOperationFailedMessage,
-} from '../../shared/index.js';
+} from "../../shared/index.js";
 
 /** Reads one answer from the shared menu readline interface. */
 export type GuardrailsQuestion = (prompt: string) => Promise<string | null>;
@@ -33,28 +33,28 @@ export async function runGuardrailsMenu(
   dependencies: GuardrailsMenuDependencies,
 ): Promise<void> {
   while (true) {
-    writeGuardrailsMenu(dependencies.write);
+    writeGuardrailsMenu(dependencies.write, true);
 
     let selection: string | null;
     try {
-      selection = await dependencies.ask('Selecciona una opción: ');
+      selection = await dependencies.ask("Selecciona una opción: ");
     } catch {
       // Keep recoverable question failures inside the Guardrails sub-menu.
       dependencies.write(`⚠️ ${cliMenuReadFailedMessage()}\n`);
       continue;
     }
 
-    if (selection === null || selection === '0') {
+    if (selection === null || selection === "0") {
       return;
     }
 
     try {
-      if (selection === '1') {
+      if (selection === "1") {
         writeExamples(dependencies.useCase.runExamples(), dependencies.write);
         continue;
       }
 
-      if (selection === '2') {
+      if (selection === "2") {
         await runPromptValidation(dependencies, dependencies.write);
         continue;
       }
@@ -63,20 +63,22 @@ export async function runGuardrailsMenu(
     } catch {
       // Return to this sub-menu after an unexpected use-case failure.
       dependencies.write(
-        `⚠️ ${cliOperationFailedMessage('la operación de Guardrails')}\n`,
+        `⚠️ ${cliOperationFailedMessage("la operación de Guardrails")}\n`,
       );
     }
   }
 }
 
 /** Prints the available Guardrails operations. */
-function writeGuardrailsMenu(write: GuardrailsWrite): void {
-  write('\n=== Guardrails ===\n');
-  write('1. Ejemplos\n');
-  write('2. Validar Prompt\n');
-  write('0. Volver\n');
-}
+function writeGuardrailsMenu(write: GuardrailsWrite, isTTY: boolean): void {
+  const number = (value: string) =>
+    isTTY ? `\u001B[32m${value}\u001B[0m` : value;
 
+  write("\nSelecciona una opción:\n\n");
+  write(`${number("1.")} Ejemplos\n`);
+  write(`${number("2.")} Validar Prompt\n`);
+  write(`${number("0.")} Volver\n\n`);
+}
 /** Prints every example input and its structured validation result.
  *
  * @param report Report returned by the Guardrails application use case.
@@ -87,11 +89,11 @@ function writeExamples(
   write: GuardrailsWrite,
 ): void {
   const sections: readonly [string, readonly GuardrailsExampleCase[]][] = [
-    ['Sanitización', report.sanitization],
-    ['Prompt injection', report.promptInjection],
-    ['Entradas legítimas', report.legitimateInputs],
-    ['Rate limit', report.rateLimit],
-    ['Validación integral', report.fullValidation],
+    ["Sanitización", report.sanitization],
+    ["Prompt injection", report.promptInjection],
+    ["Entradas legítimas", report.legitimateInputs],
+    ["Rate limit", report.rateLimit],
+    ["Validación integral", report.fullValidation],
   ];
 
   // Render each section in the same order used by the application report.
@@ -114,14 +116,14 @@ async function runPromptValidation(
   dependencies: GuardrailsMenuDependencies,
   write: GuardrailsWrite,
 ): Promise<void> {
-  const input = await dependencies.ask('Ingresa un texto: ');
+  const input = await dependencies.ask("Ingresa un texto: ");
 
   if (input === null) {
     return;
   }
 
   if (!input.trim()) {
-    write('⚠️ Debe ingresar un texto.\n');
+    write("⚠️ Debe ingresar un texto.\n");
     return;
   }
 

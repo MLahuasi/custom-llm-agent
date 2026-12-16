@@ -13,10 +13,13 @@ interface ErrorLog {
  * @returns Record containing only normalized name and stable code.
  */
 function toErrorLog(error: unknown): ErrorLog {
+  const development = process.env.APP_ENV?.trim() === 'dev';
+
   if (error instanceof AppError) {
     return {
       name: 'AppError',
       code: error.code,
+      ...(development ? { cause: error.cause ?? error } : {}),
     };
   }
 
@@ -24,14 +27,14 @@ function toErrorLog(error: unknown): ErrorLog {
     return {
       name: 'Error',
       code: "UNEXPECTED_ERROR",
-      cause: error,
+      ...(development ? { cause: error } : {}),
     };
   }
 
   return {
     name: "UnknownError",
     code: "UNKNOWN_ERROR",
-    cause: error,
+    ...(development ? { cause: error } : {}),
   };
 }
 
@@ -40,6 +43,10 @@ function toErrorLog(error: unknown): ErrorLog {
  * @param error Value received by the application error boundary.
  */
 export function handleError(error: unknown): void {
+  if (process.env.APP_ENV?.trim() !== 'dev') {
+    return;
+  }
+
   try {
     console.error("Application error:", toErrorLog(error));
   } catch {

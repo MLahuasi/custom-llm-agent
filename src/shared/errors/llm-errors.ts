@@ -226,7 +226,7 @@ export function createProviderError(
     return new AppError(
       'El proveedor rechazó los parámetros de la solicitud.',
       LLM_ERROR_CODES.providerInvalidRequest,
-      { context },
+      { cause: error, context },
     );
   }
 
@@ -234,7 +234,7 @@ export function createProviderError(
     return new AppError(
       'El proveedor rechazó la solicitud por un problema de autenticación o permisos.',
       LLM_ERROR_CODES.providerAuthenticationError,
-      { context },
+      { cause: error, context },
     );
   }
 
@@ -242,7 +242,7 @@ export function createProviderError(
     return new AppError(
       'El proveedor no encontró el modelo seleccionado.',
       LLM_ERROR_CODES.providerModelNotFound,
-      { context },
+      { cause: error, context },
     );
   }
 
@@ -250,7 +250,7 @@ export function createProviderError(
     return new AppError(
       'El proveedor rechazó temporalmente la solicitud por límite de uso o disponibilidad.',
       LLM_ERROR_CODES.providerRateLimited,
-      { context },
+      { cause: error, context },
     );
   }
 
@@ -258,7 +258,7 @@ export function createProviderError(
     return new AppError(
       'El proveedor no está disponible temporalmente.',
       LLM_ERROR_CODES.providerUnavailable,
-      { context },
+      { cause: error, context },
     );
   }
 
@@ -269,7 +269,7 @@ export function createProviderError(
     operation === 'stream'
       ? LLM_ERROR_CODES.streamProviderError
       : LLM_ERROR_CODES.providerError,
-    { context },
+    { cause: error, context },
   );
 }
 

@@ -7,8 +7,9 @@ import {
 
 describe('LLM errors', () => {
   it('normalizes provider status failures using the centralized codes', () => {
+    const original = Object.assign(new Error('Bearer private-token'), { status: 429 });
     const error = createProviderError(
-      Object.assign(new Error('Bearer private-token'), { status: 429 }),
+      original,
       'openai',
       'request',
     );
@@ -21,17 +22,20 @@ describe('LLM errors', () => {
       status: 429,
       providerMessage: 'Bearer [redacted]',
     });
+    expect(error.cause).toBe(original);
   });
 
   it('uses the centralized stream error code for unknown stream failures', () => {
+    const original = new Error('Private provider detail.');
     const error = createProviderError(
-      new Error('Private provider detail.'),
+      original,
       'gemini',
       'stream',
     );
 
     expect(error.code).toBe(LLM_ERROR_CODES.streamProviderError);
     expect(error.message).not.toContain('Private provider detail.');
+    expect(error.cause).toBe(original);
   });
 
   it('preserves already normalized application errors', () => {

@@ -51,4 +51,8 @@ normalizan mediante las factories centrales a `AppError` sin filtrar
 credenciales ni payloads. Los códigos y mensajes compartidos están documentados
 en [`src/shared/errors/README.md`](../../../../shared/errors/README.md).
 
+Cuando un stream falla, `APP_ENV=dev` activa una traza de diagnóstico en consola
+con la excepción original y el último evento Responses recibido. Fuera de ese
+ambiente no se imprime esta traza.
+
 Las pruebas usan un SDK simulado y no realizan llamadas de red.

@@ -77,10 +77,35 @@ describe('Simple Call CLI', () => {
 
     expect(question).toBe('¿Qué es TypeScript?');
     expect(readline.question).toHaveBeenCalledTimes(2);
+    expect(readline.question).toHaveBeenNthCalledWith(
+      1,
+      '\nIngresa tu pregunta: ',
+    );
+    expect(readline.question).toHaveBeenNthCalledWith(
+      2,
+      'Ingresa tu pregunta: ',
+    );
     expect(text).toContain('Debe ingresar una pregunta.');
   });
 
-  it('renders a complete response with abbreviated question and usage metrics', () => {
+  it('colors the question prompt green in terminal output', async () => {
+    const output = new PassThrough();
+    Object.defineProperty(output, 'isTTY', { value: true });
+    const readline = createReadline(['pregunta']);
+    const interaction = new SimpleCallCliInteraction({
+      selector: {} as LlmSelectorService,
+      readline: readline as never,
+      output,
+    });
+
+    await interaction.askQuestion();
+
+    expect(readline.question).toHaveBeenCalledWith(
+      '\n\u001B[32mIngresa tu pregunta:\u001B[0m ',
+    );
+  });
+
+  it('renders the agent response without repeating the question and includes metrics', () => {
     const lines: string[] = [];
     const longQuestion = 'x'.repeat(130);
 
@@ -94,15 +119,30 @@ describe('Simple Call CLI', () => {
     expect(text).toContain('Respuesta completa del proveedor.');
     expect(text).not.toContain('║    Simple Call LLM    ║');
     expect(text).not.toContain('Enviando pregunta');
-    expect(text).toContain('\u001B[34mPregunta:\u001B[0m');
-    expect(text).toContain('\u001B[34mRespuesta:\u001B[0m');
+    expect(text).toContain('Agente: Respuesta completa del proveedor.');
+    expect(text).not.toContain('Pregunta:');
+    expect(text).not.toContain(longQuestion);
+    expect(text).not.toContain('\u001B[');
     expect(text).toContain('🏢 Proveedor: openai');
     expect(text).toContain('🤖 Modelo: test-model');
     expect(text).toContain('📡 Requests físicos: 1');
     expect(text).toContain('🧾 Tokens Entrada: 4');
     expect(text).toContain('🧾 Tokens Salida: 6');
-    expect(text).not.toContain(longQuestion);
-    expect(text).toContain('...');
+    expect(text).not.toContain('...');
+  });
+
+  it('colors the agent label red in terminal output', () => {
+    const lines: string[] = [];
+
+    writeSimpleCallResult({
+      status: 'completed',
+      sanitizedQuestion: 'pregunta privada',
+      response: createResponse(),
+    }, (message) => lines.push(message), true);
+
+    const text = lines.join('');
+    expect(text).toContain('\u001B[31mAgente:\u001B[0m');
+    expect(text).not.toContain('pregunta privada');
   });
 
   it('states that no LLM call occurred after a Guardrails rejection', () => {
@@ -159,6 +199,8 @@ describe('Simple Call CLI', () => {
     expect(text).toContain('💬 Pregunta libre, sin prompt especializado.');
     expect(text).not.toContain('Simple Call LLM');
     expect(text).toContain('Respuesta completa del proveedor.');
+    expect(text).toContain('Agente: Respuesta completa del proveedor.');
+    expect(text).toContain('Ingresa tu pregunta:');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
     expect(client.ask).toHaveBeenCalledWith({ prompt: '¿Qué es TypeScript?' });
   });

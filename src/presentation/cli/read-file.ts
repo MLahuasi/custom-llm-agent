@@ -11,6 +11,11 @@ import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
 import { runLlmSelector } from './llm-selector.js';
 import { writeLlmUsage } from './usage-utils.js';
+import type { TerminalOutput } from './display-utils.js';
+
+const ANSI_RESET = '\u001B[0m';
+const ANSI_GREEN = '\u001B[32m';
+const ANSI_RED = '\u001B[31m';
 
 /** Dependencies required by the Read File CLI interaction adapter. */
 export interface ReadFileCliInteractionDependencies {
@@ -50,9 +55,13 @@ export class ReadFileCliInteraction implements ReadFileInteractionPort {
    * @param sourceFile File metadata and complete source contents.
    */
   public presentSourceFile(sourceFile: SourceFile): void {
-    // Present the source file beneath the menu's shared section header.
-    this.output.write(`Archivo: ${sourceFile.filePath}\n`);
-    this.output.write('Código fuente:\n');
+    // Present the fixed review request once before the complete source contents.
+    const promptLabel = this.colorLabel(
+      'Analiza el siguiente archivo:',
+      ANSI_GREEN,
+    );
+    this.output.write(`\n${promptLabel} ${sourceFile.filePath}\n\n`);
+    this.output.write('Código fuente:\n\n');
 
     // Add display-only line numbers without changing the source sent to the LLM.
     const lines = getSourceLines(sourceFile.content);
@@ -66,7 +75,8 @@ export class ReadFileCliInteraction implements ReadFileInteractionPort {
 
   /** Starts the live response area before the first streamed chunk arrives. */
   public beginResponse(): void {
-    this.output.write('\nRespuesta en streaming:\n');
+    // Separate the displayed source from the streamed agent response.
+    this.output.write(`\n${this.colorLabel('agente:', ANSI_RED)}\n`);
   }
 
   /** Writes one streamed chunk directly to the shared output stream.
@@ -75,6 +85,17 @@ export class ReadFileCliInteraction implements ReadFileInteractionPort {
    */
   public writeChunk(chunk: string): void {
     this.output.write(chunk);
+  }
+
+  /** Adds terminal coloring to a turn label only for TTY output.
+   *
+   * @param label Text displayed before the prompt or response.
+   * @param color ANSI color sequence for terminal output.
+   * @returns Colored or plain label according to the output destination.
+   */
+  private colorLabel(label: string, color: string): string {
+    const terminalOutput = this.output as TerminalOutput;
+    return terminalOutput.isTTY ? `${color}${label}${ANSI_RESET}` : label;
   }
 }
 

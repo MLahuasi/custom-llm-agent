@@ -87,6 +87,11 @@ describe('System Prompt CLI', () => {
     expect(text).not.toContain('║      System Prompt       ║');
     expect(text).not.toContain('System prompt configurado para analizar código fuente.');
     expect(text).not.toContain('Ejecutando revisión');
+    expect(text).toContain(
+      `yo: Analiza este código con problemas:\n\n\`\`\`javascript\n${CODIGO_CON_PROBLEMAS}\`\`\`\n\nagente:\n`,
+    );
+    expect(text).not.toContain('Código con problemas:');
+    expect(text).not.toContain('Respuesta:');
     expect(text).toContain('Respuesta completa de la revisión.');
     expect(text).toContain('🏢 Proveedor: openai');
     expect(text).toContain('🤖 Modelo: test-model');
@@ -94,6 +99,20 @@ describe('System Prompt CLI', () => {
     expect(text).toContain('🧾 Tokens Entrada: 12');
     expect(text).toContain('🧾 Tokens Salida: 15');
     expect(text).not.toContain(CODE_REVIEWER_PROMPT);
+  });
+
+  it('colors the yo and agente labels only for terminal output', () => {
+    const lines: string[] = [];
+
+    writeSystemPromptResult({
+      status: 'completed',
+      problematicCode: CODIGO_CON_PROBLEMAS,
+      response: createResponse(),
+    }, (message) => lines.push(message), true);
+
+    const text = lines.join('');
+    expect(text).toContain('\u001B[32myo:\u001B[0m');
+    expect(text).toContain('\u001B[31magente:\u001B[0m');
   });
 
   it('renders cancellation and Guardrails rejection without an LLM call', () => {
@@ -146,6 +165,8 @@ describe('System Prompt CLI', () => {
     const text = output.read()?.toString() ?? '';
     expect(useCase.execute).toHaveBeenCalledTimes(1);
     expect(text).toContain('🧠 Code review sénior: busca bugs, riesgos de seguridad y mejoras relevantes.');
+    expect(text).toContain('yo: Analiza este código con problemas:');
+    expect(text).toContain('\nagente:\nRespuesta completa de la revisión.');
     expect(text).toContain('Respuesta completa de la revisión.');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
   });

@@ -42,11 +42,12 @@ capas.
 
 ## Registro y capturas operativas
 
-`handleError` no relanza la excepción ni termina el proceso. Para un `AppError`
-registra únicamente `name` y `code`. Para errores nativos o valores lanzados no
-normalizados también registra el valor original en `cause`, visible en consola
-para diagnóstico del operador. No se deben imprimir directamente errores
-arbitrarios en la interfaz de usuario.
+`handleError` no relanza la excepción ni termina el proceso. No registra nada
+salvo que `APP_ENV=dev`; en ese modo añade el error original o la causa de un
+`AppError` para diagnóstico. Los errores normalizados de proveedor conservan la
+excepción original como `cause`. La interfaz de usuario continúa mostrando
+únicamente mensajes seguros; el diagnóstico completo se escribe en la consola
+del proceso solo en desarrollo.
 
 Las capturas `try/catch` permanecen cerca de la operación cuando se necesitan
 para limpiar recursos, recuperar el menú, revertir transacciones o preservar

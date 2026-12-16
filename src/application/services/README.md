@@ -56,8 +56,9 @@ historial ni las estadísticas.
 
 La estimación de contexto usa `Math.ceil(caracteres / 4)` sobre el system prompt y
 el historial confirmado. `clear()` elimina el historial y reinicia las estadísticas.
-El módulo no persiste conversaciones, no recorta el contexto, no cambia de modelo y
-no implementa casos de uso Chat o Agentic Loop.
+El módulo no persiste conversaciones, no recorta el contexto ni cambia de modelo.
+`ChatUseCase` lo consume para gestionar su sesión CLI, pero la lógica de comandos,
+Guardrails y presentación no pertenece a este servicio.
 
 ## Registro de custom tools
 

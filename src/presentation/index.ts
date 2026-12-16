@@ -57,3 +57,7 @@ export {
   type ReadFileCliInteractionDependencies,
   type ReadFileWrite,
 } from './cli/index.js';
+export {
+  ChatCliInteraction,
+  type ChatCliInteractionDependencies,
+} from './cli/index.js';

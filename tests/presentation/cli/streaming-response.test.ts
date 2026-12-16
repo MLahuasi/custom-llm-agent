@@ -75,7 +75,31 @@ describe('Streaming Response CLI', () => {
 
     const text = output.read()?.toString() ?? '';
     expect(text).toContain('Debe ingresar una pregunta.');
+    expect(text).toContain('\nIngresa tu pregunta: ');
     readline.close();
+  });
+
+  it('colors the question prompt green and streamed agent label red on a TTY', async () => {
+    const output = new PassThrough();
+    Object.defineProperty(output, 'isTTY', { value: true });
+    const readline = {
+      question: vi.fn().mockResolvedValue('pregunta'),
+    };
+    const interaction = new StreamingResponseCliInteraction({
+      selector: createSelector(),
+      readline: readline as never,
+      output,
+    });
+
+    await interaction.askQuestion();
+    interaction.beginResponse('pregunta');
+
+    expect(readline.question).toHaveBeenCalledWith(
+      '\n\u001B[32mIngresa tu pregunta:\u001B[0m ',
+    );
+    expect(output.read()?.toString()).toContain(
+      '\n\u001B[31magente:\u001B[0m\n',
+    );
   });
 
   it('writes chunks immediately and renders metrics without duplicating response text', () => {
@@ -101,6 +125,7 @@ describe('Streaming Response CLI', () => {
     const finalText = lines.join('');
     expect(streamedText).not.toContain('Respuesta incremental para mejorar la experiencia de usuario.');
     expect(streamedText).not.toContain('Objetivo del agente:');
+    expect(streamedText).toContain('\nagente:\nfragmento 1 ');
     expect(streamedText).toContain('fragmento 1 fragmento 2');
     expect(finalText).not.toContain('Respuesta final que no debe volver a imprimirse.');
     expect(finalText).toContain('🏢 Proveedor: openai');
@@ -109,7 +134,7 @@ describe('Streaming Response CLI', () => {
     expect(finalText).toContain('🧾 Tokens Entrada: 4');
     expect(finalText).toContain('🧾 Tokens Salida: 6');
     expect(finalText).not.toContain(question);
-    expect(finalText).toContain('...');
+    expect(finalText).not.toContain('Pregunta:');
   });
 
   it('renders cancellation and Guardrails rejection without provider output', () => {
@@ -163,6 +188,8 @@ describe('Streaming Response CLI', () => {
     const text = output.read()?.toString() ?? '';
     expect(useCase.execute).toHaveBeenCalledTimes(1);
     expect(text).toContain('respuesta en streaming');
+    expect(text).toContain('\nagente:\nrespuesta en streaming');
+    expect(text).not.toContain('Pregunta: ¿Qué es TypeScript?');
     expect(text).toContain('⚡ Asistente de documentación técnica, programación y análisis de código; rechaza temas fuera de ese alcance.');
     expect(text).not.toContain('║    Streaming Response    ║');
     expect(text).not.toContain('Respuesta final que no debe volver a imprimirse.');

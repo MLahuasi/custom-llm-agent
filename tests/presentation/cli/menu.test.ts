@@ -1,6 +1,7 @@
 import { PassThrough } from 'node:stream';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  ChatUseCase,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
   type LlmSelectorService,
@@ -55,7 +56,8 @@ describe('CLI menu', () => {
       {
         value: '6',
         label: 'Chat',
-        description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
+        description:
+          '💬 Conversación técnica en memoria con respuestas en streaming y comandos de sesión.',
       },
       {
         value: '7',
@@ -124,7 +126,7 @@ describe('CLI menu', () => {
     await new Promise<void>((resolve) => setImmediate(resolve));
     input.write('invalid\n');
     await new Promise<void>((resolve) => setImmediate(resolve));
-    input.write('6\n');
+    input.write('7\n');
     await new Promise<void>((resolve) => setImmediate(resolve));
     input.write('\n');
     await new Promise<void>((resolve) => setImmediate(resolve));
@@ -249,6 +251,114 @@ describe('CLI menu', () => {
     expect(text).toContain('Requests sesión: 0');
     expect(text).toContain('Tokens entrada: 0');
     expect(text).toContain('Total sesión: $0.000000 USD');
+  });
+
+  it('runs Chat from option 6 and returns to the main menu after /exit', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const limiter = new LlmUsageLimiterService({ maxRequests: 3, windowMs: 600_000 });
+    const tracker = new LlmUsageTrackerService(emptyCatalog);
+    const selector = {
+      listAvailableProviders: () => ['openai'],
+      listAvailableModelOptions: () => [{
+        provider: 'openai',
+        model: 'test-model',
+        type: 'chat',
+        inputPricePerMillion: null,
+        outputPricePerMillion: null,
+        toolCalling: false,
+        isActive: true,
+        updatedAt: '2026-12-10T00:00:00.000Z',
+      }],
+    } as unknown as LlmSelectorService;
+    const chatUseCase = {
+      execute: vi.fn().mockImplementation(async (interaction) => {
+        await interaction.selectLlm();
+        interaction.showCommands();
+        await interaction.readInput();
+        interaction.beginResponse('pregunta');
+        interaction.writeChunk('respuesta de Chat');
+        interaction.showTurnCommands();
+        await interaction.readInput();
+        interaction.writeSummary({
+          turns: 1,
+          providerRequests: 1,
+          inputTokens: 4,
+          outputTokens: 6,
+          toolCallsLastTurn: 0,
+          toolsUsedLastTurn: [],
+          estimatedContextTokens: 12,
+        });
+        return { status: 'exited' };
+      }),
+    } as unknown as ChatUseCase;
+    const promise = runMenu({
+      input,
+      output,
+      chatUseCase,
+      selector,
+      limiter,
+      tracker,
+    });
+
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('6\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('1\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('1\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('pregunta\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('/exit\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.end('0\n');
+    await promise;
+
+    const text = output.read()?.toString() ?? '';
+    expect(chatUseCase.execute).toHaveBeenCalledTimes(1);
+    expect(text).toContain('Conversación técnica en memoria');
+    expect(text).toContain('/clear: limpia la conversación');
+    expect(text).toContain('Comandos: /clear  /stats  /usage  /exit');
+    expect(text).toContain('respuesta de Chat');
+    expect(text).toContain('Resumen de la conversación');
+    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+  });
+
+  it('returns to the main menu when the Chat selector is cancelled', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const chatUseCase = {
+      execute: vi.fn().mockImplementation(async (interaction) => {
+        const selection = await interaction.selectLlm();
+        expect(selection).toBeNull();
+        return { status: 'cancelled' };
+      }),
+    } as unknown as ChatUseCase;
+    const selector = {
+      listAvailableProviders: () => ['openai'],
+      listAvailableModelOptions: () => [],
+    } as unknown as LlmSelectorService;
+    const promise = runMenu({
+      input,
+      output,
+      chatUseCase,
+      selector,
+      limiter: new LlmUsageLimiterService({ maxRequests: 3, windowMs: 600_000 }),
+      tracker: new LlmUsageTrackerService(emptyCatalog),
+    });
+
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('6\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('0\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.end('0\n');
+    await promise;
+
+    const text = output.read()?.toString() ?? '';
+    expect(chatUseCase.execute).toHaveBeenCalledTimes(1);
+    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
   });
 
 });

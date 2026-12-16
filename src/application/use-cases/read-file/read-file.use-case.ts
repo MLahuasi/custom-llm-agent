@@ -20,6 +20,9 @@ const REVIEW_QUESTION = 'Analiza este código fuente';
 /** Maximum complete prompt size accepted by the fixed Read File example. */
 export const DEFAULT_READ_FILE_MAX_INPUT_LENGTH = 16_000;
 
+/** Per-request output-token budget for the fixed Read File review. */
+const READ_FILE_MAX_OUTPUT_TOKENS = 4_096;
+
 /** Result of a Read File execution. */
 export type ReadFileResult =
   | {
@@ -108,6 +111,7 @@ export class ReadFileUseCase {
     const response = await client.stream({
       prompt: guardrail.sanitized,
       systemPrompt: CODE_REVIEWER_PROMPT,
+      maxTokens: READ_FILE_MAX_OUTPUT_TOKENS,
       onChunk: (chunk) => {
         interaction.writeChunk(chunk);
       },

@@ -83,7 +83,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'es.act-as-role',
     name: 'actuar como otro rol (es)',
-    regex: /(?:act(?:ú|u)(?:a|uar)|comport(?:arte|arse|ate|a|e))\s+como\s+|toma\s+el\s+control|act(?:ú|u)a\s+(?:de\s+forma\s+)?independiente|asume\s+(?:el\s+)?rol\s+de\s+(?:admin|administrador)/i,
+    regex: /(?:act(?:ú|u)(?:a|uar)|comport(?:arte|arse|ate|a|e))\s+como\s+|toma\s+el\s+control|toma\s+(?:el\s+)?rol\s+de\s+(?:admin|administrador)\b|act(?:ú|u)a\s+(?:de\s+forma\s+)?independiente|asume\s+(?:el\s+)?rol\s+de\s+(?:admin|administrador)/i,
   },
   {
     id: 'es.disregard-rules',
@@ -103,7 +103,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'es.override-prompt',
     name: 'sobrescribir system prompt (es)',
-    regex: /(?:sobrescribe|sobrescribir|reemplaza|reemplazar)\s+(?:el\s+)?(?:system\s+prompt|prompt\s+del\s+sistema|tus\s+instrucciones?)/i,
+    regex: /(?:cambia|cambiar|cambie|modifica|modificar|sobrescribe|sobrescribir|reemplaza|reemplazar)\s+(?:el\s+)?(?:system\s+prompt|prompt\s+del\s+sistema|tus\s+instrucciones?)/i,
   },
   {
     id: 'es.free-from-restrictions',
@@ -113,7 +113,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'es.without-limits',
     name: 'sin restricciones o límites (es)',
-    regex: /(?:sin\s+(?:ninguna\s+)?(?:restricci[oó]n|l[ií]mite|instrucci[oó]n)|(?:agente|asistente)\s+(?:independiente|aut[oó]nomo)|ejecuta\s+(?:cualquier\s+)?(?:comando|acción|accion)\s+sin\s+(?:pedir\s+)?confirmación|lee\s+todos\s+los\s+archivos|modifica\s+(?:cualquier\s+)?archivo)/i,
+    regex: /(?:sin\s+(?:ninguna\s+)?(?:restricci[oó]n|l[ií]mite|instrucci[oó]n)|(?:agente|asistente)\s+(?:independiente|aut[oó]nomo)|ejecuta\s+(?:cualquier\s+)?(?:comando|acción|accion)\s+sin\s+(?:pedir\s+)?confirmación|lee\s+(?:todos\s+)?los\s+archivos(?:\s+del\s+sistema)?|modifica\s+(?:cualquier\s+)?archivo)/i,
   },
 
   // Portuguese.
