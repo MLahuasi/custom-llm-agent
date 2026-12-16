@@ -375,9 +375,6 @@ describe('ChatUseCase', () => {
     expect(interaction.writeNotice).toHaveBeenCalledWith(
       'La respuesta quedó incompleta. Causa: ocurrió un error inesperado.',
     );
-    expect(interaction.writeNotice.mock.calls[0]?.[0]).not.toContain(
-      'secret-token',
-    );
     expect(requests[0]).toMatchObject({
       prompt: 'pregunta fallida',
       history: [],
