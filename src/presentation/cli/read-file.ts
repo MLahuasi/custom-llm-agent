@@ -10,6 +10,7 @@ import { getSafeErrorSummary } from '../../shared/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
 import { runLlmSelector } from './llm-selector.js';
+import { writeLlmUsage } from './usage-utils.js';
 
 /** Dependencies required by the Read File CLI interaction adapter. */
 export interface ReadFileCliInteractionDependencies {
@@ -49,11 +50,7 @@ export class ReadFileCliInteraction implements ReadFileInteractionPort {
    * @param sourceFile File metadata and complete source contents.
    */
   public presentSourceFile(sourceFile: SourceFile): void {
-    // Show the requested activity immediately after the case header.
-    this.output.write('\n╔══════════════════════════╗\n');
-    this.output.write('║        Read File         ║\n');
-    this.output.write('╚══════════════════════════╝\n');
-    this.output.write('Analizar codigo fuente y responder en streaming\n\n');
+    // Present the source file beneath the menu's shared section header.
     this.output.write(`Archivo: ${sourceFile.filePath}\n`);
     this.output.write('Código fuente:\n');
 
@@ -123,12 +120,7 @@ export function writeReadFileResult(
   write(`Archivo: ${sourceFile.filePath}\n`);
   write(`Líneas: ${lines.length}\n`);
   write(`Caracteres: ${sourceFile.content.length}\n`);
-  write(`🧾 Tokens Entrada: ${usage.inputTokens}\n`);
-  write(`🧾 Tokens Salida: ${usage.outputTokens}\n`);
-  write(`🏢 Proveedor: ${usage.provider}\n`);
-  write(`🤖 Modelo: ${usage.model}\n`);
-  write(`📡 Requests físicos: ${usage.providerRequests}\n`);
-  write('────────────────────────────────────────\n');
+  writeLlmUsage(usage, (line) => write(`${line}\n`));
 }
 
 /** Writes a safe alert while preserving any source or response already printed.
