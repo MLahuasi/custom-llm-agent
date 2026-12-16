@@ -8,6 +8,7 @@ import type {
   GuardrailsService,
 } from '../../services/index.js';
 import { ConversationService } from '../../services/conversation/index.js';
+import { getSafeErrorSummary } from '../../../shared/index.js';
 import { CHAT_DOCUMENTATION_ASSISTANT_PROMPT } from './prompts/index.js';
 
 /** Result of a Chat session. */
@@ -94,9 +95,20 @@ export class ChatUseCase {
       }
 
       interaction.beginResponse(guardrail.sanitized);
-      const response = await conversation.send(guardrail.sanitized, {
-        onChunk: (chunk) => interaction.writeChunk(chunk),
-      });
+      let response: LlmResponse;
+      try {
+        // Keep the confirmed history unchanged when a provider turn fails.
+        response = await conversation.send(guardrail.sanitized, {
+          onChunk: (chunk) => interaction.writeChunk(chunk),
+        });
+      } catch (error) {
+        // Report only a registered safe summary and allow another user turn.
+        const summary = getSafeErrorSummary(error);
+        interaction.writeNotice(
+          `La respuesta quedó incompleta. ${summary.message}`,
+        );
+        continue;
+      }
 
       this.writeCompletedTurn(interaction, response);
     }

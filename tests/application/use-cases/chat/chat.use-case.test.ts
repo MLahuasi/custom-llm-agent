@@ -149,10 +149,10 @@ describe('ChatUseCase', () => {
       create: vi.fn().mockReturnValue(client),
     } as unknown as LlmClientFactory;
     const guardrails = {
-      checkInput: vi.fn().mockReturnValue({
+      checkInput: vi.fn((input: string) => ({
         safe: true,
-        sanitized: 'pregunta',
-      }),
+        sanitized: input,
+      })),
     } as unknown as GuardrailsService;
     const useCase = new ChatUseCase(guardrails, factory);
 
@@ -288,4 +288,113 @@ describe('ChatUseCase', () => {
       expect(guardrails.checkInput).not.toHaveBeenCalled();
     },
   );
+
+  it('reports Guardrails rejection and continues with the next question', async () => {
+    const interaction = createInteraction([
+      'entrada rechazada',
+      'pregunta válida',
+      null,
+    ]);
+    const stream = vi.fn().mockResolvedValue(createResponse('respuesta'));
+    const factory = {
+      create: vi.fn().mockReturnValue(createClient(stream)),
+    } as unknown as LlmClientFactory;
+    const guardrails = {
+      checkInput: vi.fn()
+        .mockReturnValueOnce({
+          safe: false,
+          sanitized: 'entrada rechazada',
+          code: 'PROMPT_INJECTION_DETECTED',
+          reason: 'Reformula la pregunta.',
+        })
+        .mockReturnValueOnce({
+          safe: true,
+          sanitized: 'pregunta válida',
+        }),
+    } as unknown as GuardrailsService;
+
+    const result = await new ChatUseCase(guardrails, factory).execute(
+      interaction,
+    );
+
+    expect(result).toEqual({ status: 'closed' });
+    expect(guardrails.checkInput).toHaveBeenCalledTimes(2);
+    expect(interaction.writeNotice).toHaveBeenCalledWith(
+      'Reformula la pregunta.',
+    );
+    expect(stream).toHaveBeenCalledTimes(1);
+    expect(stream).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prompt: 'pregunta válida',
+        history: [],
+      }),
+    );
+    expect(interaction.writeTurnUsage).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves partial output and confirmed history after a stream failure', async () => {
+    const interaction = createInteraction([
+      'pregunta fallida',
+      'pregunta posterior',
+      '/stats',
+      '/exit',
+    ]);
+    const requests: LlmRequest[] = [];
+    const stream = vi.fn().mockImplementation(async (request: LlmRequest) => {
+      requests.push(request);
+      if (requests.length === 1) {
+        await request.onChunk?.('fragmento parcial');
+        throw new Error('secret-token=never-show-this');
+      }
+      await request.onChunk?.('respuesta completa');
+      return createResponse('respuesta completa');
+    });
+    const factory = {
+      create: vi.fn().mockReturnValue(createClient(stream)),
+    } as unknown as LlmClientFactory;
+    const guardrails = {
+      checkInput: vi.fn((input: string) => ({
+        safe: true,
+        sanitized: input,
+      })),
+    } as unknown as GuardrailsService;
+
+    const result = await new ChatUseCase(guardrails, factory).execute(
+      interaction,
+    );
+
+    expect(result).toEqual({ status: 'exited' });
+    expect(interaction.writeChunk).toHaveBeenNthCalledWith(
+      1,
+      'fragmento parcial',
+    );
+    expect(interaction.writeChunk).toHaveBeenNthCalledWith(
+      2,
+      'respuesta completa',
+    );
+    expect(interaction.writeNotice).toHaveBeenCalledWith(
+      'La respuesta quedó incompleta. Causa: ocurrió un error inesperado.',
+    );
+    expect(interaction.writeNotice.mock.calls[0]?.[0]).not.toContain(
+      'secret-token',
+    );
+    expect(requests[0]).toMatchObject({
+      prompt: 'pregunta fallida',
+      history: [],
+    });
+    expect(requests[1]).toMatchObject({
+      prompt: 'pregunta posterior',
+      history: [],
+    });
+    expect(interaction.writeStats).toHaveBeenCalledWith({
+      turns: 1,
+      providerRequests: 1,
+      inputTokens: 8,
+      outputTokens: 7,
+      toolCallsLastTurn: 0,
+      toolsUsedLastTurn: [],
+      estimatedContextTokens: expect.any(Number),
+    });
+    expect(interaction.writeTurnUsage).toHaveBeenCalledTimes(1);
+  });
 });
