@@ -5,8 +5,6 @@ import {
   IngestRagUseCase,
   RagContextService,
   ImportLlmCatalogUseCase,
-  getGuardrailsConfig,
-  getLlmUsageConfig,
   GuardrailsUseCase,
   GuardrailsService,
   DEFAULT_READ_FILE_MAX_INPUT_LENGTH,
@@ -40,22 +38,27 @@ import { readFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  ENVIRONMENT_VARIABLES,
+  envs,
   loadEnvironment,
-  optionalEnv,
-  getRagConfig,
-  requiredEnv,
 } from "./shared/index.js";
 
 loadEnvironment();
 
-const guardrailsConfig = getGuardrailsConfig();
+const guardrailsConfig = {
+  maxInputLength: envs.guardrails.maxInputLength,
+  rateLimit: {
+    maxRequest: envs.guardrails.maxRequests,
+    windowMs: envs.guardrails.windowMs,
+  },
+};
 const guardrails = new GuardrailsService(guardrailsConfig);
 const guardrailsUseCase = new GuardrailsUseCase(guardrails, guardrailsConfig);
-const limiter = new LlmUsageLimiterService(getLlmUsageConfig());
+const limiter = new LlmUsageLimiterService({
+  maxRequests: envs.llm.usage.maxRequests,
+  windowMs: envs.llm.usage.windowMs,
+});
 const catalog = new SqliteLlmCatalogAdapter(
-  optionalEnv(ENVIRONMENT_VARIABLES.llmCatalogDbPath) ??
-    "data/llm-catalog.sqlite",
+  envs.database.catalog.path,
 );
 const tracker = new LlmUsageTrackerService(catalog);
 const selector = new LlmSelectorService(catalog);
@@ -99,8 +102,16 @@ const runAgenticLoopRag = async (
 
   try {
     // Validate RAG-only settings and credentials only after option 8 is selected.
-    const config = getRagConfig();
-    const apiKey = requiredEnv(ENVIRONMENT_VARIABLES.openAiApiKey);
+    const config = {
+      embeddingModel: envs.rag.embeddingModel,
+      databasePath: envs.database.rag.path,
+      topK: envs.rag.topK,
+      separator: envs.rag.separator,
+      extension: envs.rag.extension,
+      targetChunkSize: envs.rag.targetChunkSize,
+      chunkSizeTolerance: envs.rag.chunkSizeTolerance,
+    };
+    const apiKey = envs.providers.openai.requiredApiKey;
     const embeddingClient = new OpenAiClient(
       new OpenAI({ apiKey }),
       config.embeddingModel,

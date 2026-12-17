@@ -2,7 +2,7 @@ import OpenAI from 'openai';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { IngestRagUseCase, LlmUsageLimiterService, getLlmUsageConfig } from '../../application/index.js';
+import { IngestRagUseCase, LlmUsageLimiterService } from '../../application/index.js';
 import {
   FixedRagCorpusReader,
   OpenAiClient,
@@ -11,33 +11,38 @@ import {
   SqliteRagIndex,
 } from '../../infrastructure/index.js';
 import {
-  DEFAULT_RAG_EMBEDDING_MODEL,
-  ENVIRONMENT_VARIABLES,
-  getRagConfig,
+  envs,
   handleError,
   loadEnvironment,
-  optionalEnv,
-  requiredEnv,
 } from '../../shared/index.js';
 
 /** Runs the reusable RAG ingestion use case as a standalone command. */
 async function main(): Promise<void> {
   const scriptDirectory = dirname(fileURLToPath(import.meta.url));
   const projectRoot = resolve(scriptDirectory, '../../..');
-  loadEnvironment(resolve(projectRoot, '.env'));
+  loadEnvironment();
 
   let index: SqliteRagIndex | undefined;
 
   try {
     // Validate RAG settings and provider credentials only for this command.
-    const config = getRagConfig();
-    const embeddingModel =
-      optionalEnv(ENVIRONMENT_VARIABLES.openAiEmbeddingModel) ??
-      DEFAULT_RAG_EMBEDDING_MODEL;
-    const apiKey = requiredEnv(ENVIRONMENT_VARIABLES.openAiApiKey);
+    const config = {
+      embeddingModel: envs.rag.embeddingModel,
+      databasePath: envs.database.rag.path,
+      topK: envs.rag.topK,
+      separator: envs.rag.separator,
+      extension: envs.rag.extension,
+      targetChunkSize: envs.rag.targetChunkSize,
+      chunkSizeTolerance: envs.rag.chunkSizeTolerance,
+    };
+    const embeddingModel = config.embeddingModel;
+    const apiKey = envs.providers.openai.requiredApiKey;
     const databasePath = resolve(projectRoot, config.databasePath);
     const corpusPath = resolve(projectRoot, 'data/rag/sample_docs');
-    const limiter = new LlmUsageLimiterService(getLlmUsageConfig());
+    const limiter = new LlmUsageLimiterService({
+      maxRequests: envs.llm.usage.maxRequests,
+      windowMs: envs.llm.usage.windowMs,
+    });
 
     // Compose one provider client and one explicit SQLite connection for this run.
     const embeddingClient = new OpenAiClient(

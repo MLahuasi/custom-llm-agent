@@ -7,7 +7,7 @@ import type {
 import {
   AppError,
   createProviderError,
-  getLlmDefaults,
+  envs,
   LLM_ERROR_CODES,
   llmEmptyResponseError,
   llmInvalidLimitError,
@@ -65,7 +65,7 @@ export class GroqClient implements LlmClient {
     const messages: ChatCompletionMessageParam[] = [...mappedMessages.messages];
     normalizeOptionalLimit(request.maxTokens, 'maxTokens');
     normalizeOptionalLimit(request.maxTokensTools, 'maxTokensTools');
-    const defaults = getLlmDefaults();
+    const defaults = envs.llm.execution;
     const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       defaults.maxIterations,
@@ -182,7 +182,7 @@ export class GroqClient implements LlmClient {
     const textParts: string[] = [];
     const toolsUsed = new Set<string>();
     const seenToolCalls = new Set<string>();
-    const defaults = getLlmDefaults();
+    const defaults = envs.llm.execution;
     const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       defaults.maxIterations,

@@ -17,7 +17,6 @@ export {
 export {
   DEFAULT_LLM_MAX_REQUESTS,
   DEFAULT_LLM_USAGE_WINDOW_MS,
-  getLlmUsageConfig,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
 } from './usage/index.js';

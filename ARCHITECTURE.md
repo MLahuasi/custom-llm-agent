@@ -92,7 +92,7 @@ rules. Centralized error definitions and their usage rules are documented in
                          └──────────────────────┘
 
         ┌────────────────────────────────────────────────────┐
-        │ Shared: environment, errors and cross-cutting code │
+        │ Shared: configuration, errors and cross-cutting code│
         └────────────────────────────────────────────────────┘
 ```
 
@@ -114,9 +114,11 @@ Provider-specific behavior, supported operations, SDK mappings, streaming, tools
 limits, and metrics are documented in
 [`src/infrastructure/adapters/llm/README.md`](src/infrastructure/adapters/llm/README.md)
 and its provider READMEs. Each provider must have a separate adapter. Provider
-credentials are retrieved through `src/shared/utils/environment.ts` immediately
-before the relevant use case runs, and provider-specific request and error types
-must not cross into the domain.
+credentials are retrieved through the deferred provider groups in
+`src/shared/config/environment.ts` immediately before the relevant use case runs.
+That module is the only production component allowed to read the process
+environment; provider-specific request and error types must not cross into the
+domain.
 
 ## Persistence boundaries
 
@@ -153,7 +155,34 @@ against reintroducing the legacy `src/shared/utils/errors/` path.
 
 ## Environment configuration
 
-`.env` is local and ignored by Git. `.env.template` documents the required names without real secrets. `loadEnvironment` uses dotenv without overriding variables already present in the process. `optionalEnv` returns undefined for absent or blank values. `requiredEnv` throws `AppError` for absent or blank values. The menu session reads `GUARDRAIL_MAX_INPUT_LENGTH` (characters, default `8000`), `GUARDRAIL_MAX_REQUESTS` (requests, default `20`) and `GUARDRAIL_WINDOW_MS` (milliseconds, default `600000`) through validated application configuration readers. `LLM_MAX_REQUESTS` and `LLM_USAGE_WINDOW_MS` remain independent limits for LLM usage. `LLM_CATALOG_DB_PATH` selects the local catalog database and defaults to `data/llm-catalog.sqlite`.
+`.env` is local and ignored by Git; `.env.template` documents the existing
+configuration names without real secrets. `src/shared/config/environment.ts`
+exports the typed, deferred `envs` groups and `loadEnvironment`. Each application
+entry explicitly loads `.env` from the stable project root without overriding
+values already present in the process. Configuration is read only through this
+module in production; consumers use their relevant `envs` group rather than
+reading `process.env` or using generic environment helpers.
+
+```text
+Application entry (main / CLI script)
+        │ loadEnvironment() — stable project-root .env, no process override
+        ▼
+src/shared/config/environment.ts
+        │ deferred envs access; validate when the feature is used
+        ├── envs.providers.*       → provider selection and client factory
+        ├── envs.llm.*             → execution and usage limits
+        ├── envs.guardrails        → input and request limits
+        ├── envs.database.*        → catalog and RAG database paths
+        └── envs.app / envs.rag   → diagnostics and RAG behavior
+```
+
+The menu reads `GUARDRAIL_MAX_INPUT_LENGTH` (characters, default `8000`),
+`GUARDRAIL_MAX_REQUESTS` (requests, default `20`) and `GUARDRAIL_WINDOW_MS`
+(milliseconds, default `600000`) through `envs.guardrails`.
+`LLM_MAX_REQUESTS` and `LLM_USAGE_WINDOW_MS` remain independent LLM usage limits.
+`LLM_CATALOG_DB_PATH` selects the local catalog database and defaults to
+`data/llm-catalog.sqlite`. Provider credentials and RAG-specific settings are
+validated only when their corresponding feature is used.
 
 `APP_ENV=dev` enables logging original caught errors and their causes to the
 process console for development diagnostics. If the value is absent or anything
@@ -196,7 +225,7 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
 - Tool calls are executed in parallel with deterministic duplicate detection and
   results returned in original call order. Unknown, invalid, and failed tools
   produce safe model-facing results.
-- `LLM_MAX_ITERATIONS` and `LLM_MAX_TOOL_CALLS` are shared environment overrides, with positive defaults of `8` and `32`, exposed through `src/shared/utils/llm-config.ts`.
+- `LLM_MAX_ITERATIONS` and `LLM_MAX_TOOL_CALLS` are shared environment overrides, with positive defaults of `8` and `32`, exposed through `envs.llm.execution` in `src/shared/config/environment.ts`.
 - Provider error codes remain stable application constants; credentials, provider payloads, and internal error details are never exposed in normal CLI output. Original provider failures are available only in process-console diagnostics when `APP_ENV=dev`.
 - Development diagnostics are enabled only by the explicit `APP_ENV=dev` setting. Provider-normalization errors retain their original cause for this opt-in console logging; safe CLI summaries remain unchanged and no diagnostics are written to stderr outside development.
 - Error definitions, stable codes, normalization, and safe public summaries are

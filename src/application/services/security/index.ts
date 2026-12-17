@@ -10,7 +10,6 @@ export {
   DEFAULT_GUARDRAIL_WINDOW_MS,
   GuardrailsService,
   INJECTION_PATTERNS,
-  getGuardrailsConfig,
   preview,
   validatePrompt,
   writeGuardrailResult,

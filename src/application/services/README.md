@@ -32,8 +32,8 @@ Los SDKs permanecen aislados en `src/infrastructure/adapters/llm/`.
 `LlmSelectorService` consulta el `LlmCatalogReader`, conserva únicamente modelos
 activos de tipo `chat` y filtra los proveedores cuya configuración no está
 disponible. Devuelve selecciones ordenadas por proveedor y modelo sin importar
-ningún SDK. Las credenciales se comprueban mediante `optionalEnv` y nunca se
-incluyen en resultados o errores.
+ningún SDK. Las credenciales se consultan desde la configuración centralizada y
+nunca se incluyen en resultados o errores.
 
 El servicio no crea clientes. Un futuro caso de uso compone ambas piezas mediante
 inyección: obtiene una selección con `LlmSelectorService` y solicita cada cliente

@@ -13,7 +13,8 @@ preservan errores ya normalizados y no exponen payloads ni credenciales.
 
 - Inyectar el cliente del proveedor mediante el constructor.
 - Convertir requests, mensajes, tools, respuestas y errores en el contrato neutral.
-- Usar `getLlmDefaults()` para los límites compartidos de iteraciones y tools.
+- Usar `envs.llm.execution` para leer los límites compartidos de iteraciones y
+  tools desde `src/shared/config/environment.ts`.
 - Usar `maxTokensTools` para separar el límite de una respuesta directa del límite
   de las iteraciones que ejecutan tools.
 - Consumir el limiter inmediatamente antes de cada llamada física y registrar una

@@ -9,7 +9,7 @@ import {
   llmMaxIterationsExceededError,
   llmMaxToolCallsExceededError,
   llmStreamProviderError,
-  getLlmDefaults,
+  envs,
 } from '../../../../shared/index.js';
 import type {
   LlmClient,
@@ -60,7 +60,7 @@ export class GeminiClient implements LlmClient {
     const tools = mapTools(request.tools);
 
     // Validate shared limits at the adapter boundary before entering the loop.
-    const defaults = getLlmDefaults();
+    const defaults = envs.llm.execution;
     const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       defaults.maxIterations,
@@ -164,7 +164,7 @@ export class GeminiClient implements LlmClient {
       request.systemPrompt,
     );
     const tools = mapTools(request.tools);
-    const defaults = getLlmDefaults();
+    const defaults = envs.llm.execution;
     const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       defaults.maxIterations,

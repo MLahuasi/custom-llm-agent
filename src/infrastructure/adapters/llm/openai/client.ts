@@ -14,6 +14,7 @@ import {
   embeddingModelNotConfiguredError,
   embeddingProviderError,
   RAG_EMBEDDING_DIMENSIONS,
+  envs,
   llmEmptyResponseError,
   llmInvalidResponseError,
   llmMaxIterationsExceededError,
@@ -21,7 +22,6 @@ import {
   llmProviderResponseIncompleteError,
   llmStreamProviderError,
 } from '../../../../shared/index.js';
-import { getLlmDefaults } from '../../../../shared/index.js';
 import type {
   EmbeddingClient,
   LlmClient,
@@ -153,7 +153,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     );
     const tools = mapTools(request.tools);
     const input: ResponseInput = [...mappedMessages.input];
-    const llmDefaults = getLlmDefaults();
+    const llmDefaults = envs.llm.execution;
     const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       llmDefaults.maxIterations,
@@ -252,7 +252,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
     );
     const tools = mapTools(request.tools);
     const input: ResponseInput = [...mappedMessages.input];
-    const llmDefaults = getLlmDefaults();
+    const llmDefaults = envs.llm.execution;
     const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       llmDefaults.maxIterations,
@@ -470,7 +470,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       };
     } catch (error) {
       // Reveal the provider event and original failure only in explicit development mode.
-      if (process.env.APP_ENV?.trim() === 'dev') {
+      if (envs.app.environment === 'dev') {
         console.error('[OpenAI streaming trace]', {
           error,
           lastEvent,

@@ -10,7 +10,7 @@ import type {
 import {
   AppError,
   createProviderError,
-  getLlmDefaults,
+  envs,
   LLM_ERROR_CODES,
   llmEmptyResponseError,
   llmInvalidConfigurationError,
@@ -86,7 +86,7 @@ export class OllamaClient implements LlmClient {
     const tools = mapTools(request.tools);
     normalizeOptionalLimit(request.maxTokens, 'maxTokens');
     normalizeOptionalLimit(request.maxTokensTools, 'maxTokensTools');
-    const defaults = getLlmDefaults();
+    const defaults = envs.llm.execution;
     const maxIterations = normalizeLlmLimit(request.maxIterations, defaults.maxIterations, 'maxIterations');
     const maxToolCalls = normalizeLlmLimit(request.maxToolCalls, defaults.maxToolCalls, 'maxToolCalls');
     // Preserve conversation messages while Ollama requests tool results.
@@ -189,7 +189,7 @@ export class OllamaClient implements LlmClient {
     const tools = mapTools(request.tools);
     normalizeOptionalLimit(request.maxTokens, 'maxTokens');
     normalizeOptionalLimit(request.maxTokensTools, 'maxTokensTools');
-    const defaults = getLlmDefaults();
+    const defaults = envs.llm.execution;
     const maxIterations = normalizeLlmLimit(request.maxIterations, defaults.maxIterations, 'maxIterations');
     const maxToolCalls = normalizeLlmLimit(request.maxToolCalls, defaults.maxToolCalls, 'maxToolCalls');
     const messages: Message[] = [...mappedMessages.messages];

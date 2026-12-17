@@ -45,7 +45,8 @@ tracker.
   de entrada y cero tokens de salida; los métodos públicos devuelven solo vectores.
 
 Los límites compartidos de iteraciones y tools se leen mediante
-`getLlmDefaults()`, usando `LLM_MAX_ITERATIONS` y `LLM_MAX_TOOL_CALLS`.
+`envs.llm.execution` en `src/shared/config/environment.ts`, usando
+`LLM_MAX_ITERATIONS` y `LLM_MAX_TOOL_CALLS`.
 Los errores del SDK, las respuestas inválidas y las métricas inválidas se
 normalizan mediante las factories centrales a `AppError` sin filtrar
 credenciales ni payloads. Los códigos y mensajes compartidos están documentados

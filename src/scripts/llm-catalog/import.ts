@@ -9,11 +9,10 @@ import {
 } from "../../infrastructure/index.js";
 import {
   csvReadFailedError,
-  ENVIRONMENT_VARIABLES,
   catalogImportUsageMessage,
+  envs,
   handleError,
   loadEnvironment,
-  optionalEnv,
 } from "../../shared/index.js";
 
 /** Runs the non-interactive catalog import command. */
@@ -55,7 +54,7 @@ async function main(): Promise<void> {
 
     // Do not create or seed a catalog database until the source snapshot is valid.
     database = new SqliteLlmCatalogAdapter(
-      optionalEnv(ENVIRONMENT_VARIABLES.llmCatalogDbPath) ?? "data/llm-catalog.sqlite",
+      envs.database.catalog.path,
     );
     const importer = new ImportLlmCatalogUseCase(database);
 

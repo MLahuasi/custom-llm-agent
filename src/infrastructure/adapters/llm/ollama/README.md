@@ -5,7 +5,7 @@ host configurable:
 
 ```ts
 const client = new OllamaClient(
-  process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
+  envs.providers.ollama.baseUrl,
   'llama3.1',
   { temperature: 0.2 },
 );
@@ -38,7 +38,7 @@ resúmenes seguros; consulta
 - Los mensajes `assistant` y `tool` se conservan entre iteraciones.
 - Los resultados de tools usan `role: 'tool'` y `tool_name`.
 - Los límites compartidos de iteraciones y llamadas se leen mediante
-  `getLlmDefaults()`.
+  `envs.llm.execution` desde `src/shared/config/environment.ts`.
 - `prompt_eval_count` y `eval_count` se normalizan a tokens de entrada y salida;
   si faltan, el valor es `0`.
 - Cada llamada física consume el limiter y cada ejecución finalizada registra el

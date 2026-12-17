@@ -15,8 +15,7 @@ export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
   DEFAULT_GUARDRAIL_MAX_REQUESTS,
   DEFAULT_GUARDRAIL_WINDOW_MS,
-  getGuardrailsConfig,
-} from './guardrails-config.js';
+} from '../../../../shared/config/index.js';
 export {
   preview,
   validatePrompt,

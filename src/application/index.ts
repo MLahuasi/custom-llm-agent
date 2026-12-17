@@ -104,8 +104,6 @@ export {
   DEFAULT_LLM_MAX_REQUESTS,
   DEFAULT_LLM_USAGE_WINDOW_MS,
   executeToolCalls,
-  getGuardrailsConfig,
-  getLlmUsageConfig,
   GuardrailsService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,

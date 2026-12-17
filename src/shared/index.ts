@@ -92,11 +92,11 @@ export type {
   SafeErrorSummary,
 } from "./errors/index.js";
 export {
-  ENVIRONMENT_VARIABLES,
-  type EnvironmentVariableName,
+  envs,
   loadEnvironment,
-  optionalEnv,
-  requiredEnv,
+  type EnvironmentConfig,
+} from "./config/index.js";
+export {
   SUPPORTED_LLM_PROVIDERS,
   DEFAULT_LLM_MAX_ITERATIONS,
   DEFAULT_LLM_MAX_TOOL_CALLS,
@@ -109,8 +109,4 @@ export {
   DEFAULT_RAG_SEPARATOR,
   DEFAULT_RAG_TARGET_CHUNK_SIZE,
   DEFAULT_RAG_TOP_K,
-  getRagConfig,
-  type RagConfig,
-  getLlmDefaults,
-  type LlmDefaults,
 } from "./utils/index.js";
