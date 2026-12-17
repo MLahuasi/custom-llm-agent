@@ -7,7 +7,7 @@ Esta carpeta contiene implementaciones de puertos para sistemas externos.
 - [`llm/README.md`](llm/README.md): adaptadores de Anthropic, Gemini, Groq,
   Ollama y OpenAI.
 - [`persistence/README.md`](persistence/README.md): adaptadores de SQLite y
-  almacenamiento vectorial previsto.
+  almacenamiento vectorial RAG.
 - [`tools/filesystem/`](tools/filesystem/): acciones de custom tools de archivos,
   acotadas por una raíz y límites inyectados.
 - [`rag/`](rag/): lectura del corpus Markdown fijo con contención de symlinks.

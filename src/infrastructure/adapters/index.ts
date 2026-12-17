@@ -14,6 +14,11 @@ export {
   SqliteLlmCatalogAdapter,
 } from './persistence/index.js';
 export {
+  RAG_EMBEDDING_DIMENSIONS,
+  RAG_SCHEMA_VERSION,
+  SqliteRagIndex,
+} from './persistence/index.js';
+export {
   EXCLUDED_DIRECTORY_NAMES,
   FIND_FILE_DEFINITION,
   FileSystemToolActions,

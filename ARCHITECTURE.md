@@ -121,8 +121,8 @@ must not cross into the domain.
 ## Persistence boundaries
 
 See [`src/infrastructure/adapters/persistence/README.md`](src/infrastructure/adapters/persistence/README.md)
-for persistence technologies and module rules. The LLM catalog is the current
-functional persistence exception; RAG persistence remains out of scope.
+for persistence technologies and module rules. The LLM catalog and RAG vector
+index are the current functional persistence adapters.
 
 The catalog source of truth is the versioned CSV under `data/`. The SQLite adapter
 creates `llm_models` and `llm_catalog_state`, tracks schema compatibility through
@@ -273,3 +273,4 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
 - `OLLAMA_BASE_URL` is the current Ollama host setting. `OLLAMA_API_KEY` remains optional and is applied only as a Bearer header through an infrastructure fetch wrapper when configured. `OPENAI_EMBEDDING_MODEL` is optional; chat remains available without it and embeddings fail with `EMBEDDING_MODEL_NOT_CONFIGURED`.
 - The LLM catalog uses the versioned CSV files as its editable source of truth and SQLite as its local query projection. Interactive and non-interactive imports share the same application use case, preview, validation and atomic transaction.
 - `LlmUsageTrackerService` receives the catalog reader through dependency injection and freezes the input/output prices at record time; missing prices remain `null` and `PRICING` is not maintained as a parallel table.
+- RAG persistence is isolated in `src/infrastructure/adapters/persistence/rag/` and implements the neutral application `RagIndex` port. The index is a separate SQLite file, versioned independently from the model catalog, and stores 1536-dimensional `text-embedding-3-small` vectors in `sqlite-vec` with cosine distance. Complete corpus replacement is synchronous and transactional; failures roll back without removing the previous index, and incompatible schema/model metadata is rejected without automatic deletion. Context7 evidence: the official sqlite-vec documentation describes vec0 `float[N] distance_metric=cosine`, KNN queries using `MATCH` with `k`, and `Float32Array` bindings; better-sqlite3 documents synchronous transaction callbacks that commit on return and roll back on throw. The design uses these APIs and keeps all SQL, connection lifecycle, and row mapping in infrastructure; a second database abstraction or SQL in application was rejected to preserve the approved ports-and-adapters boundary.

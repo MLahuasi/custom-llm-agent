@@ -11,7 +11,7 @@ la atomicidad de las transacciones.
 ## Tecnologías previstas
 
 - SQLite mediante `better-sqlite3`.
-- Vectores mediante `sqlite-vec` para casos de uso RAG futuros.
+- Vectores mediante `sqlite-vec` para el índice local RAG.
 
 ## Catálogo LLM
 
@@ -30,9 +30,20 @@ transacción. Si falla una fila o el parsing, SQLite revierte la operación comp
 Los modelos omitidos se conservan como inactivos para mantener trazabilidad.
 `tool_calling` se persiste como una capacidad booleana del modelo.
 
+## Índice RAG
+
+`rag/` implementa el puerto `RagIndex` con una base de datos independiente en
+`data/rag/rag-vectors.sqlite`. El esquema versionado conserva chunks, vectores y
+metadatos del modelo; los vectores usan 1536 dimensiones y distancia coseno.
+La reingesta reemplaza el contenido completo mediante una única transacción y
+devuelve distancias coseno sin transformarlas en scores. Si el esquema o el
+modelo persistido no coincide, el adaptador rechaza el índice sin eliminarlo.
+`SqliteRagIndex.close()` cierra explícitamente la conexión.
+
 ## Reglas
 
 - La infraestructura implementa puertos definidos fuera de esta carpeta.
 - Las decisiones de almacenamiento no deben aparecer en el dominio.
 - Las conexiones y recursos deben tener un ciclo de vida explícito.
-- RAG y persistencia funcional se implementarán en specs posteriores.
+- Los casos de uso acceden a RAG únicamente mediante el puerto neutral; SQL,
+  conexiones y extracción de filas permanecen en `persistence/rag/`.

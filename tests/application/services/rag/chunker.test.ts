@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { chunkDocuments } from '../../../../src/application/index.js';
+import { RAG_ERROR_CODES } from '../../../../src/shared/index.js';
 
 describe('RAG Markdown chunking', () => {
   it('preserves headings, source metadata and deterministic positions', () => {
@@ -68,6 +69,6 @@ describe('RAG Markdown chunking', () => {
         tolerance: 0.1,
         separator: '##',
       }),
-    ).toThrow('RAG chunking configuration is invalid.');
+    ).toThrow(expect.objectContaining({ code: RAG_ERROR_CODES.invalidConfiguration }));
   });
 });

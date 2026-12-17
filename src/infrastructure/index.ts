@@ -7,6 +7,11 @@ export {
   OpenAiClient,
 } from './adapters/index.js';
 export {
+  RAG_EMBEDDING_DIMENSIONS,
+  RAG_SCHEMA_VERSION,
+  SqliteRagIndex,
+} from './adapters/index.js';
+export {
   DEFAULT_LLM_CATALOG_SEED_PATH,
   LLM_CATALOG_CSV_HEADERS,
   parseLlmCatalogCsv,

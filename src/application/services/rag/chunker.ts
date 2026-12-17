@@ -1,4 +1,5 @@
 import type { RagChunk, RagDocument } from '../../ports/index.js';
+import { invalidRagConfigurationError } from '../../../shared/index.js';
 
 /** Configuration for deterministic paragraph-based RAG chunking. */
 export interface RagChunkingOptions {
@@ -185,6 +186,6 @@ function validateOptions(options: RagChunkingOptions): void {
     options.tolerance > 1 ||
     options.separator.trim().length === 0
   ) {
-    throw new TypeError('RAG chunking configuration is invalid.');
+    throw invalidRagConfigurationError();
   }
 }
