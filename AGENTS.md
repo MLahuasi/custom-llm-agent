@@ -76,6 +76,15 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - `src/presentation/cli/usage-utils.ts` receives limiter and tracker services explicitly; it must not create hidden singletons.
 - Keep the common presentation for menu options 1–11 coordinated by `menu.ts`. Use `display-utils.ts` for TTY-only visible-area clearing and heading rendering; do not clear on invalid input, exit, return, or submenus, and do not reset shared session services.
 - Use `writeLlmUsage(usage, write)` from `usage-utils.ts` for the per-call metrics block in all LLM CLI cases, including each successful Chat turn. Do not duplicate its fields/separators or mix session totals into it; show it only after a successful completion.
+- Use the shared `writeStats`, `writeTools`, `writeHistory`, `writeUsage`, and
+  `writeSummary` functions from `src/presentation/cli/conversation-utils.ts` for
+  conversational CLI presentation. Chat and Agentic Loop delegate to the helpers
+  for the capabilities they expose; do not duplicate their formatting in adapters.
+- Use `writeGuardrailRejection(guardrail, write)` from
+  `src/presentation/cli/guardrails-utils.ts` for rejected prompts in Simple Call,
+  System Prompt, Streaming Response, Read File, Chat and Agentic Loop. Keep the
+  no-LLM notice, optional policy metadata and safe previews consistent; do not
+  format these rejections independently in each case.
 - LLM adapter behavior, provider mappings, streaming, tools, limits, embeddings,
   and metrics are documented in `src/infrastructure/adapters/llm/README.md` and
   the provider-specific README files. The limiter/tracker rules described there
@@ -128,6 +137,11 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - Chat stream failures use `getSafeErrorSummary`, preserve already-written chunks,
   allow another turn, and must not emit final metrics or add failed turns to
   conversation history.
+- Chat's statistics, global usage and summary presentation uses the shared
+  conversation CLI helpers without changing its commands or behavior.
+- Chat and Agentic Loop pass rejected prompt details through their interaction
+  ports to the shared CLI Guardrails rejection presenter; use cases do not format
+  terminal rejection messages.
 - `CHAT_DOCUMENTATION_ASSISTANT_PROMPT` belongs only to the Chat use-case module;
   it must not imply tools or filesystem access. `ChatCliInteraction` reuses the
   shared selector, readline, output, limiter and tracker, applies TTY-only ANSI

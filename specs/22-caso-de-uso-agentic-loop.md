@@ -16,6 +16,8 @@
 - Reutilizar el registro y las cuatro tools filesystem existentes.
 - Incorporar `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y el alias `/salida`.
 - Aplicar errores centralizados y recuperación por turno.
+- Extraer la presentación reutilizable de estadísticas, tools, historial, consumo global y resumen a utilidades CLI compartidas; usarlas en Chat y Agentic Loop donde sus capacidades apliquen.
+- Centralizar la presentación de rechazos de Guardrails en un componente CLI reutilizable para Simple Call, System Prompt, Streaming Response, Read File, Chat y Agentic Loop.
 - Añadir pruebas sin red ni credenciales y actualizar documentación.
 
 **Fuera de alcance (para specs futuras):**
@@ -24,7 +26,7 @@
 - Nuevas tools, escritura de archivos, ejecución de comandos y acceso de red mediante tools.
 - Nuevas dependencias o variables de entorno.
 - Trazas visibles de ejecución de herramientas.
-- Cambios funcionales en Chat u opciones `8–10`.
+- Cambios funcionales en Chat u opciones `8–10`; Chat solo delegará las presentaciones compartidas de estadísticas, consumo y resumen sin alterar su comportamiento.
 - Un segundo motor de ejecución de herramientas.
 
 ## Modelo de datos y organización
@@ -41,6 +43,9 @@ El resultado de sesión distinguirá `cancelled`, `closed` y `exited`.
 | `src/application/use-cases/agentic-loop/prompts/documentation-assistant.prompt.ts` | Definir el prompt exclusivo del caso con instrucciones de tools.  |
 | `src/application/ports/agentic-loop/agentic-loop-interaction.port.ts`              | Desacoplar entrada, streaming y presentación.                     |
 | `src/presentation/cli/agentic-loop.ts`                                             | Implementar `AgenticLoopCliInteraction`.                          |
+| `src/presentation/cli/conversation-utils.ts`                                       | Centralizar la presentación reutilizable de estadísticas, tools, historial, consumo global y resumen. |
+| `src/presentation/cli/guardrails-utils.ts`                                         | Presentar uniformemente rechazos de prompts sin realizar llamadas LLM. |
+| `src/presentation/cli/chat.ts`                                                    | Reutilizar las utilidades compartidas de estadísticas, consumo y resumen sin cambiar el comportamiento de Chat. |
 | `src/presentation/cli/menu.ts`                                                     | Conectar la opción `7` y actualizar su descripción.               |
 | `src/main.ts`                                                                      | Componer el registro restringido e inyectar `AgenticLoopUseCase`. |
 
@@ -91,6 +96,8 @@ Se reconocen coincidencias exactas en minúsculas después de aplicar `trim`.
 Los comandos no pasan por Guardrails ni se incorporan al historial.
 
 `/history` no muestra el prompt de sistema, argumentos, resultados internos de tools ni turnos fallidos. Si no hay turnos confirmados, informa que el historial está vacío. La presentación de mensajes completos constituye una excepción solicitada expresamente a la política general de no mostrar prompts completos.
+
+Todos los casos que devuelven un rechazo de Guardrails presentan el mismo bloque reutilizable: separador gris, aviso de rechazo, confirmación de que no hubo llamada LLM, metadatos disponibles y vistas previas seguras de razón y prompt sanitizado. Esto aplica a Simple Call, System Prompt, Streaming Response, Read File, Chat y Agentic Loop.
 
 Ctrl+C, EOF y cierre de readline mantienen el cierre actual de la aplicación.
 
@@ -149,7 +156,7 @@ Se adaptarán raíz, rutas y ejemplos al ámbito exclusivo de `src/`. No se modi
 2. Implementar `AgenticLoopUseCase` con conversación, streaming y registro inyectado.
 3. Incorporar los comandos y pruebas de sus efectos sobre estado y consumo.
 4. Incorporar recuperación y pruebas de fallos, historial confirmado y salida parcial.
-5. Implementar el adaptador CLI siguiendo la presentación de Chat.
+5. Implementar el adaptador CLI siguiendo la presentación de Chat; extraer utilidades reutilizables para estadísticas, tools, historial, consumo global, resumen y rechazos de Guardrails; adoptarlas en los casos conversacionales y de prompt aplicables.
 6. Componer las tools restringidas a `src/` y conectar la opción `7`, con pruebas de navegación y seguridad.
 7. Actualizar `README.md`, `AGENTS.md`, `ARCHITECTURE.md` y los README de módulos afectados.
 
@@ -169,6 +176,8 @@ Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 - [ ] `/history` muestra únicamente mensajes completos de turnos confirmados.
 - [ ] `/tools` refleja las definiciones del registro, sin catálogo duplicado.
 - [ ] `/clear` no reinicia limiter ni tracker globales.
+- [ ] Las presentaciones de estadísticas, tools, historial, consumo global y resumen se centralizan en utilidades CLI reutilizables; Chat y Agentic Loop las usan donde corresponde, sin cambiar el comportamiento de Chat.
+- [ ] Todos los casos de uso que rechazan un prompt presentan el bloque común de Guardrails, incluyendo su vista previa sanitizada, sin llamar al LLM.
 - [ ] Entradas vacías y comandos desconocidos no llaman al LLM.
 - [ ] Los fallos conservan historial confirmado y salida parcial, permitiendo continuar.
 - [ ] No se muestran métricas por turno ni detalles internos de errores.
@@ -186,6 +195,8 @@ Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 - **Sí:** consumo global mediante `/usage`; **no:** métricas por turno.
 - **Sí:** límites explícitos por composición; **no:** nuevas variables de entorno.
 - **Sí:** recuperación y límites existentes; **no:** trazas visibles ni reintentos automáticos.
+- **Sí:** helpers de presentación compartidos en los casos conversacionales; Chat adopta estadísticas, consumo global y resumen sin cambios visibles, y Agentic Loop usa además tools e historial. **No:** propagar comandos o capacidades específicas a casos no conversacionales.
+- **Sí:** un único componente CLI para el rechazo de Guardrails en los seis casos de uso que procesan prompts; **no:** mantener variantes de formato por caso.
 
 **Evidencia:** código de referencia y prompt proporcionados, módulos locales de Chat, conversaciones y filesystem, y documentación de Node.js consultada mediante Context7 sobre resolución relativa a módulos y canonicalización de rutas.
 

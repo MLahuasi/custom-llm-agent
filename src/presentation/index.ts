@@ -61,3 +61,15 @@ export {
   ChatCliInteraction,
   type ChatCliInteractionDependencies,
 } from './cli/index.js';
+export {
+  writeHistory,
+  writeStats,
+  writeSummary,
+  writeTools,
+  writeUsage,
+} from './cli/index.js';
+export { writeGuardrailRejection } from './cli/index.js';
+export {
+  AgenticLoopCliInteraction,
+  type AgenticLoopCliInteractionDependencies,
+} from './cli/index.js';

@@ -1,5 +1,6 @@
 import type { LlmMessage, LlmSelection, LlmToolDefinition } from '../llm/index.js';
 import type { ConversationStats } from '../../services/conversation/index.js';
+import type { GuardrailResult } from '../../services/index.js';
 
 /** Provides the user interactions required by an Agentic Loop session. */
 export interface AgenticLoopInteractionPort {
@@ -38,6 +39,12 @@ export interface AgenticLoopInteractionPort {
    * @param message Safe notice selected by the application flow.
    */
   writeNotice(message: string): void;
+
+  /** Presents the complete safe rejection block for a Guardrails decision.
+   *
+   * @param guardrail Rejected prompt details from the shared Guardrails service.
+   */
+  writeGuardrailRejection(guardrail: GuardrailResult): void;
 
   /** Presents local conversation statistics.
    *

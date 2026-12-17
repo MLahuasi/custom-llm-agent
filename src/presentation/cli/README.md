@@ -57,6 +57,12 @@ payloads arbitrarios de excepciones.
   conservar la salida parcial ante fallos.
 - Adaptar `ChatInteractionPort` mediante `ChatCliInteraction`, reutilizando
   selector, readline, output, limiter y tracker compartidos.
+- Centralizar la presentación de estadísticas, catálogo de tools, historial,
+  consumo global y resumen en `conversation-utils.ts`; los adaptadores de Chat y
+  Agentic Loop delegan en estas funciones para las capacidades que implementan.
+- Usar `writeGuardrailRejection()` de `guardrails-utils.ts` en todos los casos
+  LLM que rechazan prompts; el bloque es común y limita las vistas de texto con
+  `preview()`.
 - Presentar las etiquetas `yo:` y `agente:` en verde/rojo únicamente cuando la
   salida es una terminal; transmitir chunks una sola vez y usar `writeLlmUsage`
   para métricas por turno y `printLlmUsage` para consumo global.

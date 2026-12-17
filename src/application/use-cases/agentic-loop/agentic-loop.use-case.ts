@@ -4,7 +4,6 @@ import type {
 } from '../../ports/index.js';
 import type {
   CustomToolRegistry,
-  GuardrailResult,
   GuardrailsService,
 } from '../../services/index.js';
 import { ConversationService } from '../../services/index.js';
@@ -100,7 +99,7 @@ export class AgenticLoopUseCase {
 
       const guardrail = this.guardrails.checkInput(input);
       if (!guardrail.safe) {
-        this.writeGuardrailNotice(interaction, guardrail);
+        interaction.writeGuardrailRejection(guardrail);
         continue;
       }
 
@@ -126,17 +125,4 @@ export class AgenticLoopUseCase {
     }
   }
 
-  /** Reports a safe policy reason for a rejected prompt.
-   *
-   * @param interaction Port used to present the rejection.
-   * @param guardrail Rejection returned by the shared guardrails service.
-   */
-  private writeGuardrailNotice(
-    interaction: AgenticLoopInteractionPort,
-    guardrail: GuardrailResult,
-  ): void {
-    interaction.writeNotice(
-      guardrail.reason ?? 'La pregunta fue rechazada por Guardrails.',
-    );
-  }
 }

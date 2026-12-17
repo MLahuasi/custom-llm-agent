@@ -56,6 +56,7 @@ function createInteraction(
     beginResponse: vi.fn(),
     writeChunk: vi.fn(),
     writeNotice: vi.fn(),
+    writeGuardrailRejection: vi.fn(),
     writeStats: vi.fn(),
     writeTools: vi.fn(),
     writeHistory: vi.fn(),
@@ -333,8 +334,11 @@ describe("AgenticLoopUseCase commands", () => {
     ).execute(interaction);
 
     expect(result).toEqual({ status: "exited" });
-    expect(interaction.writeNotice).toHaveBeenCalledWith(
-      "Reformula la pregunta.",
+    expect(interaction.writeGuardrailRejection).toHaveBeenCalledWith(
+      expect.objectContaining({
+        safe: false,
+        reason: "Reformula la pregunta.",
+      }),
     );
     expect(stream).toHaveBeenCalledTimes(1);
     expect(stream).toHaveBeenCalledWith(
