@@ -92,9 +92,13 @@ export type {
   SafeErrorSummary,
 } from "./errors/index.js";
 export {
+  envs,
+  loadEnvironment,
+  type EnvironmentConfig,
+} from "./config/index.js";
+export {
   ENVIRONMENT_VARIABLES,
   type EnvironmentVariableName,
-  loadEnvironment,
   optionalEnv,
   requiredEnv,
   SUPPORTED_LLM_PROVIDERS,
