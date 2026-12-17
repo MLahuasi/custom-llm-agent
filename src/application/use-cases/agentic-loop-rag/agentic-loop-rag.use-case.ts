@@ -115,7 +115,6 @@ export class AgenticLoopRagUseCase {
         continue;
       }
 
-      interaction.beginResponse(guardrail.sanitized);
       let retrieval;
       try {
         // Retrieve before sending; an empty index must not embed, call chat or confirm a turn.
@@ -136,6 +135,7 @@ export class AgenticLoopRagUseCase {
       }
 
       interaction.writeSources(retrieval.results);
+      interaction.beginResponse(guardrail.sanitized);
       currentContext = retrieval.context;
       try {
         // ConversationService confirms the sanitized question only after a completed stream.

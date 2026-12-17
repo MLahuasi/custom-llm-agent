@@ -83,6 +83,26 @@ describe('CLI LLM selector', () => {
     expect(text).toContain('tool_calling=yes');
   });
 
+  it('restricts provider options when an allowlist is configured', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const promise = runLlmSelector({
+      selector: createSelector() as never,
+      input,
+      output,
+      providerFilter: ['openai'],
+    });
+
+    input.write('1\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('2\n');
+
+    await expect(promise).resolves.toEqual({ provider: 'openai', model: 'gpt-pro' });
+    const text = output.read()?.toString() ?? '';
+    expect(text).toContain('\u001B[32m1\u001B[0m. openai');
+    expect(text).not.toContain('\u001B[32m1\u001B[0m. anthropic');
+  });
+
   it('returns null when the user cancels', async () => {
     const input = new PassThrough();
     const output = new PassThrough();

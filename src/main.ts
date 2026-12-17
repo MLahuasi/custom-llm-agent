@@ -1,4 +1,9 @@
+import OpenAI from "openai";
 import {
+  AgenticLoopRagUseCase,
+  type AgenticLoopRagResult,
+  IngestRagUseCase,
+  RagContextService,
   ImportLlmCatalogUseCase,
   getGuardrailsConfig,
   getLlmUsageConfig,
@@ -6,6 +11,7 @@ import {
   GuardrailsService,
   DEFAULT_READ_FILE_MAX_INPUT_LENGTH,
   AgenticLoopUseCase,
+  type AgenticLoopRagInteractionPort,
   ChatUseCase,
   LlmSelectorService,
   LlmUsageLimiterService,
@@ -21,6 +27,9 @@ import {
   parseLlmCatalogCsv,
   SqliteLlmCatalogAdapter,
   createFileSystemToolRegistry,
+  FixedRagCorpusReader,
+  OpenAiClient,
+  SqliteRagIndex,
 } from "./infrastructure/index.js";
 import {
   runMenu,
@@ -34,6 +43,8 @@ import {
   ENVIRONMENT_VARIABLES,
   loadEnvironment,
   optionalEnv,
+  getRagConfig,
+  requiredEnv,
 } from "./shared/index.js";
 
 loadEnvironment();
@@ -68,6 +79,7 @@ const sourceDirectory =
   basename(mainDirectory) === "dist"
     ? resolve(mainDirectory, "..", "src")
     : mainDirectory;
+const projectRoot = resolve(sourceDirectory, "..");
 const agenticLoopTools = createFileSystemToolRegistry({
   projectRoot: sourceDirectory,
   maxFileSize: 1_048_576,
@@ -80,6 +92,57 @@ const agenticLoopUseCase = new AgenticLoopUseCase(
   llmFactory,
   agenticLoopTools,
 );
+const runAgenticLoopRag = async (
+  interaction: AgenticLoopRagInteractionPort,
+): Promise<AgenticLoopRagResult> => {
+  let ragIndex: SqliteRagIndex | undefined;
+
+  try {
+    // Validate RAG-only settings and credentials only after option 8 is selected.
+    const config = getRagConfig();
+    const apiKey = requiredEnv(ENVIRONMENT_VARIABLES.openAiApiKey);
+    const embeddingClient = new OpenAiClient(
+      new OpenAI({ apiKey }),
+      config.embeddingModel,
+      config.embeddingModel,
+      undefined,
+      { limiter, tracker },
+    );
+    ragIndex = new SqliteRagIndex(
+      resolve(projectRoot, config.databasePath),
+      config.embeddingModel,
+    );
+    const corpusReader = new FixedRagCorpusReader(
+      resolve(projectRoot, "data/rag/sample_docs"),
+    );
+    const ingestion = new IngestRagUseCase(
+      corpusReader,
+      embeddingClient,
+      ragIndex,
+      {
+        targetChunkSize: config.targetChunkSize,
+        tolerance: config.chunkSizeTolerance,
+        separator: config.separator,
+      },
+      config.embeddingModel,
+    );
+    const ragContext = new RagContextService(
+      ragIndex,
+      embeddingClient,
+      config.topK,
+    );
+    const useCase = new AgenticLoopRagUseCase(
+      guardrails,
+      llmFactory,
+      ragContext,
+      ingestion,
+    );
+    return await useCase.execute(interaction);
+  } finally {
+    // Keep the RAG database connection scoped to the selected session.
+    ragIndex?.close();
+  }
+};
 const catalogImporter = new ImportLlmCatalogUseCase(catalog);
 
 const loadCatalogSnapshot = async (
@@ -110,6 +173,7 @@ try {
     readFileUseCase,
     chatUseCase,
     agenticLoopUseCase,
+    runAgenticLoopRag,
     selector,
     limiter,
     tracker,

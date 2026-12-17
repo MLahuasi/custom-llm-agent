@@ -24,6 +24,8 @@ export interface LlmSelectorDependencies {
   readonly input?: Readable;
   readonly output?: Writable;
   readonly readline?: ReadlineInterface;
+  /** Optional allowlist restricting providers shown in this selection flow. */
+  readonly providerFilter?: readonly string[];
 }
 
 /** Runs the provider and model selection flow without creating an LLM client.
@@ -64,6 +66,7 @@ export async function runLlmSelector(
     // Ask for a provider first so the model list can be narrowed deterministically.
     const provider = await chooseProvider(
       dependencies.selector,
+      dependencies.providerFilter,
       readline,
       closedPromise,
       output,
@@ -106,11 +109,17 @@ export async function runLlmSelector(
  */
 async function chooseProvider(
   selector: LlmSelectorService,
+  providerFilter: readonly string[] | undefined,
   readline: ReadlineInterface,
   closedPromise: Promise<void>,
   output: Writable,
 ): Promise<string | null> {
-  const providers = selector.listAvailableProviders();
+  const allowedProviders = providerFilter === undefined
+    ? undefined
+    : new Set(providerFilter);
+  const providers = selector
+    .listAvailableProviders()
+    .filter((provider) => allowedProviders === undefined || allowedProviders.has(provider));
   if (providers.length === 0) {
     throw selectionUnavailableError();
   }

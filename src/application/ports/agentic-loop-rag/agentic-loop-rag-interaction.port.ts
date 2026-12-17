@@ -23,7 +23,7 @@ export interface AgenticLoopRagInteractionPort {
   /** Displays a compact command reminder after a completed answer. */
   showTurnCommands(): void;
 
-  /** Starts presenting a response before its sources and stream are written.
+  /** Starts presenting a response after sources are shown and before streaming.
    *
    * @param question Sanitized question being answered.
    */

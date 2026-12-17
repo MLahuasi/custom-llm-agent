@@ -70,6 +70,14 @@ export {
 } from './cli/index.js';
 export { writeGuardrailRejection } from './cli/index.js';
 export {
+  writeRagIngestResult,
+  writeRagSources,
+} from './cli/index.js';
+export {
   AgenticLoopCliInteraction,
   type AgenticLoopCliInteractionDependencies,
+} from './cli/index.js';
+export {
+  AgenticLoopRagCliInteraction,
+  type AgenticLoopRagCliInteractionDependencies,
 } from './cli/index.js';

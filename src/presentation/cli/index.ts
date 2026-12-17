@@ -71,7 +71,12 @@ export {
   writeUsage,
 } from './conversation-utils.js';
 export { writeGuardrailRejection } from './guardrails-utils.js';
+export { writeRagIngestResult, writeRagSources } from './rag-utils.js';
 export {
   AgenticLoopCliInteraction,
   type AgenticLoopCliInteractionDependencies,
 } from './agentic-loop.js';
+export {
+  AgenticLoopRagCliInteraction,
+  type AgenticLoopRagCliInteractionDependencies,
+} from './agentic-loop-rag.js';
