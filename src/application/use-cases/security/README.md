@@ -1,6 +1,6 @@
 # Security - Guardrails
 
-[← Volver al README principal](../../../README.md)
+[← Volver al README principal](../../../../README.md)
 
 La opción `1. Security - Guardrails` presenta el submenú `Ejemplos`, `Validar
 Prompt` y `Volver`. Permite inspeccionar sanitización de caracteres, detección

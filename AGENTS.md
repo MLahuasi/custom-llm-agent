@@ -4,7 +4,7 @@
 
 This repository contains a private Node.js ESM console application written in TypeScript. Its current entrypoint is `src/main.ts`, and the compiled entrypoint is `dist/main.js`.
 
-The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, centralized error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Chat, Agentic Loop with tools, Simple Call, System Prompt, Streaming Response and Read File use cases plus provisional options. RAG and the remaining menu calls remain out of scope until later approved specs.
+The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, centralized error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Chat, Agentic Loop with tools, Agentic Loop with RAG, Simple Call, System Prompt, Streaming Response and Read File use cases plus provisional options.
 
 ## Runtime and package manager
 
@@ -25,6 +25,7 @@ npm run typecheck
 npm test
 npm run test:watch
 npm run catalog:import -- <ruta-csv>
+npm run ingest
 ```
 
 `npm run dev` executes `src/main.ts` through `tsx`. `npm run build` compiles `src/` to `dist/`. `npm run start` executes `dist/main.js`. Vitest tests are located under `tests/` and use `.test.ts` filenames.
@@ -69,6 +70,14 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - Guardrails is heuristic and does not replace complete security policies, authentication, authorization, secret detection, or specialized moderation. Read [`src/application/services/security/README.md`](src/application/services/security/README.md) for its scope and composition rules.
 - Keep `validatePrompt`, `writeGuardrailResult`, and `preview` in the reusable security module. Presentation code must not expose complete user prompts, regexes, credentials, or internal exception details.
 - `LlmUsageTrackerService` must preserve unknown costs as `null`, not zero, and must freeze catalog prices in each in-memory usage record.
+- RAG configuration is validated only when the RAG command or option 8 is used; unrelated menu cases remain usable without OpenAI credentials or a compatible vector index.
+- The RAG corpus is fixed at `data/rag/sample_docs/`, with only top-level `.md` files. Resolve its location and relative `RAG_DB_PATH` from the stable project root, never from `process.cwd()`; do not introduce `RAG_DOCS_PATH` or recursive ingestion.
+- Use only `text-embedding-3-small` with 1536 dimensions. Keep `RAG_DB_PATH`, `RAG_TOP_K`, `RAG_SEPARATOR`, `RAG_EXTENSION`, `RAG_TARGET_CHUNK_SIZE` and `RAG_CHUNK_SIZE_TOLERANCE` documented in `.env.template`; preserve the separate RAG and LLM catalog databases.
+- `/ingest` and `npm run ingest` must invoke the same `IngestRagUseCase`. Read and chunk the entire corpus, generate and validate all embeddings before requesting atomic full-index replacement; empty input or an earlier failure must preserve the previous index. Never hold an SQLite transaction open during provider calls.
+- Keep all RAG SQLite connections, SQL, schema checks and row extraction in `src/infrastructure/adapters/persistence/rag/`; application code accesses `RagIndex` only through neutral ports. Reject incompatible schema/model metadata without automatic deletion and close database connections explicitly.
+- `RagContextService` checks index availability before generating a query embedding, keeps raw cosine distances, applies no relevance threshold, and labels context with source and section. Treat retrieved documents as untrusted data; do not expose RAG filesystem access or tools.
+- `AgenticLoopRagUseCase` must reuse `ConversationService`, `GuardrailsService`, the shared LLM factory, limiter and tracker. Add retrieved context only to the current request, keep it out of confirmed history, and preserve failed-turn/partial-stream behavior. `/clear` resets only local conversation state; `/usage` includes embeddings.
+- RAG prompts live under `src/application/use-cases/agentic-loop-rag/prompt/`. The OpenAI-only selector, source/ingestion presentation and menu option 8 reuse existing CLI adapters/helpers and the shared readline.
 - The LLM catalog source of truth is the versioned CSV under `data/`; SQLite is a local query/import projection configured by `LLM_CATALOG_DB_PATH`.
 - Catalog imports must validate the complete snapshot before writing and apply all changes in one SQLite transaction; omitted models are deactivated, never physically deleted.
 - `src/application/services/llm/execution` owns provider-neutral execution policy; see `src/application/services/README.md` for its detailed behavior.
@@ -178,6 +187,11 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
   completed turns, and supports `/clear`, `/stats`, `/tools`, `/usage`,
   `/history`, `/exit` and `/salida`. It does not show per-turn metrics; `/usage`
   uses the global limiter/tracker, which `/clear` must not reset.
+- Agentic Loop with RAG is connected to menu option 8. It selects OpenAI,
+  retrieves source-labelled context before each answer, streams chunks once,
+  confirms only completed turns, and supports `/ingest`, `/clear`, `/stats`,
+  `/usage`, `/history`, `/exit` and `/salida`. It does not expose tools or show
+  per-turn metrics.
 
 ## Technical decision protocol
 

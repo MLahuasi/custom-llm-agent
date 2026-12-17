@@ -14,6 +14,11 @@ export {
   SqliteLlmCatalogAdapter,
 } from './persistence/index.js';
 export {
+  RAG_EMBEDDING_DIMENSIONS,
+  RAG_SCHEMA_VERSION,
+  SqliteRagIndex,
+} from './persistence/index.js';
+export {
   EXCLUDED_DIRECTORY_NAMES,
   FIND_FILE_DEFINITION,
   FileSystemToolActions,
@@ -28,3 +33,4 @@ export {
 export type { FileToolOptions } from './tools/index.js';
 export { createFileSystemToolRegistry } from './tools/index.js';
 export { FixedSourceFileReader } from './use-case/index.js';
+export { FixedRagCorpusReader } from './rag/index.js';

@@ -10,6 +10,7 @@ const ANSI_GREEN = '\u001B[32m';
 const ANSI_RED = '\u001B[31m';
 import type {
   LlmCatalogModel,
+  LlmCatalogModelType,
   LlmSelection,
   LlmSelectorService,
 } from '../../application/index.js';
@@ -24,6 +25,10 @@ export interface LlmSelectorDependencies {
   readonly input?: Readable;
   readonly output?: Writable;
   readonly readline?: ReadlineInterface;
+  /** Optional allowlist restricting providers shown in this selection flow. */
+  readonly providerFilter?: readonly string[];
+  /** Catalog model type to show; defaults to chat. */
+  readonly type?: LlmCatalogModelType;
 }
 
 /** Runs the provider and model selection flow without creating an LLM client.
@@ -64,6 +69,8 @@ export async function runLlmSelector(
     // Ask for a provider first so the model list can be narrowed deterministically.
     const provider = await chooseProvider(
       dependencies.selector,
+      dependencies.providerFilter,
+      dependencies.type,
       readline,
       closedPromise,
       output,
@@ -76,6 +83,7 @@ export async function runLlmSelector(
     const model = await chooseModel(
       dependencies.selector,
       provider,
+      dependencies.type,
       readline,
       closedPromise,
       output,
@@ -106,17 +114,26 @@ export async function runLlmSelector(
  */
 async function chooseProvider(
   selector: LlmSelectorService,
+  providerFilter: readonly string[] | undefined,
+  type: LlmCatalogModelType | undefined,
   readline: ReadlineInterface,
   closedPromise: Promise<void>,
   output: Writable,
 ): Promise<string | null> {
-  const providers = selector.listAvailableProviders();
+  const allowedProviders = providerFilter === undefined
+    ? undefined
+    : new Set(providerFilter);
+  const providers = selector
+    .listAvailableProviders(type)
+    .filter((provider) => allowedProviders === undefined || allowedProviders.has(provider));
   if (providers.length === 0) {
     throw selectionUnavailableError();
   }
 
   return chooseOption(
-    'Selecciona un proveedor:',
+    type === 'embedding'
+      ? 'Selecciona un proveedor (embedding):'
+      : 'Selecciona un proveedor:',
     providers.map((provider) => ({ value: provider, label: provider })),
     readline,
     closedPromise,
@@ -136,17 +153,20 @@ async function chooseProvider(
 async function chooseModel(
   selector: LlmSelectorService,
   provider: string,
+  type: LlmCatalogModelType | undefined,
   readline: ReadlineInterface,
   closedPromise: Promise<void>,
   output: Writable,
 ): Promise<string | null> {
-  const models = selector.listAvailableModelOptions(provider);
+  const models = selector.listAvailableModelOptions(provider, type);
   if (models.length === 0) {
     throw selectionUnavailableError();
   }
 
   return chooseOption(
-    'Selecciona un modelo:',
+    type === 'embedding'
+      ? 'Selecciona un modelo (embedding):'
+      : 'Selecciona un modelo:',
     models.map((model) => ({
       value: model.model,
       label: formatModelOption(model),

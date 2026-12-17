@@ -37,6 +37,18 @@ export type {
 } from './ports/index.js';
 export type { ChatInteractionPort } from './ports/index.js';
 export type { AgenticLoopInteractionPort } from './ports/index.js';
+export type {
+  AgenticLoopRagInteractionPort,
+} from './ports/index.js';
+export type {
+  RagChunk,
+  RagDocument,
+  RagDocumentReader,
+  RagIndex,
+  RagIndexMetadata,
+  RagIngestResult,
+  RagSearchResult,
+} from './ports/index.js';
 export {
   ImportLlmCatalogUseCase,
   type ImportLlmCatalogRequest,
@@ -76,6 +88,14 @@ export {
   AgenticLoopUseCase,
   type AgenticLoopResult,
 } from './use-cases/index.js';
+export { IngestRagUseCase } from './use-cases/index.js';
+export {
+  AgenticLoopRagUseCase,
+  RAG_INSTRUCTIONS,
+  RAG_SYSTEM_PROMPT,
+  buildRagPrompt,
+  type AgenticLoopRagResult,
+} from './use-cases/index.js';
 
 export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
@@ -101,6 +121,9 @@ export {
   validateConversationTurnOptions,
   CustomToolRegistryService,
   executeRegisteredToolCalls,
+  chunkDocuments,
+  buildRagContext,
+  RagContextService,
 } from './services/index.js';
 export type {
   ExecuteToolCallsOptions,
@@ -124,4 +147,6 @@ export type {
   ConversationTurnOptions,
   CustomTool,
   CustomToolRegistry,
+  RagChunkingOptions,
+  RagContextResult,
 } from './services/index.js';

@@ -6,14 +6,18 @@ Aplicación de consola construida con Node.js y TypeScript para estudiar la crea
 
 Este proyecto contiene el bootstrap técnico, el contrato LLM neutral y adaptadores
 para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutrales
-de guardrails y seguimiento de consumo en memoria. Al iniciar, compone una instancia
-de cada servicio, inicializa el catálogo LLM local y muestra un menú CLI interactivo
-con las opciones funcionales de Chat, Simple Call, System Prompt, Streaming Response
-y Read File y Agentic Loop con tools, además de las opciones aún provisionales y una
-opción de mantenimiento.
+de Guardrails, consumo LLM, conversaciones en memoria y RAG sobre documentación
+local. El menú ofrece las opciones funcionales de Chat, Agentic Loop con tools,
+Agentic Loop with RAG, Simple Call, System Prompt, Streaming Response y Read File,
+además de opciones provisionales y mantenimiento del catálogo LLM.
 
-RAG y la persistencia vectorial se incorporarán en specs posteriores. Chat reutiliza
-el servicio de conversaciones en memoria, pero no configura ni ejecuta tools.
+RAG usa un corpus Markdown fijo, modelos de embeddings OpenAI del catálogo y un
+índice local SQLite/`sqlite-vec`; el modelo de chat se selecciona por separado entre
+los proveedores configurados. `npm run ingest` usa
+`DEFAULT_RAG_EMBEDDING_MODEL` (`text-embedding-3-small`). La configuración y la
+conexión RAG se inicializan solo al seleccionar la opción 8 o ejecutar
+`npm run ingest`; las demás opciones no requieren configuración RAG. Chat y RAG
+reutilizan `ConversationService` sin configurar tools.
 
 ### Tools: registro reutilizable de custom tools
 
@@ -127,6 +131,7 @@ Copia `.env.template` a `.env` y completa únicamente las credenciales que neces
 | `npm run build` | Compila TypeScript en `dist/`. |
 | `npm run start` | Ejecuta `dist/main.js` con Node.js. |
 | `npm run catalog:import -- <ruta>` | Valida, previsualiza y aplica un snapshot CSV del catálogo LLM. |
+| `npm run ingest` | Reconstruye el índice RAG desde el corpus Markdown fijo. |
 | `npm run typecheck` | Valida los tipos sin generar archivos. |
 | `npm test` | Ejecuta las pruebas Vitest una vez. |
 | `npm run test:watch` | Ejecuta Vitest en modo observación. |
@@ -138,6 +143,7 @@ Copia `.env.template` a `.env` y completa únicamente las credenciales que neces
 - `ANTHROPIC_API_KEY`
 - `GEMINI_API_KEY`
 - `OPENAI_API_KEY`
+- `OPENAI_EMBEDDING_MODEL`: valor predeterminado de embeddings para `npm run ingest` (`text-embedding-3-small`); la sesión interactiva selecciona entre los modelos OpenAI de tipo `embedding` activos en el catálogo.
 - `GROQ_API_KEY`
 - `OLLAMA_BASE_URL`
 - `OLLAMA_API_KEY`
@@ -151,6 +157,12 @@ Copia `.env.template` a `.env` y completa únicamente las credenciales que neces
 - `LLM_MAX_REQUESTS`: máximo de requests LLM en la ventana de consumo en memoria; por defecto `20`.
 - `LLM_USAGE_WINDOW_MS`: duración de la ventana de consumo LLM, en milisegundos; por defecto `600000`.
 - `LLM_CATALOG_DB_PATH`: ruta de SQLite del catálogo; por defecto `data/llm-catalog.sqlite`.
+- `RAG_DB_PATH`: ruta del índice RAG; por defecto `data/rag/rag-vectors.sqlite`.
+- `RAG_TOP_K`: máximo de fragmentos recuperados por pregunta; por defecto `5`.
+- `RAG_SEPARATOR`: separador Markdown de secciones; único valor admitido `##`.
+- `RAG_EXTENSION`: extensión del corpus; único valor admitido `.md`.
+- `RAG_TARGET_CHUNK_SIZE`: tamaño objetivo de fragmento en caracteres; por defecto `2000`.
+- `RAG_CHUNK_SIZE_TOLERANCE`: tolerancia fraccionaria de chunking; por defecto `0.1`.
 
 `src/shared/utils/environment.ts` expone `loadEnvironment`, `optionalEnv` y `requiredEnv`. Las variables requeridas se validan al ejecutar el caso de uso que las necesita, no durante el arranque global.
 
@@ -168,6 +180,36 @@ no se muestran mensajes arbitrarios, credenciales, prompts ni detalles internos.
 valor original de errores no normalizados para diagnóstico en consola. Las
 capturas operativas permanecen junto a la operación para permitir recuperación,
 limpieza, rollback y conservación de streaming parcial.
+
+## Ingesta y conversaciones RAG
+
+El corpus versionado está en `data/rag/sample_docs/`; solo se procesan los archivos
+Markdown del nivel superior. Ejecuta `npm run ingest` antes de usar la opción 8 o
+invoca `/ingest` durante la sesión. Ambos comandos llaman al mismo caso de uso,
+generan embeddings a través del adaptador OpenAI existente y reemplazan el índice
+completo mediante una transacción SQLite. La ruta del corpus y las rutas relativas
+de configuración se resuelven desde la raíz del proyecto, no desde `process.cwd()`.
+
+Una ingesta vacía o fallida conserva el índice previo. Los índices incompatibles se
+rechazan sin borrado automático; la base vectorial no se versiona. Los modelos de
+embeddings se seleccionan del catálogo y el elegido se guarda en el índice; sus
+vectores deben tener 1536 dimensiones y usan distancia coseno. No se aplica un
+umbral adicional ni se convierte distancia a score. Las llamadas OpenAI pueden
+generar costos; el CLI y la sesión interactiva consumen el limiter compartido, y la
+opción 8 también registra embeddings en el tracker global.
+
+La conversación RAG valida cada pregunta con Guardrails, comprueba que haya índice
+antes de pedir embeddings, presenta citas de fuente/sección y transmite la respuesta
+en streaming. El historial contiene preguntas sanitizadas y respuestas completadas,
+no fragmentos recuperados. `/usage` incluye embeddings; `/clear` solo reinicia
+historial y estadísticas locales.
+
+Documentación detallada:
+
+- [Caso Agentic Loop with RAG](src/application/use-cases/agentic-loop-rag/README.md)
+- [Caso de ingesta RAG](src/application/use-cases/ingest-rag/README.md)
+- [Persistencia SQLite RAG](src/infrastructure/adapters/persistence/rag/README.md)
+- [Lectura segura del corpus](src/infrastructure/adapters/README.md)
 
 ## Catálogo de modelos y precios
 
@@ -225,13 +267,16 @@ La configuración de OpenCode usa `CONTEXT7_API_KEY` desde el entorno del proces
 `GuardrailsService`, `GuardrailsUseCase`, `LlmUsageLimiterService` y
 `LlmUsageTrackerService`. También compone `LlmSelectorService`,
 `LlmClientFactory`, `ChatUseCase`, `SimpleCallUseCase`, `SystemPromptUseCase`,
-`StreamingResponseUseCase`, `ReadFileUseCase` y `AgenticLoopUseCase`; la fábrica recibe
-el limiter y tracker compartidos. Los casos de uso reciben Guardrails y la fábrica
-por inyección y se entregan al menú CLI. Read File recibe además el lector fijo
-del archivo y su límite de entrada propio de `16000` caracteres. Los ejemplos usan
-los servicios de uso LLM compartidos de la sesión; las demostraciones manuales de
-Guardrails crean servicios aislados. Agentic Loop recibe el registro filesystem
-con la raíz absoluta `src/` y los límites documentados abajo.
+`StreamingResponseUseCase`, `ReadFileUseCase` y `AgenticLoopUseCase`; la fábrica
+recibe el limiter y tracker compartidos. La composición de Agentic Loop with RAG
+es diferida hasta seleccionar la opción 8, momento en que valida su configuración,
+crea el índice y el cliente de embeddings y los cierra al terminar. Los casos de
+uso reciben Guardrails y la fábrica por inyección y se entregan al menú CLI. Read
+File recibe además el lector fijo del archivo y su límite de entrada propio de
+`16000` caracteres. Los ejemplos usan los servicios de uso LLM compartidos de la
+sesión; las demostraciones manuales de Guardrails crean servicios aislados.
+Agentic Loop with tools recibe el registro filesystem con la raíz absoluta `src/`
+y los límites documentados abajo.
 
 El menú muestra estas opciones en este orden:
 
@@ -267,19 +312,22 @@ observados y pueden variar según proveedor y modelo.
 
 | Opción | Qué muestra / hace |
 | --- | --- |
-| `1. Security - Guardrails` | Submenú de ejemplos y validación de prompts; sanitiza entradas, detecta patrones heurísticos de inyección y aplica rate limit. [Ver ejemplo completo](docs/use-cases/guardrails/README.md). |
-| `2. Simple Call` | Selecciona proveedor/modelo, solicita una pregunta libre, presenta una respuesta única y métricas. [Ver ejemplo completo](docs/use-cases/simple-call/README.md). |
-| `3. System Prompt` | Selecciona proveedor/modelo y revisa código fijo mediante un system prompt especializado. [Ver ejemplo completo](docs/use-cases/system-prompt/README.md). |
-| `4. Streaming Response` | Selecciona proveedor/modelo, solicita una pregunta técnica y transmite la respuesta por chunks. [Ver ejemplo completo](docs/use-cases/streaming-response/README.md). |
-| `5. Read file and call LLM` | Muestra en verde la instrucción de análisis, imprime el archivo completo numerado y transmite `agente:` en rojo; usa hasta 4096 tokens de salida para este caso. [Ver ejemplo completo](docs/use-cases/read-file/README.md). |
-| `6. Chat` | Conversación técnica en memoria con selección fija por sesión y comandos `/clear`, `/stats`, `/usage` y `/exit`. [Ver ejemplo completo](docs/use-cases/chat/README.md). |
-| `7. Agentic Loop with tools` | Agente en streaming con `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y `/salida`; las cuatro tools read-only solo acceden a `src/`. [Ver ejemplo completo](docs/use-cases/agentic-loop/README.md). |
+| `1. Security - Guardrails` | Submenú de ejemplos y validación de prompts; sanitiza entradas, detecta patrones heurísticos de inyección y aplica rate limit. [Ver ejemplo completo](src/application/use-cases/security/README.md). |
+| `2. Simple Call` | Selecciona proveedor/modelo, solicita una pregunta libre, presenta una respuesta única y métricas. [Ver ejemplo completo](src/application/use-cases/simple-call/README.md). |
+| `3. System Prompt` | Selecciona proveedor/modelo y revisa código fijo mediante un system prompt especializado. [Ver ejemplo completo](src/application/use-cases/system-prompt/README.md). |
+| `4. Streaming Response` | Selecciona proveedor/modelo, solicita una pregunta técnica y transmite la respuesta por chunks. [Ver ejemplo completo](src/application/use-cases/streaming-response/README.md). |
+| `5. Read file and call LLM` | Muestra en verde la instrucción de análisis, imprime el archivo completo numerado y transmite `agente:` en rojo; usa hasta 4096 tokens de salida para este caso. [Ver ejemplo completo](src/application/use-cases/read-file/README.md). |
+| `6. Chat` | Conversación técnica en memoria con selección fija por sesión y comandos `/clear`, `/stats`, `/usage` y `/exit`. [Ver ejemplo completo](src/application/use-cases/chat/README.md). |
+| `7. Agentic Loop with tools` | Agente en streaming con `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y `/salida`; las cuatro tools read-only solo acceden a `src/`. [Ver ejemplo completo](src/application/use-cases/agentic-loop/README.md). |
+| `8. Agentic Loop with RAG` | Selecciona un modelo OpenAI de embeddings para `/ingest`, luego un modelo de chat de cualquier proveedor configurado, y consulta documentación local con citas. [Ver ejemplo completo](src/application/use-cases/agentic-loop-rag/README.md). |
 
 Los casos LLM comparten selector, Guardrails y métricas de sesión. Chat, Read File
-y Agentic Loop transmiten respuestas en streaming; Simple Call y System Prompt
-presentan una respuesta completa. Agentic Loop selecciona proveedor y modelo una
-vez por sesión, conserva solo turnos completados y no imprime métricas por turno;
-`/usage` muestra el consumo global. Sus cuatro tools (`list_files`, `find_file`,
+y Agentic Loop con tools o RAG transmiten respuestas en streaming; Simple Call y
+System Prompt presentan una respuesta completa. Chat y Agentic Loop with tools
+seleccionan el modelo una vez por sesión; RAG selecciona por separado un modelo de
+embeddings y uno de chat. Los tres conservan solo
+turnos completados y no imprimen métricas por turno; `/usage` muestra el consumo
+global. Las cuatro tools de Agentic Loop (`list_files`, `find_file`,
 `read_file` y `search_file_content`) son de solo lectura, usan rutas relativas a
 `src/` y excluyen entradas ocultas, `node_modules`, `dist`, `build` y `coverage`.
 Para detalles de arquitectura, consulta
@@ -373,7 +421,8 @@ El proyecto usa arquitectura hexagonal y Domain-Driven Design:
 - `src/infrastructure/adapters/llm`: adaptadores de proveedores LLM.
 - `src/infrastructure/adapters/persistence`: adaptadores de SQLite y vectores.
 - `src/presentation/cli`: interfaz de consola.
-- `src/scripts/llm-catalog`: proceso no interactivo de importación del catálogo.
+- `src/scripts/llm-catalog` y `src/scripts/rag`: comandos no interactivos de
+  importación del catálogo e ingesta RAG.
 - `src/shared`: utilidades transversales.
 
 Consulta [ARCHITECTURE.md](ARCHITECTURE.md) para las reglas técnicas completas.

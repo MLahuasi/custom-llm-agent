@@ -1,6 +1,7 @@
 import type OpenAI from 'openai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OpenAiClient } from '../../../../../src/infrastructure/adapters/llm/openai/client.js';
+import { RAG_EMBEDDING_DIMENSIONS } from '../../../../../src/shared/index.js';
 
 /** Creates an isolated OpenAI SDK mock for adapter tests. */
 function createSdkMock() {
@@ -213,6 +214,7 @@ describe('OpenAiClient', () => {
     expect(sdk.embeddings.create).toHaveBeenCalledWith({
       model: 'text-embedding-test',
       input: ['first', 'second'],
+      dimensions: RAG_EMBEDDING_DIMENSIONS,
     });
   });
 

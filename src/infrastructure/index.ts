@@ -7,6 +7,11 @@ export {
   OpenAiClient,
 } from './adapters/index.js';
 export {
+  RAG_EMBEDDING_DIMENSIONS,
+  RAG_SCHEMA_VERSION,
+  SqliteRagIndex,
+} from './adapters/index.js';
+export {
   DEFAULT_LLM_CATALOG_SEED_PATH,
   LLM_CATALOG_CSV_HEADERS,
   parseLlmCatalogCsv,
@@ -28,3 +33,4 @@ export {
 export type { FileToolOptions } from './adapters/index.js';
 export { createFileSystemToolRegistry } from './adapters/index.js';
 export { FixedSourceFileReader } from './adapters/index.js';
+export { FixedRagCorpusReader } from './adapters/index.js';

@@ -1,6 +1,6 @@
 # Streaming Response
 
-[← Volver al README principal](../../../README.md)
+[← Volver al README principal](../../../../README.md)
 
 La opción `4. Streaming Response` solicita una pregunta técnica y transmite una
 respuesta incremental bajo `agente:`. No usa tools ni presupone acceso a archivos.

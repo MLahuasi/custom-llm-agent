@@ -58,6 +58,14 @@ payloads arbitrarios de excepciones.
   conservar la salida parcial ante fallos.
 - Adaptar `ChatInteractionPort` mediante `ChatCliInteraction`, reutilizando
   selector, readline, output, limiter y tracker compartidos.
+- Adaptar `AgenticLoopRagInteractionPort` mediante
+  `AgenticLoopRagCliInteraction`, con el selector compartido restringido a
+  OpenAI, y reutilizar readline, salida, limiter y tracker. Las fuentes se
+  presentan mediante `rag-utils.ts`; las estadísticas, historial, resumen y
+  consumo global delegan en `conversation-utils.ts`.
+- Conectar la opción 8 a Agentic Loop with RAG. La composición abre el índice y
+  valida configuración y credenciales únicamente cuando se selecciona esa
+  opción, y cierra la conexión al finalizar la sesión.
 - Conectar la opción 7 a Agentic Loop con tools de solo lectura, describiendo
   visiblemente que las rutas son relativas a `src/`; reutilizar la misma sesión
   readline, selector, limiter y tracker del menú.
@@ -78,7 +86,7 @@ payloads arbitrarios de excepciones.
 
 - No contiene reglas de negocio.
 - No accede directamente a SDKs LLM ni a bases de datos.
-- El menú conecta Chat, Agentic Loop con tools, Simple Call, System Prompt,
+- El menú conecta Chat, Agentic Loop con tools y RAG, Simple Call, System Prompt,
   Streaming Response y Read File; las demás opciones pendientes siguen siendo
   provisionales y el
   mantenimiento del catálogo tiene una opción separada. `0`, Ctrl+C, EOF o el

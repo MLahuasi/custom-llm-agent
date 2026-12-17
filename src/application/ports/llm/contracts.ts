@@ -71,6 +71,6 @@ export interface LlmClient {
 
 /** Port for provider-neutral text embedding generation. */
 export interface EmbeddingClient {
-  generateEmbedding(text: string): Promise<number[]>;
-  generateEmbeddings(texts: readonly string[]): Promise<number[][]>;
+  generateEmbedding(text: string, model?: string): Promise<number[]>;
+  generateEmbeddings(texts: readonly string[], model?: string): Promise<number[][]>;
 }

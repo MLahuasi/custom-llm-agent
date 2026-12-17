@@ -19,6 +19,12 @@ export const ENVIRONMENT_VARIABLES = {
   llmMaxRequests: "LLM_MAX_REQUESTS",
   llmUsageWindowMs: "LLM_USAGE_WINDOW_MS",
   llmCatalogDbPath: "LLM_CATALOG_DB_PATH",
+  ragDatabasePath: "RAG_DB_PATH",
+  ragTopK: "RAG_TOP_K",
+  ragSeparator: "RAG_SEPARATOR",
+  ragExtension: "RAG_EXTENSION",
+  ragTargetChunkSize: "RAG_TARGET_CHUNK_SIZE",
+  ragChunkSizeTolerance: "RAG_CHUNK_SIZE_TOLERANCE",
   appEnvironment: "APP_ENV",
 } as const;
 

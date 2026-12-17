@@ -1,6 +1,6 @@
 # Agentic Loop with tools
 
-[← Volver al README principal](../../../README.md)
+[← Volver al README principal](../../../../README.md)
 
 La opción `7. Agentic Loop with tools` abre una conversación técnica en memoria
 con respuestas en streaming y cuatro herramientas de solo lectura. El proveedor y

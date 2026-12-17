@@ -41,3 +41,15 @@ export type {
 } from './read-file/index.js';
 export type { ChatInteractionPort } from './chat/index.js';
 export type { AgenticLoopInteractionPort } from './agentic-loop/index.js';
+export type {
+  AgenticLoopRagInteractionPort,
+} from './agentic-loop-rag/index.js';
+export type {
+  RagChunk,
+  RagDocument,
+  RagDocumentReader,
+  RagIndex,
+  RagIndexMetadata,
+  RagIngestResult,
+  RagSearchResult,
+} from './rag/index.js';

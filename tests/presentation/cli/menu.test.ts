@@ -69,7 +69,8 @@ describe('CLI menu', () => {
       {
         value: '8',
         label: 'Agentic Loop with RAG',
-        description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
+        description:
+          '📚 Conversa con documentación local mediante búsqueda semántica y respuestas con fuentes. Usa embeddings de OpenAI, selecciona un modelo de chat y ejecuta /ingest para indexar los documentos de muestra.',
       },
       {
         value: '9',
@@ -325,6 +326,74 @@ describe('CLI menu', () => {
     expect(text).toContain('respuesta de Chat');
     expect(text).toContain('Resumen de la conversación');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+  });
+
+  it('runs Agentic Loop with RAG from option 8 using the shared session services', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const limiter = new LlmUsageLimiterService({ maxRequests: 3, windowMs: 600_000 });
+    const tracker = new LlmUsageTrackerService(emptyCatalog);
+    const selector = {
+      listAvailableProviders: () => ['anthropic', 'openai'],
+      listAvailableModelOptions: (provider: string) => [{
+        provider,
+        model: provider === 'openai' ? 'gpt-rag' : 'claude',
+        type: 'chat',
+        inputPricePerMillion: null,
+        outputPricePerMillion: null,
+        toolCalling: false,
+        isActive: true,
+        updatedAt: '2026-12-10T00:00:00.000Z',
+      }],
+    } as unknown as LlmSelectorService;
+    const runAgenticLoopRag = vi.fn().mockImplementation(async (interaction) => {
+      await interaction.selectLlm();
+      interaction.showCommands();
+      await interaction.readInput();
+      interaction.writeSources([]);
+      interaction.writeIngestResult({ documentCount: 3, chunkCount: 7 });
+      interaction.writeSummary({
+        turns: 0,
+        providerRequests: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        toolCallsLastTurn: 0,
+        toolsUsedLastTurn: [],
+        estimatedContextTokens: 0,
+      });
+      return { status: 'exited' };
+    });
+    const promise = runMenu({
+      input,
+      output,
+      runAgenticLoopRag,
+      selector,
+      limiter,
+      tracker,
+    });
+
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('8\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('1\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('1\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('/exit\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.end('0\n');
+    await promise;
+
+    const text = output.read()?.toString() ?? '';
+    expect(runAgenticLoopRag).toHaveBeenCalledTimes(1);
+    expect(runAgenticLoopRag.mock.calls[0]?.[0].selectLlm).toBeDefined();
+    expect(text).toContain('búsqueda semántica y respuestas con fuentes');
+    expect(text).toContain('Selecciona un proveedor');
+    expect(text).toContain('\u001B[32m1\u001B[0m. anthropic');
+    expect(text).toContain('\u001B[32m2\u001B[0m. openai');
+    expect(text).toContain('Fuentes: no se recuperaron fragmentos documentales.');
+    expect(text).toContain('Ingesta RAG completada: 3 documentos, 7 fragmentos indexados.');
+    expect(text).toContain('Requests sesión: 0');
   });
 
   it('returns to the main menu when the Chat selector is cancelled', async () => {

@@ -1,6 +1,7 @@
 import type {
   LlmCatalogModel,
   LlmCatalogReader,
+  LlmCatalogModelType,
   LlmSelection,
 } from '../../../ports/index.js';
 import {
@@ -16,47 +17,58 @@ export class LlmSelectorService {
    */
   public constructor(private readonly catalog: LlmCatalogReader) {}
 
-  /** Lists selectable chat models ordered by provider and input price.
+  /** Lists selectable models of one catalog type ordered by provider and price.
    *
+   * @param type Catalog model type; defaults to chat.
    * @returns Available provider and model selections.
    */
-  public listAvailableSelections(): readonly LlmSelection[] {
+  public listAvailableSelections(
+    type: LlmCatalogModelType = 'chat',
+  ): readonly LlmSelection[] {
     // Expose only the identity needed to create a client.
-    return this.listAvailableModelOptions().map(({ provider, model }) => ({
-      provider,
-      model,
-    }));
+    return this.listAvailableModelOptions(undefined, type).map(
+      ({ provider, model }) => ({ provider, model }),
+    );
   }
 
-  /** Lists enabled providers that have at least one selectable chat model.
+  /** Lists enabled providers with at least one model of the requested type.
    *
+   * @param type Catalog model type; defaults to chat.
    * @returns Enabled providers with selectable chat models.
    */
-  public listAvailableProviders(): readonly string[] {
-    return unique(this.listAvailableSelections().map(({ provider }) => provider));
+  public listAvailableProviders(
+    type: LlmCatalogModelType = 'chat',
+  ): readonly string[] {
+    return unique(this.listAvailableSelections(type).map(({ provider }) => provider));
   }
 
-  /** Lists selectable chat model identifiers for one enabled provider.
+  /** Lists selectable model identifiers for one enabled provider.
    *
    * @param provider Provider identifier to filter.
+   * @param type Catalog model type; defaults to chat.
    * @returns Selectable chat model identifiers for the provider.
    */
-  public listAvailableModels(provider: string): readonly string[] {
-    return this.listAvailableModelOptions(provider)
+  public listAvailableModels(
+    provider: string,
+    type: LlmCatalogModelType = 'chat',
+  ): readonly string[] {
+    return this.listAvailableModelOptions(provider, type)
       .map(({ model }) => model);
   }
 
   /** Lists selectable catalog rows with prices for one provider.
    *
    * @param provider Optional provider identifier to filter.
+   * @param type Catalog model type; defaults to chat.
    * @returns Active chat models ordered by input price, with unknown prices last.
    */
   public listAvailableModelOptions(
     provider?: string,
+    type: LlmCatalogModelType = 'chat',
   ): readonly LlmCatalogModel[] {
     return this.catalog
-      .listActiveModels({ type: 'chat' })
-      .filter((model) => model.isActive && model.type === 'chat')
+      .listActiveModels({ type })
+      .filter((model) => model.isActive && model.type === type)
       .filter((model) => provider === undefined || model.provider === provider)
       .filter((model) => this.isProviderEnabled(model.provider))
       .sort(compareCatalogModels);

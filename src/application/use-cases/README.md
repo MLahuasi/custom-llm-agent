@@ -81,6 +81,32 @@ El caso procesa `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y
 de turno conserva la salida parcial y el historial ya confirmado, y permite
 continuar.
 
+## Agentic Loop with RAG
+
+`AgenticLoopRagUseCase` selecciona un modelo OpenAI una vez por sesión y crea una
+conversación nueva mediante `ConversationService`. Después de Guardrails, comprueba
+la disponibilidad del índice antes de generar embeddings; recupera fuentes para la
+pregunta actual y las agrega únicamente a la petición en streaming. El historial
+confirmado conserva preguntas sanitizadas y respuestas exitosas, nunca fragmentos
+ni instrucciones RAG.
+
+`/ingest` delega en el mismo `IngestRagUseCase` que utiliza `npm run ingest`.
+`/clear` solo reinicia el historial y las estadísticas de conversación; `/usage`
+presenta el consumo global compartido. La persistencia se crea al seleccionar la
+opción 8 y se cierra al terminar la sesión. El caso no envía tools ni executor.
+Consulta [`agentic-loop-rag/README.md`](agentic-loop-rag/README.md) para el flujo,
+configuración y ejemplo ilustrativo.
+
+## Ingesta RAG
+
+`IngestRagUseCase` lee el corpus fijo mediante `RagDocumentReader`, aplica el
+chunker neutral, solicita embeddings mediante `EmbeddingClient`, valida cantidad,
+dimensiones y valores finitos, y finalmente solicita al puerto `RagIndex` la
+sustitución atómica completa. Ninguna transacción se mantiene abierta durante una
+llamada al proveedor. Corpus vacío y errores anteriores a la persistencia conservan
+el índice previo. El CLI y `/ingest` reutilizan este caso. Consulta
+[`ingest-rag/README.md`](ingest-rag/README.md).
+
 ## Reglas
 
 - No importa SDKs concretos de proveedores.
