@@ -73,6 +73,7 @@ export {
 } from './use-cases/index.js';
 export {
   AGENTIC_LOOP_DOCUMENTATION_ASSISTANT_PROMPT,
+  AgenticLoopUseCase,
   type AgenticLoopResult,
 } from './use-cases/index.js';
 
