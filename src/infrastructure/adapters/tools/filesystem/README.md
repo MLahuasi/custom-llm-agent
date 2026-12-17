@@ -58,5 +58,8 @@ Los códigos públicos se mantienen en
 la forma JSON de los resultados se conserva.
 
 La definición JSON permanece en infraestructura solo como composición del
-contrato neutral; no contiene tipos de SDK. La integración con Chat, Agentic
-Loop y el menú queda fuera de alcance.
+contrato neutral; no contiene tipos de SDK. Agentic Loop compone este registro
+con la raíz absoluta `src/` relativa al módulo ESM de entrada, no al directorio
+actual del proceso, y usa los límites de 1 MiB, 100 coincidencias, 1000 entradas
+y 2 líneas de contexto. La opción 7 inyecta ese registro al caso de uso; Chat no
+recibe herramientas.

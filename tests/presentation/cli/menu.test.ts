@@ -2,6 +2,7 @@ import { PassThrough } from 'node:stream';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ChatUseCase,
+  AgenticLoopUseCase,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
   type LlmSelectorService,
@@ -62,7 +63,8 @@ describe('CLI menu', () => {
       {
         value: '7',
         label: 'Agentic Loop with tools',
-        description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
+        description:
+          '🤖 Agente para analizar las fuentes de esta app. Solo puede explorar y leer archivos dentro de `src/`. Las rutas son relativas a `src/`.',
       },
       {
         value: '8',
@@ -136,7 +138,7 @@ describe('CLI menu', () => {
     const text = output.read()?.toString() ?? '';
     expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(text).toContain('Opción inválida. Inténtalo nuevamente.');
-    expect(text).toContain('🚧 Opción provisional; funcionalidad pendiente de implementación.');
+    expect(text).toContain('Solo puede explorar y leer archivos dentro de `src/`.');
   });
 
   it('preserves limiter and tracker totals across consecutive LLM calls', async () => {
@@ -358,6 +360,76 @@ describe('CLI menu', () => {
 
     const text = output.read()?.toString() ?? '';
     expect(chatUseCase.execute).toHaveBeenCalledTimes(1);
+    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+  });
+
+  it('runs Agentic Loop from option 7 and returns to the menu after /exit', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const limiter = new LlmUsageLimiterService({ maxRequests: 3, windowMs: 600_000 });
+    const tracker = new LlmUsageTrackerService(emptyCatalog);
+    const selector = {
+      listAvailableProviders: () => ['openai'],
+      listAvailableModelOptions: () => [{
+        provider: 'openai',
+        model: 'test-model',
+        type: 'chat',
+        inputPricePerMillion: null,
+        outputPricePerMillion: null,
+        toolCalling: true,
+        isActive: true,
+        updatedAt: '2026-12-10T00:00:00.000Z',
+      }],
+    } as unknown as LlmSelectorService;
+    const agenticLoopUseCase = {
+      execute: vi.fn().mockImplementation(async (interaction) => {
+        const selection = await interaction.selectLlm();
+        expect(selection).toEqual({ provider: 'openai', model: 'test-model' });
+        interaction.writeTools([
+          { name: 'list_files', description: 'lista', inputSchema: { type: 'object' } },
+        ]);
+        interaction.showCommands();
+        expect(await interaction.readInput()).toBe('/exit');
+        interaction.writeSummary({
+          turns: 0,
+          providerRequests: 0,
+          inputTokens: 0,
+          outputTokens: 0,
+          toolCallsLastTurn: 0,
+          toolsUsedLastTurn: [],
+          estimatedContextTokens: 0,
+        });
+        return { status: 'exited' };
+      }),
+    } as unknown as AgenticLoopUseCase;
+    const promise = runMenu({
+      input,
+      output,
+      agenticLoopUseCase,
+      selector,
+      limiter,
+      tracker,
+    });
+
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('7\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('1\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('1\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('/exit\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.end('0\n');
+    await promise;
+
+    const text = output.read()?.toString() ?? '';
+    expect(agenticLoopUseCase.execute).toHaveBeenCalledTimes(1);
+    expect(text).toContain('Solo puede explorar y leer archivos dentro de `src/`.');
+    expect(text).toContain('Selecciona un proveedor:');
+    expect(text).toContain('list_files');
+    expect(text).toContain('/tools: muestra las herramientas disponibles');
+    expect(text).toContain('Resumen de la conversación');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
   });
 
