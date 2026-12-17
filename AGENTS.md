@@ -53,7 +53,7 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - Never commit `.env` or real credentials.
 - Use `.env.template` to document required variable names.
 - `OLLAMA_BASE_URL` configures the Ollama host; `OLLAMA_API_KEY` is optional Bearer authentication. `OPENAI_EMBEDDING_MODEL` is optional and is required only for OpenAI embeddings.
-- Use `src/shared/utils/environment.ts` for environment loading and validation.
+- Use `src/shared/config/environment.ts` for environment loading and validation.
 - Validate provider credentials immediately before the use case that needs them.
 - Do not include secret values in error messages, contexts, logs, tests, or documentation.
 - Present errors with `getSafeErrorSummary`; never print arbitrary exception

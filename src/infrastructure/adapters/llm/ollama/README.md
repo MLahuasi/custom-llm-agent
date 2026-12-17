@@ -5,7 +5,7 @@ host configurable:
 
 ```ts
 const client = new OllamaClient(
-  process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
+  envs.providers.ollama.baseUrl,
   'llama3.1',
   { temperature: 0.2 },
 );

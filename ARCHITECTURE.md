@@ -114,9 +114,11 @@ Provider-specific behavior, supported operations, SDK mappings, streaming, tools
 limits, and metrics are documented in
 [`src/infrastructure/adapters/llm/README.md`](src/infrastructure/adapters/llm/README.md)
 and its provider READMEs. Each provider must have a separate adapter. Provider
-credentials are retrieved through `src/shared/utils/environment.ts` immediately
-before the relevant use case runs, and provider-specific request and error types
-must not cross into the domain.
+credentials are retrieved through the deferred provider groups in
+`src/shared/config/environment.ts` immediately before the relevant use case runs.
+That module is the only production component allowed to read the process
+environment; provider-specific request and error types must not cross into the
+domain.
 
 ## Persistence boundaries
 

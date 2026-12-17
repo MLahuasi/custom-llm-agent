@@ -97,10 +97,6 @@ export {
   type EnvironmentConfig,
 } from "./config/index.js";
 export {
-  ENVIRONMENT_VARIABLES,
-  type EnvironmentVariableName,
-  optionalEnv,
-  requiredEnv,
   SUPPORTED_LLM_PROVIDERS,
   DEFAULT_LLM_MAX_ITERATIONS,
   DEFAULT_LLM_MAX_TOOL_CALLS,
