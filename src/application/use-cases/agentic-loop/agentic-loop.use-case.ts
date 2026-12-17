@@ -63,6 +63,41 @@ export class AgenticLoopUseCase {
         continue;
       }
 
+      const command = input.trim();
+
+      // Handle session commands before guardrails so they never become prompts.
+      if (command === '/clear') {
+        conversation.clear();
+        interaction.writeNotice('La conversación y sus estadísticas fueron limpiadas.');
+        continue;
+      }
+      if (command === '/stats') {
+        interaction.writeStats(conversation.stats);
+        continue;
+      }
+      if (command === '/tools') {
+        interaction.writeTools(this.tools.definitions);
+        continue;
+      }
+      if (command === '/usage') {
+        interaction.writeUsage();
+        continue;
+      }
+      if (command === '/history') {
+        interaction.writeHistory(conversation.history);
+        continue;
+      }
+      if (command === '/exit' || command === '/salida') {
+        interaction.writeSummary(conversation.stats);
+        return { status: 'exited' };
+      }
+      if (command.startsWith('/')) {
+        interaction.writeNotice(
+          'Comandos disponibles: /clear, /stats, /tools, /usage, /history, /exit, /salida.',
+        );
+        continue;
+      }
+
       const guardrail = this.guardrails.checkInput(input);
       if (!guardrail.safe) {
         this.writeGuardrailNotice(interaction, guardrail);
