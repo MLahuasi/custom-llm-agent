@@ -1,6 +1,12 @@
 import dotenv from "dotenv";
+import env from "env-var";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  invalidGuardrailConfigurationError,
+  invalidRagConfigurationError,
+  llmInvalidLimitError,
+} from "../errors/index.js";
 
 /** Resolves the project root from this module in both source and compiled layouts. */
 const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../");
@@ -39,36 +45,70 @@ export interface EnvironmentConfig {
   };
   llm: {
     execution: {
-      maxIterations: string | undefined;
-      maxToolCalls: string | undefined;
+      maxIterations: number;
+      maxToolCalls: number;
     };
     usage: {
-      maxRequests: string | undefined;
-      windowMs: string | undefined;
+      maxRequests: number;
+      windowMs: number;
     };
   };
   guardrails: {
-    maxInputLength: string | undefined;
-    maxRequests: string | undefined;
-    windowMs: string | undefined;
+    maxInputLength: number;
+    maxRequests: number;
+    windowMs: number;
   };
   database: {
     catalog: { path: string | undefined };
     rag: { path: string | undefined };
   };
   rag: {
-    topK: string | undefined;
+    topK: number;
     separator: string | undefined;
     extension: string | undefined;
-    targetChunkSize: string | undefined;
-    chunkSizeTolerance: string | undefined;
+    targetChunkSize: number;
+    chunkSizeTolerance: number;
   };
 }
 
 /** Lazily reads one environment variable and treats blank values as absent. */
 function readOptional(name: string): string | undefined {
-  const value = process.env[name]?.trim();
+  // Keep env-var's lookup behavior while avoiding its stricter type conversions and logging.
+  const value = env
+    .from(process.env, undefined, () => undefined)
+    .get(name)
+    .default("")
+    .asString()
+    .trim();
   return value || undefined;
+}
+
+/**
+ * Reads a numeric override using the application's existing Number conversion rules.
+ *
+ * @param name Environment variable to read.
+ * @param fallback Default used when the value is absent or blank.
+ * @param validate Validation predicate for the numeric value.
+ * @param onInvalid Creates a safe application error for invalid input.
+ * @returns The validated numeric value.
+ */
+function readNumber(
+  name: string,
+  fallback: number,
+  validate: (value: number) => boolean,
+  onInvalid: () => Error,
+): number {
+  const raw = readOptional(name);
+  if (raw === undefined) {
+    return fallback;
+  }
+
+  const value = Number(raw);
+  if (!validate(value)) {
+    throw onInvalid();
+  }
+
+  return value;
 }
 
 /** Creates a lazily evaluated view of the application's environment configuration. */
@@ -115,30 +155,44 @@ function createEnvironmentConfig(): EnvironmentConfig {
     llm: {
       execution: {
         get maxIterations() {
-          return readOptional("LLM_MAX_ITERATIONS");
+          return readNumber("LLM_MAX_ITERATIONS", 8, (value) => Number.isInteger(value) && value >= 1, () =>
+            llmInvalidLimitError("LLM_MAX_ITERATIONS"),
+          );
         },
         get maxToolCalls() {
-          return readOptional("LLM_MAX_TOOL_CALLS");
+          return readNumber("LLM_MAX_TOOL_CALLS", 32, (value) => Number.isInteger(value) && value >= 1, () =>
+            llmInvalidLimitError("LLM_MAX_TOOL_CALLS"),
+          );
         },
       },
       usage: {
         get maxRequests() {
-          return readOptional("LLM_MAX_REQUESTS");
+          return readNumber("LLM_MAX_REQUESTS", 20, (value) => Number.isInteger(value) && value >= 1, () =>
+            llmInvalidLimitError("LLM_MAX_REQUESTS"),
+          );
         },
         get windowMs() {
-          return readOptional("LLM_USAGE_WINDOW_MS");
+          return readNumber("LLM_USAGE_WINDOW_MS", 600_000, (value) => Number.isInteger(value) && value >= 1, () =>
+            llmInvalidLimitError("LLM_USAGE_WINDOW_MS"),
+          );
         },
       },
     },
     guardrails: {
       get maxInputLength() {
-        return readOptional("GUARDRAIL_MAX_INPUT_LENGTH");
+        return readNumber("GUARDRAIL_MAX_INPUT_LENGTH", 8_000, (value) => Number.isInteger(value) && value >= 1, () =>
+          invalidGuardrailConfigurationError("GUARDRAIL_MAX_INPUT_LENGTH"),
+        );
       },
       get maxRequests() {
-        return readOptional("GUARDRAIL_MAX_REQUESTS");
+        return readNumber("GUARDRAIL_MAX_REQUESTS", 20, (value) => Number.isInteger(value) && value >= 1, () =>
+          invalidGuardrailConfigurationError("GUARDRAIL_MAX_REQUESTS"),
+        );
       },
       get windowMs() {
-        return readOptional("GUARDRAIL_WINDOW_MS");
+        return readNumber("GUARDRAIL_WINDOW_MS", 600_000, (value) => Number.isInteger(value) && value >= 1, () =>
+          invalidGuardrailConfigurationError("GUARDRAIL_WINDOW_MS"),
+        );
       },
     },
     database: {
@@ -155,7 +209,9 @@ function createEnvironmentConfig(): EnvironmentConfig {
     },
     rag: {
       get topK() {
-        return readOptional("RAG_TOP_K");
+        return readNumber("RAG_TOP_K", 5, isPositiveSafeInteger, () =>
+          invalidRagConfigurationError("RAG_TOP_K"),
+        );
       },
       get separator() {
         return readOptional("RAG_SEPARATOR");
@@ -164,13 +220,30 @@ function createEnvironmentConfig(): EnvironmentConfig {
         return readOptional("RAG_EXTENSION");
       },
       get targetChunkSize() {
-        return readOptional("RAG_TARGET_CHUNK_SIZE");
+        return readNumber("RAG_TARGET_CHUNK_SIZE", 2_000, isPositiveSafeInteger, () =>
+          invalidRagConfigurationError("RAG_TARGET_CHUNK_SIZE"),
+        );
       },
       get chunkSizeTolerance() {
-        return readOptional("RAG_CHUNK_SIZE_TOLERANCE");
+        return readNumber(
+          "RAG_CHUNK_SIZE_TOLERANCE",
+          0.1,
+          (value) => Number.isFinite(value) && value >= 0 && value <= 1,
+          () => invalidRagConfigurationError("RAG_CHUNK_SIZE_TOLERANCE"),
+        );
       },
     },
   };
+}
+
+/**
+ * Determines whether a numeric value is a positive safe integer.
+ *
+ * @param value Value to validate.
+ * @returns Whether the value is a positive safe integer.
+ */
+function isPositiveSafeInteger(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= 1;
 }
 
 /** Lazily evaluated environment configuration grouped by responsibility. */
