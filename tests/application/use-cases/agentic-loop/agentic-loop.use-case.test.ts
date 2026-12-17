@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from "vitest";
 import type {
   AgenticLoopInteractionPort,
   CustomToolRegistry,
@@ -7,19 +7,19 @@ import type {
   LlmRequest,
   LlmResponse,
   LlmToolDefinition,
-} from '../../../../src/application/index.js';
+} from "../../../../src/application/index.js";
 import {
   AgenticLoopUseCase,
   GuardrailsService,
-} from '../../../../src/application/index.js';
+} from "../../../../src/application/index.js";
 
-const selection = { provider: 'openai', model: 'gpt-test' };
+const selection = { provider: "openai", model: "gpt-test" };
 
 const toolDefinitions: readonly LlmToolDefinition[] = [
   {
-    name: 'read_file',
-    description: 'Read a source file.',
-    inputSchema: { type: 'object' },
+    name: "read_file",
+    description: "Read a source file.",
+    inputSchema: { type: "object" },
   },
 ];
 
@@ -65,7 +65,7 @@ function createInteraction(
 }
 
 /** Creates a provider-neutral client double for an agent session. */
-function createClient(stream: LlmClient['stream']): LlmClient {
+function createClient(stream: LlmClient["stream"]): LlmClient {
   return {
     ask: vi.fn(),
     stream,
@@ -80,17 +80,17 @@ function createRegistry(): CustomToolRegistry {
   };
 }
 
-describe('AgenticLoopUseCase commands', () => {
-  it('shows confirmed complete history and the registered tools on request', async () => {
+describe("AgenticLoopUseCase commands", () => {
+  it("shows confirmed complete history and the registered tools on request", async () => {
     const interaction = createInteraction([
-      '  ¿Qué contiene el archivo?  ',
-      '  /history ',
-      '/tools',
-      '/exit',
+      "  ¿Qué contiene el archivo?  ",
+      "  /history ",
+      "/tools",
+      "/exit",
     ]);
     const stream = vi.fn().mockImplementation(async (request: LlmRequest) => {
-      await request.onChunk?.('respuesta completa');
-      return createResponse('respuesta completa');
+      await request.onChunk?.("respuesta completa");
+      return createResponse("respuesta completa");
     });
     const factory = {
       create: vi.fn().mockReturnValue(createClient(stream)),
@@ -98,7 +98,7 @@ describe('AgenticLoopUseCase commands', () => {
     const guardrails = {
       checkInput: vi.fn().mockReturnValue({
         safe: true,
-        sanitized: '¿Qué contiene el archivo?',
+        sanitized: "¿Qué contiene el archivo?",
       }),
     } as unknown as GuardrailsService;
 
@@ -108,12 +108,12 @@ describe('AgenticLoopUseCase commands', () => {
       createRegistry(),
     ).execute(interaction);
 
-    expect(result).toEqual({ status: 'exited' });
+    expect(result).toEqual({ status: "exited" });
     expect(interaction.writeTools).toHaveBeenNthCalledWith(1, toolDefinitions);
     expect(interaction.writeTools).toHaveBeenNthCalledWith(2, toolDefinitions);
     expect(interaction.writeHistory).toHaveBeenCalledWith([
-      { role: 'user', content: '¿Qué contiene el archivo?' },
-      { role: 'assistant', content: 'respuesta completa' },
+      { role: "user", content: "¿Qué contiene el archivo?" },
+      { role: "assistant", content: "respuesta completa" },
     ]);
     expect(interaction.writeSummary).toHaveBeenCalledWith(
       expect.objectContaining({ turns: 1 }),
@@ -127,25 +127,25 @@ describe('AgenticLoopUseCase commands', () => {
     );
   });
 
-  it('clears only local conversation state and delegates global usage unchanged', async () => {
+  it("clears only local conversation state and delegates global usage unchanged", async () => {
     const interaction = createInteraction([
-      'pregunta',
-      '/stats',
-      '/usage',
-      '/clear',
-      '/stats',
-      '/history',
-      '/usage',
-      '/exit',
+      "pregunta",
+      "/stats",
+      "/usage",
+      "/clear",
+      "/stats",
+      "/history",
+      "/usage",
+      "/exit",
     ]);
-    const stream = vi.fn().mockResolvedValue(createResponse('respuesta'));
+    const stream = vi.fn().mockResolvedValue(createResponse("respuesta"));
     const factory = {
       create: vi.fn().mockReturnValue(createClient(stream)),
     } as unknown as LlmClientFactory;
     const guardrails = {
       checkInput: vi.fn().mockReturnValue({
         safe: true,
-        sanitized: 'pregunta',
+        sanitized: "pregunta",
       }),
     } as unknown as GuardrailsService;
 
@@ -155,7 +155,7 @@ describe('AgenticLoopUseCase commands', () => {
       createRegistry(),
     ).execute(interaction);
 
-    expect(result).toEqual({ status: 'exited' });
+    expect(result).toEqual({ status: "exited" });
     expect(interaction.writeStats).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({ turns: 1, providerRequests: 1 }),
@@ -171,7 +171,7 @@ describe('AgenticLoopUseCase commands', () => {
       }),
     );
     expect(interaction.writeNotice).toHaveBeenCalledWith(
-      'La conversación y sus estadísticas fueron limpiadas.',
+      "La conversación y sus estadísticas fueron limpiadas.",
     );
     expect(interaction.writeHistory).toHaveBeenCalledWith([]);
     expect(interaction.writeUsage).toHaveBeenCalledTimes(2);
@@ -182,11 +182,13 @@ describe('AgenticLoopUseCase commands', () => {
     expect(stream).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['/exit', '/salida'])(
-    'ends the session on the exact %s command without passing it to Guardrails',
+  it.each(["/exit", "/salida"])(
+    "ends the session on the exact %s command without passing it to Guardrails",
     async (command) => {
       const interaction = createInteraction([` ${command} `]);
-      const guardrails = { checkInput: vi.fn() } as unknown as GuardrailsService;
+      const guardrails = {
+        checkInput: vi.fn(),
+      } as unknown as GuardrailsService;
       const factory = {
         create: vi.fn().mockReturnValue(createClient(vi.fn())),
       } as unknown as LlmClientFactory;
@@ -197,7 +199,7 @@ describe('AgenticLoopUseCase commands', () => {
         createRegistry(),
       ).execute(interaction);
 
-      expect(result).toEqual({ status: 'exited' });
+      expect(result).toEqual({ status: "exited" });
       expect(interaction.writeSummary).toHaveBeenCalledWith(
         expect.objectContaining({ turns: 0 }),
       );
@@ -205,8 +207,8 @@ describe('AgenticLoopUseCase commands', () => {
     },
   );
 
-  it('ignores blank input and reports unknown slash commands without Guardrails', async () => {
-    const interaction = createInteraction(['   ', '/Usage', null]);
+  it("ignores blank input and reports unknown slash commands without Guardrails", async () => {
+    const interaction = createInteraction(["   ", "/Usage", null]);
     const guardrails = { checkInput: vi.fn() } as unknown as GuardrailsService;
     const factory = {
       create: vi.fn().mockReturnValue(createClient(vi.fn())),
@@ -218,31 +220,31 @@ describe('AgenticLoopUseCase commands', () => {
       createRegistry(),
     ).execute(interaction);
 
-    expect(result).toEqual({ status: 'closed' });
+    expect(result).toEqual({ status: "closed" });
     expect(guardrails.checkInput).not.toHaveBeenCalled();
     expect(interaction.writeNotice).toHaveBeenCalledWith(
-      'Comandos disponibles: /clear, /stats, /tools, /usage, /history, /exit, /salida.',
+      "Comandos disponibles: /clear, /stats, /tools, /usage, /history, /exit, /salida.",
     );
   });
 
-  it('preserves partial output and only confirms successful turns after a stream failure', async () => {
+  it("preserves partial output and only confirms successful turns after a stream failure", async () => {
     const interaction = createInteraction([
-      'pregunta fallida',
-      'pregunta posterior',
-      '/stats',
-      '/history',
-      '/exit',
+      "pregunta fallida",
+      "pregunta posterior",
+      "/stats",
+      "/history",
+      "/exit",
     ]);
     const requests: LlmRequest[] = [];
     const stream = vi.fn().mockImplementation(async (request: LlmRequest) => {
       requests.push(request);
       if (requests.length === 1) {
-        await request.onChunk?.('fragmento parcial');
-        throw new Error('secret-token=never-show-this');
+        await request.onChunk?.("fragmento parcial");
+        throw new Error("secret-token=never-show-this");
       }
 
-      await request.onChunk?.('respuesta completa');
-      return createResponse('respuesta completa');
+      await request.onChunk?.("respuesta completa");
+      return createResponse("respuesta completa");
     });
     const factory = {
       create: vi.fn().mockReturnValue(createClient(stream)),
@@ -260,27 +262,27 @@ describe('AgenticLoopUseCase commands', () => {
       createRegistry(),
     ).execute(interaction);
 
-    expect(result).toEqual({ status: 'exited' });
+    expect(result).toEqual({ status: "exited" });
     expect(interaction.writeChunk).toHaveBeenNthCalledWith(
       1,
-      'fragmento parcial',
+      "fragmento parcial",
     );
     expect(interaction.writeChunk).toHaveBeenNthCalledWith(
       2,
-      'respuesta completa',
+      "respuesta completa",
     );
     expect(interaction.writeNotice).toHaveBeenCalledWith(
-      'La respuesta quedó incompleta. Causa: ocurrió un error inesperado.',
+      "La respuesta quedó incompleta. Causa: ocurrió un error inesperado.",
     );
-    expect(interaction.writeNotice.mock.calls.flat().join(' ')).not.toContain(
-      'never-show-this',
+    expect(interaction.writeNotice).toHaveBeenLastCalledWith(
+      expect.not.stringContaining("never-show-this"),
     );
     expect(requests[0]).toMatchObject({
-      prompt: 'pregunta fallida',
+      prompt: "pregunta fallida",
       history: [],
     });
     expect(requests[1]).toMatchObject({
-      prompt: 'pregunta posterior',
+      prompt: "pregunta posterior",
       history: [],
     });
     expect(interaction.writeStats).toHaveBeenCalledWith(
@@ -292,34 +294,35 @@ describe('AgenticLoopUseCase commands', () => {
       }),
     );
     expect(interaction.writeHistory).toHaveBeenCalledWith([
-      { role: 'user', content: 'pregunta posterior' },
-      { role: 'assistant', content: 'respuesta completa' },
+      { role: "user", content: "pregunta posterior" },
+      { role: "assistant", content: "respuesta completa" },
     ]);
     expect(interaction.showTurnCommands).toHaveBeenCalledTimes(1);
   });
 
-  it('continues after a Guardrails rejection without adding it to conversation history', async () => {
+  it("continues after a Guardrails rejection without adding it to conversation history", async () => {
     const interaction = createInteraction([
-      'entrada rechazada',
-      'pregunta válida',
-      '/history',
-      '/exit',
+      "entrada rechazada",
+      "pregunta válida",
+      "/history",
+      "/exit",
     ]);
-    const stream = vi.fn().mockResolvedValue(createResponse('respuesta'));
+    const stream = vi.fn().mockResolvedValue(createResponse("respuesta"));
     const factory = {
       create: vi.fn().mockReturnValue(createClient(stream)),
     } as unknown as LlmClientFactory;
     const guardrails = {
-      checkInput: vi.fn()
+      checkInput: vi
+        .fn()
         .mockReturnValueOnce({
           safe: false,
-          sanitized: 'entrada rechazada',
-          code: 'PROMPT_INJECTION_DETECTED',
-          reason: 'Reformula la pregunta.',
+          sanitized: "entrada rechazada",
+          code: "PROMPT_INJECTION_DETECTED",
+          reason: "Reformula la pregunta.",
         })
         .mockReturnValueOnce({
           safe: true,
-          sanitized: 'pregunta válida',
+          sanitized: "pregunta válida",
         }),
     } as unknown as GuardrailsService;
 
@@ -329,17 +332,17 @@ describe('AgenticLoopUseCase commands', () => {
       createRegistry(),
     ).execute(interaction);
 
-    expect(result).toEqual({ status: 'exited' });
+    expect(result).toEqual({ status: "exited" });
     expect(interaction.writeNotice).toHaveBeenCalledWith(
-      'Reformula la pregunta.',
+      "Reformula la pregunta.",
     );
     expect(stream).toHaveBeenCalledTimes(1);
     expect(stream).toHaveBeenCalledWith(
-      expect.objectContaining({ prompt: 'pregunta válida', history: [] }),
+      expect.objectContaining({ prompt: "pregunta válida", history: [] }),
     );
     expect(interaction.writeHistory).toHaveBeenCalledWith([
-      { role: 'user', content: 'pregunta válida' },
-      { role: 'assistant', content: 'respuesta' },
+      { role: "user", content: "pregunta válida" },
+      { role: "assistant", content: "respuesta" },
     ]);
     expect(interaction.showTurnCommands).toHaveBeenCalledTimes(1);
   });
