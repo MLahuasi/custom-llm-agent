@@ -10,8 +10,8 @@ import {
   llmEmptyResponseError,
   llmMaxIterationsExceededError,
   llmMaxToolCallsExceededError,
+  envs,
 } from '../../../../shared/index.js';
-import { getLlmDefaults } from '../../../../shared/index.js';
 import type {
   LlmClient,
   LlmRequest,
@@ -56,7 +56,7 @@ export class AnthropicClient implements LlmClient {
     const tools = mapTools(request.tools);
     const messages: MessageParam[] = [...mappedMessages.messages];
     // Resolve loop limits before making any provider request.
-    const llmDefaults = getLlmDefaults();
+    const llmDefaults = envs.llm.execution;
     const maxIterations = normalizeLlmLimit(
       request.maxIterations,
       llmDefaults.maxIterations,
@@ -166,12 +166,12 @@ export class AnthropicClient implements LlmClient {
     // Resolve limits before opening the first provider stream.
     const maxIterations = normalizeLlmLimit(
       request.maxIterations,
-      getLlmDefaults().maxIterations,
+      envs.llm.execution.maxIterations,
       'maxIterations',
     );
     const maxToolCalls = normalizeLlmLimit(
       request.maxToolCalls,
-      getLlmDefaults().maxToolCalls,
+      envs.llm.execution.maxToolCalls,
       'maxToolCalls',
     );
     // Keep callback promises so every consumer receives all streamed text.

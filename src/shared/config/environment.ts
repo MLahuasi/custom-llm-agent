@@ -9,6 +9,33 @@ import {
   requiredEnvironmentVariableMissingError,
 } from "../errors/index.js";
 
+/** Default execution limits used by all LLM provider adapters. */
+export const DEFAULT_LLM_MAX_ITERATIONS = 8;
+export const DEFAULT_LLM_MAX_TOOL_CALLS = 32;
+/** Default LLM usage limit and rolling-window duration. */
+export const DEFAULT_LLM_MAX_REQUESTS = 20;
+export const DEFAULT_LLM_USAGE_WINDOW_MS = 600_000;
+/** Default Guardrails request limits and maximum inspected input length. */
+export const DEFAULT_GUARDRAIL_MAX_REQUESTS = 20;
+export const DEFAULT_GUARDRAIL_WINDOW_MS = 600_000;
+export const DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH = 8_000;
+/** Default local SQLite catalog path. */
+export const DEFAULT_LLM_CATALOG_DB_PATH = "data/llm-catalog.sqlite";
+/** Default embedding model for supported RAG operations. */
+export const DEFAULT_RAG_EMBEDDING_MODEL = "text-embedding-3-small";
+/** Default relative SQLite path for the RAG index. */
+export const DEFAULT_RAG_DB_PATH = "data/rag/rag-vectors.sqlite";
+/** Default maximum number of chunks retrieved for a question. */
+export const DEFAULT_RAG_TOP_K = 5;
+/** Default Markdown heading separator used by the corpus reader. */
+export const DEFAULT_RAG_SEPARATOR = "##";
+/** Default source-file extension accepted by the RAG corpus. */
+export const DEFAULT_RAG_EXTENSION = ".md";
+/** Default target chunk size in characters. */
+export const DEFAULT_RAG_TARGET_CHUNK_SIZE = 2_000;
+/** Default allowed chunk-size tolerance as a fraction of the target. */
+export const DEFAULT_RAG_CHUNK_SIZE_TOLERANCE = 0.1;
+
 /** Resolves the project root from this module in both source and compiled layouts. */
 const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../");
 
@@ -61,13 +88,14 @@ export interface EnvironmentConfig {
     windowMs: number;
   };
   database: {
-    catalog: { path: string | undefined };
-    rag: { path: string | undefined };
+    catalog: { path: string };
+    rag: { path: string };
   };
   rag: {
+    embeddingModel: typeof DEFAULT_RAG_EMBEDDING_MODEL;
     topK: number;
-    separator: string | undefined;
-    extension: string | undefined;
+    separator: typeof DEFAULT_RAG_SEPARATOR;
+    extension: typeof DEFAULT_RAG_EXTENSION;
     targetChunkSize: number;
     chunkSizeTolerance: number;
   };
@@ -160,24 +188,24 @@ function createEnvironmentConfig(): EnvironmentConfig {
     llm: {
       execution: {
         get maxIterations() {
-          return readNumber("LLM_MAX_ITERATIONS", 8, (value) => Number.isInteger(value) && value >= 1, () =>
+          return readNumber("LLM_MAX_ITERATIONS", DEFAULT_LLM_MAX_ITERATIONS, (value) => Number.isInteger(value) && value >= 1, () =>
             llmInvalidLimitError("LLM_MAX_ITERATIONS"),
           );
         },
         get maxToolCalls() {
-          return readNumber("LLM_MAX_TOOL_CALLS", 32, (value) => Number.isInteger(value) && value >= 1, () =>
+          return readNumber("LLM_MAX_TOOL_CALLS", DEFAULT_LLM_MAX_TOOL_CALLS, (value) => Number.isInteger(value) && value >= 1, () =>
             llmInvalidLimitError("LLM_MAX_TOOL_CALLS"),
           );
         },
       },
       usage: {
         get maxRequests() {
-          return readNumber("LLM_MAX_REQUESTS", 20, (value) => Number.isInteger(value) && value >= 1, () =>
+          return readNumber("LLM_MAX_REQUESTS", DEFAULT_LLM_MAX_REQUESTS, (value) => Number.isInteger(value) && value >= 1, () =>
             llmInvalidLimitError("LLM_MAX_REQUESTS"),
           );
         },
         get windowMs() {
-          return readNumber("LLM_USAGE_WINDOW_MS", 600_000, (value) => Number.isInteger(value) && value >= 1, () =>
+          return readNumber("LLM_USAGE_WINDOW_MS", DEFAULT_LLM_USAGE_WINDOW_MS, (value) => Number.isInteger(value) && value >= 1, () =>
             llmInvalidLimitError("LLM_USAGE_WINDOW_MS"),
           );
         },
@@ -185,17 +213,17 @@ function createEnvironmentConfig(): EnvironmentConfig {
     },
     guardrails: {
       get maxInputLength() {
-        return readNumber("GUARDRAIL_MAX_INPUT_LENGTH", 8_000, (value) => Number.isInteger(value) && value >= 1, () =>
+        return readNumber("GUARDRAIL_MAX_INPUT_LENGTH", DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH, (value) => Number.isInteger(value) && value >= 1, () =>
           invalidGuardrailConfigurationError("GUARDRAIL_MAX_INPUT_LENGTH"),
         );
       },
       get maxRequests() {
-        return readNumber("GUARDRAIL_MAX_REQUESTS", 20, (value) => Number.isInteger(value) && value >= 1, () =>
+        return readNumber("GUARDRAIL_MAX_REQUESTS", DEFAULT_GUARDRAIL_MAX_REQUESTS, (value) => Number.isInteger(value) && value >= 1, () =>
           invalidGuardrailConfigurationError("GUARDRAIL_MAX_REQUESTS"),
         );
       },
       get windowMs() {
-        return readNumber("GUARDRAIL_WINDOW_MS", 600_000, (value) => Number.isInteger(value) && value >= 1, () =>
+        return readNumber("GUARDRAIL_WINDOW_MS", DEFAULT_GUARDRAIL_WINDOW_MS, (value) => Number.isInteger(value) && value >= 1, () =>
           invalidGuardrailConfigurationError("GUARDRAIL_WINDOW_MS"),
         );
       },
@@ -203,36 +231,51 @@ function createEnvironmentConfig(): EnvironmentConfig {
     database: {
       catalog: {
         get path() {
-          return readOptional("LLM_CATALOG_DB_PATH");
+          return readOptional("LLM_CATALOG_DB_PATH") ?? DEFAULT_LLM_CATALOG_DB_PATH;
         },
       },
       rag: {
         get path() {
-          return readOptional("RAG_DB_PATH");
+          return readOptional("RAG_DB_PATH") ?? DEFAULT_RAG_DB_PATH;
         },
       },
     },
     rag: {
+      get embeddingModel(): typeof DEFAULT_RAG_EMBEDDING_MODEL {
+        const model = readOptional("OPENAI_EMBEDDING_MODEL") ?? DEFAULT_RAG_EMBEDDING_MODEL;
+        if (model !== DEFAULT_RAG_EMBEDDING_MODEL) {
+          throw invalidRagConfigurationError();
+        }
+        return DEFAULT_RAG_EMBEDDING_MODEL;
+      },
       get topK() {
-        return readNumber("RAG_TOP_K", 5, isPositiveSafeInteger, () =>
+        return readNumber("RAG_TOP_K", DEFAULT_RAG_TOP_K, isPositiveSafeInteger, () =>
           invalidRagConfigurationError("RAG_TOP_K"),
         );
       },
-      get separator() {
-        return readOptional("RAG_SEPARATOR");
+      get separator(): typeof DEFAULT_RAG_SEPARATOR {
+        const separator = readOptional("RAG_SEPARATOR") ?? DEFAULT_RAG_SEPARATOR;
+        if (separator !== DEFAULT_RAG_SEPARATOR) {
+          throw invalidRagConfigurationError();
+        }
+        return DEFAULT_RAG_SEPARATOR;
       },
-      get extension() {
-        return readOptional("RAG_EXTENSION");
+      get extension(): typeof DEFAULT_RAG_EXTENSION {
+        const extension = readOptional("RAG_EXTENSION") ?? DEFAULT_RAG_EXTENSION;
+        if (extension !== DEFAULT_RAG_EXTENSION) {
+          throw invalidRagConfigurationError();
+        }
+        return DEFAULT_RAG_EXTENSION;
       },
       get targetChunkSize() {
-        return readNumber("RAG_TARGET_CHUNK_SIZE", 2_000, isPositiveSafeInteger, () =>
+        return readNumber("RAG_TARGET_CHUNK_SIZE", DEFAULT_RAG_TARGET_CHUNK_SIZE, isPositiveSafeInteger, () =>
           invalidRagConfigurationError("RAG_TARGET_CHUNK_SIZE"),
         );
       },
       get chunkSizeTolerance() {
         return readNumber(
           "RAG_CHUNK_SIZE_TOLERANCE",
-          0.1,
+          DEFAULT_RAG_CHUNK_SIZE_TOLERANCE,
           (value) => Number.isFinite(value) && value >= 0 && value <= 1,
           () => invalidRagConfigurationError("RAG_CHUNK_SIZE_TOLERANCE"),
         );

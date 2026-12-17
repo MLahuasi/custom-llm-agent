@@ -3,9 +3,8 @@ import {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
   DEFAULT_GUARDRAIL_MAX_REQUESTS,
   DEFAULT_GUARDRAIL_WINDOW_MS,
-  getGuardrailsConfig,
 } from '../../../../src/application/index.js';
-import { AppError } from '../../../../src/shared/index.js';
+import { AppError, envs } from '../../../../src/shared/index.js';
 
 afterEach(() => {
   delete process.env.GUARDRAIL_MAX_INPUT_LENGTH;
@@ -15,11 +14,9 @@ afterEach(() => {
 
 describe('guardrails configuration', () => {
   it('uses the documented defaults', () => {
-    const config = getGuardrailsConfig();
-
-    expect(config.maxInputLength).toBe(DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH);
-    expect(config.rateLimit).toEqual({
-      maxRequest: DEFAULT_GUARDRAIL_MAX_REQUESTS,
+    expect(envs.guardrails.maxInputLength).toBe(DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH);
+    expect(envs.guardrails).toMatchObject({
+      maxRequests: DEFAULT_GUARDRAIL_MAX_REQUESTS,
       windowMs: DEFAULT_GUARDRAIL_WINDOW_MS,
     });
   });
@@ -27,15 +24,15 @@ describe('guardrails configuration', () => {
   it('reads a positive input length override', () => {
     process.env.GUARDRAIL_MAX_INPUT_LENGTH = '1200';
 
-    expect(getGuardrailsConfig().maxInputLength).toBe(1200);
+    expect(envs.guardrails.maxInputLength).toBe(1200);
   });
 
   it('reads positive guardrail rate-limit overrides independently', () => {
     process.env.GUARDRAIL_MAX_REQUESTS = '5';
     process.env.GUARDRAIL_WINDOW_MS = '30000';
 
-    expect(getGuardrailsConfig().rateLimit).toEqual({
-      maxRequest: 5,
+    expect(envs.guardrails).toMatchObject({
+      maxRequests: 5,
       windowMs: 30_000,
     });
   });
@@ -43,8 +40,8 @@ describe('guardrails configuration', () => {
   it('rejects an invalid input length safely', () => {
     process.env.GUARDRAIL_MAX_INPUT_LENGTH = '0';
 
-    expect(() => getGuardrailsConfig()).toThrowError(AppError);
-    expect(() => getGuardrailsConfig()).toThrowError(
+    expect(() => envs.guardrails.maxInputLength).toThrowError(AppError);
+    expect(() => envs.guardrails.maxInputLength).toThrowError(
       'La configuración de Guardrails no es válida.',
     );
   });
@@ -55,11 +52,15 @@ describe('guardrails configuration', () => {
   ])('rejects invalid guardrail rate-limit variable %s', (name, value) => {
     process.env[name] = value;
 
-    expect(() => getGuardrailsConfig()).toThrowError(AppError);
-    expect(() => getGuardrailsConfig()).toThrowError(
+    const readValue =
+      name === 'GUARDRAIL_WINDOW_MS'
+        ? () => envs.guardrails.windowMs
+        : () => envs.guardrails.maxRequests;
+    expect(readValue).toThrowError(AppError);
+    expect(readValue).toThrowError(
       'La configuración de Guardrails no es válida.',
     );
-    expect(() => getGuardrailsConfig()).toThrowError(
+    expect(readValue).toThrowError(
       expect.objectContaining({
         code: 'GUARDRAIL_INVALID_CONFIGURATION',
         context: { variableName: name },

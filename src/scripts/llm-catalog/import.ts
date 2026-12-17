@@ -54,7 +54,7 @@ async function main(): Promise<void> {
 
     // Do not create or seed a catalog database until the source snapshot is valid.
     database = new SqliteLlmCatalogAdapter(
-      envs.database.catalog.path ?? "data/llm-catalog.sqlite",
+      envs.database.catalog.path,
     );
     const importer = new ImportLlmCatalogUseCase(database);
 

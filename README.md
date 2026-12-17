@@ -164,7 +164,14 @@ Copia `.env.template` a `.env` y completa únicamente las credenciales que neces
 - `RAG_TARGET_CHUNK_SIZE`: tamaño objetivo de fragmento en caracteres; por defecto `2000`.
 - `RAG_CHUNK_SIZE_TOLERANCE`: tolerancia fraccionaria de chunking; por defecto `0.1`.
 
-`src/shared/utils/environment.ts` expone `loadEnvironment`, `optionalEnv` y `requiredEnv`. Las variables requeridas se validan al ejecutar el caso de uso que las necesita, no durante el arranque global.
+`src/shared/config/environment.ts` es el punto central de lectura de la
+configuración. Expone los grupos tipados `envs.app`, `envs.providers`,
+`envs.llm.execution`, `envs.llm.usage`, `envs.guardrails`,
+`envs.database.catalog`, `envs.database.rag` y `envs.rag`. La carga de `.env`
+se realiza explícitamente desde la raíz del proyecto; las credenciales de
+proveedor y la configuración RAG se validan solo cuando se usan. No compartas
+ni confirmes `.env`: parte de `.env.template` y completa allí tus valores
+locales.
 
 ## Manejo centralizado de errores
 

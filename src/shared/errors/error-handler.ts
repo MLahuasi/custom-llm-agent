@@ -1,4 +1,5 @@
 import { AppError } from './app-error.js';
+import { envs } from '../config/index.js';
 
 /** Minimal allowlisted fields written for an application error. */
 interface ErrorLog {
@@ -13,7 +14,7 @@ interface ErrorLog {
  * @returns Record containing only normalized name and stable code.
  */
 function toErrorLog(error: unknown): ErrorLog {
-  const development = process.env.APP_ENV?.trim() === 'dev';
+  const development = envs.app.environment === 'dev';
 
   if (error instanceof AppError) {
     return {
@@ -43,7 +44,7 @@ function toErrorLog(error: unknown): ErrorLog {
  * @param error Value received by the application error boundary.
  */
 export function handleError(error: unknown): void {
-  if (process.env.APP_ENV?.trim() !== 'dev') {
+  if (envs.app.environment !== 'dev') {
     return;
   }
 

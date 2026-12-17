@@ -11,10 +11,9 @@ import type {
   LlmExecutionDependencies,
 } from '../../../application/index.js';
 import {
-  ENVIRONMENT_VARIABLES,
+  envs,
   incompleteConfigurationError,
   modelNotAvailableError,
-  optionalEnv,
   providerNotEnabledError,
 } from '../../../shared/index.js';
 import { AnthropicClient } from './anthropic/client.js';
@@ -80,7 +79,8 @@ export class LlmClientFactory implements LlmClientFactoryPort {
     // Read the credential immediately before constructing the provider SDK.
     const apiKey = this.requiredConfiguration(
       'anthropic',
-      ENVIRONMENT_VARIABLES.anthropicApiKey,
+      'ANTHROPIC_API_KEY',
+      envs.providers.anthropic.apiKey,
     );
     return new AnthropicClient(
       new Anthropic({ apiKey }),
@@ -99,10 +99,11 @@ export class LlmClientFactory implements LlmClientFactoryPort {
     // Read the credential immediately before constructing the provider SDK.
     const apiKey = this.requiredConfiguration(
       'openai',
-      ENVIRONMENT_VARIABLES.openAiApiKey,
+      'OPENAI_API_KEY',
+      envs.providers.openai.apiKey,
     );
     // Embedding configuration is optional and does not affect chat client creation.
-    const embeddingModel = optionalEnv(ENVIRONMENT_VARIABLES.openAiEmbeddingModel);
+    const embeddingModel = envs.providers.openai.embeddingModel;
     return new OpenAiClient(
       new OpenAI({ apiKey }),
       model,
@@ -121,7 +122,8 @@ export class LlmClientFactory implements LlmClientFactoryPort {
     // Read the credential immediately before constructing the provider SDK.
     const apiKey = this.requiredConfiguration(
       'gemini',
-      ENVIRONMENT_VARIABLES.geminiApiKey,
+      'GEMINI_API_KEY',
+      envs.providers.gemini.apiKey,
     );
     return new GeminiClient(
       new GoogleGenAI({ apiKey }),
@@ -140,7 +142,8 @@ export class LlmClientFactory implements LlmClientFactoryPort {
     // Read the credential immediately before constructing the provider SDK.
     const apiKey = this.requiredConfiguration(
       'groq',
-      ENVIRONMENT_VARIABLES.groqApiKey,
+      'GROQ_API_KEY',
+      envs.providers.groq.apiKey,
     );
     return new GroqClient(
       new Groq({ apiKey }),
@@ -159,11 +162,12 @@ export class LlmClientFactory implements LlmClientFactoryPort {
     // Read the host immediately before constructing the provider adapter.
     const host = this.requiredConfiguration(
       'ollama',
-      ENVIRONMENT_VARIABLES.ollamaBaseUrl,
+      'OLLAMA_BASE_URL',
+      envs.providers.ollama.baseUrl,
     );
 
     // Add authentication only when an optional key is configured.
-    const apiKey = optionalEnv(ENVIRONMENT_VARIABLES.ollamaApiKey);
+    const apiKey = envs.providers.ollama.apiKey;
     if (apiKey) {
       return new OllamaClient(
         host,
@@ -183,9 +187,12 @@ export class LlmClientFactory implements LlmClientFactoryPort {
    * @param variableName Environment variable name to read.
    * @returns The configured, non-blank value.
    */
-  private requiredConfiguration(provider: string, variableName: string): string {
+  private requiredConfiguration(
+    provider: string,
+    variableName: string,
+    value: string | undefined,
+  ): string {
     // Treat absent and blank values identically while preserving safe error context.
-    const value = optionalEnv(variableName);
     if (!value) {
       throw incompleteConfigurationError(provider, variableName);
     }

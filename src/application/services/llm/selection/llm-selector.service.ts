@@ -4,10 +4,7 @@ import type {
   LlmCatalogModelType,
   LlmSelection,
 } from '../../../ports/index.js';
-import {
-  ENVIRONMENT_VARIABLES,
-  optionalEnv,
-} from '../../../../shared/index.js';
+import { envs } from '../../../../shared/index.js';
 
 /** Selects active catalog models from providers configured for this process. */
 export class LlmSelectorService {
@@ -83,28 +80,20 @@ export class LlmSelectorService {
     // Check only the provider's required value without exposing credential contents.
     switch (provider) {
       case 'anthropic':
-        return this.hasEnvironmentValue(ENVIRONMENT_VARIABLES.anthropicApiKey);
+        return envs.providers.anthropic.apiKey !== undefined;
       case 'openai':
-        return this.hasEnvironmentValue(ENVIRONMENT_VARIABLES.openAiApiKey);
+        return envs.providers.openai.apiKey !== undefined;
       case 'gemini':
-        return this.hasEnvironmentValue(ENVIRONMENT_VARIABLES.geminiApiKey);
+        return envs.providers.gemini.apiKey !== undefined;
       case 'groq':
-        return this.hasEnvironmentValue(ENVIRONMENT_VARIABLES.groqApiKey);
+        return envs.providers.groq.apiKey !== undefined;
       case 'ollama':
-        return this.hasEnvironmentValue(ENVIRONMENT_VARIABLES.ollamaBaseUrl);
+        return envs.providers.ollama.baseUrl !== undefined;
       default:
         return false;
     }
   }
 
-  /** Checks whether an environment variable contains a non-blank value.
-   *
-   * @param name Environment variable name to inspect.
-   * @returns True when the variable is configured.
-   */
-  private hasEnvironmentValue(name: string): boolean {
-    return optionalEnv(name) !== undefined;
-  }
 }
 
 /** Sorts catalog rows by provider, input price, output price and model.
