@@ -112,6 +112,8 @@ export {
   CustomToolRegistryService,
   executeRegisteredToolCalls,
   chunkDocuments,
+  buildRagContext,
+  RagContextService,
 } from './services/index.js';
 export type {
   ExecuteToolCallsOptions,
@@ -136,4 +138,5 @@ export type {
   CustomTool,
   CustomToolRegistry,
   RagChunkingOptions,
+  RagContextResult,
 } from './services/index.js';
