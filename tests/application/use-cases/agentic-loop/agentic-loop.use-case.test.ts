@@ -224,4 +224,123 @@ describe('AgenticLoopUseCase commands', () => {
       'Comandos disponibles: /clear, /stats, /tools, /usage, /history, /exit, /salida.',
     );
   });
+
+  it('preserves partial output and only confirms successful turns after a stream failure', async () => {
+    const interaction = createInteraction([
+      'pregunta fallida',
+      'pregunta posterior',
+      '/stats',
+      '/history',
+      '/exit',
+    ]);
+    const requests: LlmRequest[] = [];
+    const stream = vi.fn().mockImplementation(async (request: LlmRequest) => {
+      requests.push(request);
+      if (requests.length === 1) {
+        await request.onChunk?.('fragmento parcial');
+        throw new Error('secret-token=never-show-this');
+      }
+
+      await request.onChunk?.('respuesta completa');
+      return createResponse('respuesta completa');
+    });
+    const factory = {
+      create: vi.fn().mockReturnValue(createClient(stream)),
+    } as unknown as LlmClientFactory;
+    const guardrails = {
+      checkInput: vi.fn((input: string) => ({
+        safe: true,
+        sanitized: input,
+      })),
+    } as unknown as GuardrailsService;
+
+    const result = await new AgenticLoopUseCase(
+      guardrails,
+      factory,
+      createRegistry(),
+    ).execute(interaction);
+
+    expect(result).toEqual({ status: 'exited' });
+    expect(interaction.writeChunk).toHaveBeenNthCalledWith(
+      1,
+      'fragmento parcial',
+    );
+    expect(interaction.writeChunk).toHaveBeenNthCalledWith(
+      2,
+      'respuesta completa',
+    );
+    expect(interaction.writeNotice).toHaveBeenCalledWith(
+      'La respuesta quedó incompleta. Causa: ocurrió un error inesperado.',
+    );
+    expect(interaction.writeNotice.mock.calls.flat().join(' ')).not.toContain(
+      'never-show-this',
+    );
+    expect(requests[0]).toMatchObject({
+      prompt: 'pregunta fallida',
+      history: [],
+    });
+    expect(requests[1]).toMatchObject({
+      prompt: 'pregunta posterior',
+      history: [],
+    });
+    expect(interaction.writeStats).toHaveBeenCalledWith(
+      expect.objectContaining({
+        turns: 1,
+        providerRequests: 1,
+        inputTokens: 8,
+        outputTokens: 7,
+      }),
+    );
+    expect(interaction.writeHistory).toHaveBeenCalledWith([
+      { role: 'user', content: 'pregunta posterior' },
+      { role: 'assistant', content: 'respuesta completa' },
+    ]);
+    expect(interaction.showTurnCommands).toHaveBeenCalledTimes(1);
+  });
+
+  it('continues after a Guardrails rejection without adding it to conversation history', async () => {
+    const interaction = createInteraction([
+      'entrada rechazada',
+      'pregunta válida',
+      '/history',
+      '/exit',
+    ]);
+    const stream = vi.fn().mockResolvedValue(createResponse('respuesta'));
+    const factory = {
+      create: vi.fn().mockReturnValue(createClient(stream)),
+    } as unknown as LlmClientFactory;
+    const guardrails = {
+      checkInput: vi.fn()
+        .mockReturnValueOnce({
+          safe: false,
+          sanitized: 'entrada rechazada',
+          code: 'PROMPT_INJECTION_DETECTED',
+          reason: 'Reformula la pregunta.',
+        })
+        .mockReturnValueOnce({
+          safe: true,
+          sanitized: 'pregunta válida',
+        }),
+    } as unknown as GuardrailsService;
+
+    const result = await new AgenticLoopUseCase(
+      guardrails,
+      factory,
+      createRegistry(),
+    ).execute(interaction);
+
+    expect(result).toEqual({ status: 'exited' });
+    expect(interaction.writeNotice).toHaveBeenCalledWith(
+      'Reformula la pregunta.',
+    );
+    expect(stream).toHaveBeenCalledTimes(1);
+    expect(stream).toHaveBeenCalledWith(
+      expect.objectContaining({ prompt: 'pregunta válida', history: [] }),
+    );
+    expect(interaction.writeHistory).toHaveBeenCalledWith([
+      { role: 'user', content: 'pregunta válida' },
+      { role: 'assistant', content: 'respuesta' },
+    ]);
+    expect(interaction.showTurnCommands).toHaveBeenCalledTimes(1);
+  });
 });
