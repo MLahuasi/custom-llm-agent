@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppError, envs, loadEnvironment } from "../../../src/shared/index.js";
 
 const originalValues = new Map<string, string | undefined>();
@@ -31,6 +31,39 @@ afterEach(() => {
 });
 
 describe("centralized environment configuration", () => {
+  it("does not load or validate environment values when the module is imported", async () => {
+    const originalDirectory = process.cwd();
+    const directory = mkdtempSync(join(tmpdir(), "custom-llm-agent-import-"));
+    const environmentFile = join(directory, ".env");
+    const fileVariable = `TEST_IMPORT_ENVIRONMENT_${Date.now()}`;
+    const originalFileValue = process.env[fileVariable];
+    writeFileSync(environmentFile, `${fileVariable}=should-not-load\n`);
+    setEnvironmentVariable("LLM_MAX_ITERATIONS", "invalid");
+
+    try {
+      process.chdir(directory);
+      vi.resetModules();
+
+      const environmentModule = await import(
+        "../../../src/shared/config/environment.js"
+      );
+
+      expect(process.env[fileVariable]).toBeUndefined();
+      expect(environmentModule.envs).toBeDefined();
+      expect(() => environmentModule.envs.llm.execution.maxIterations).toThrow(
+        "El límite configurado para LLM no es válido.",
+      );
+    } finally {
+      process.chdir(originalDirectory);
+      if (originalFileValue === undefined) {
+        delete process.env[fileVariable];
+      } else {
+        process.env[fileVariable] = originalFileValue;
+      }
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it("preserves process values when loading the environment file repeatedly", () => {
     const directory = mkdtempSync(join(tmpdir(), "custom-llm-agent-"));
     const environmentFile = join(directory, ".env.test");

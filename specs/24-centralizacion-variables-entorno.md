@@ -1,6 +1,6 @@
 # SPEC 24 — Centralización de variables de entorno
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 07, SPEC 10, SPEC 11, SPEC 12, SPEC 19 y SPEC 23
 > **Fecha:** 2026-12-17
 > **Objetivo:** Centralizar la lectura, carga y validación de las variables de entorno de producción en `src/shared/config/environment.ts`, agrupándolas por responsabilidad sin alterar su comportamiento vigente.
@@ -62,22 +62,22 @@ Las propiedades se resuelven al consultarse. La carga de `.env` es una operació
 
 ## Criterios de aceptación
 
-- [ ] Las variables de entorno de producción se leen únicamente mediante `src/shared/config/environment.ts`.
-- [ ] Ningún módulo consumidor lee `process.env` ni utiliza otra API para acceder al entorno.
-- [ ] La importación de `environment.ts` no carga `.env` ni valida variables; la inicialización de cada entrada realiza la carga explícita.
-- [ ] La carga de `.env` se resuelve desde la raíz estable del proyecto y no reemplaza variables definidas en el entorno del proceso.
-- [ ] La carga repetida desde una entrada no altera los valores ya resueltos.
-- [ ] La API `envs` está organizada en los grupos acordados y sus propiedades leen la configuración de manera diferida, sin caché permanente.
-- [ ] Las credenciales de cada proveedor se validan cuando se necesita ese proveedor, no durante el inicio general de la aplicación.
-- [ ] La configuración RAG solo se valida al utilizar las funcionalidades RAG.
-- [ ] Se conservan los nombres, defaults, códigos de error, límites y comportamiento observable de la configuración actual.
-- [ ] Los formatos numéricos previamente aceptados continúan siendo aceptados; la integración de `env-var` no introduce restricciones adicionales.
-- [ ] Los mensajes y errores no revelan valores de secretos ni contenido de variables.
-- [ ] `src/shared/utils/environment.ts` y sus exports genéricos `optionalEnv` y `requiredEnv` no permanecen como rutas alternativas de lectura.
-- [ ] Las pruebas pueden configurar y restaurar variables de entorno sin vulnerar la restricción aplicable a código de producción.
-- [ ] Las entradas del menú, importación del catálogo e ingesta conservan su comportamiento con `.env` localizado desde la raíz del proyecto.
-- [ ] Los barrels de `src/shared/` exportan explícitamente solo la superficie pública prevista.
-- [ ] `npm run build`, `npm run typecheck` y `npm test` finalizan correctamente.
+- [x] Las variables de entorno de producción se leen únicamente mediante `src/shared/config/environment.ts`.
+- [x] Ningún módulo consumidor lee `process.env` ni utiliza otra API para acceder al entorno.
+- [x] La importación de `environment.ts` no carga `.env` ni valida variables; la inicialización de cada entrada realiza la carga explícita.
+- [x] La carga de `.env` se resuelve desde la raíz estable del proyecto y no reemplaza variables definidas en el entorno del proceso.
+- [x] La carga repetida desde una entrada no altera los valores ya resueltos.
+- [x] La API `envs` está organizada en los grupos acordados y sus propiedades leen la configuración de manera diferida, sin caché permanente.
+- [x] Las credenciales de cada proveedor se validan cuando se necesita ese proveedor, no durante el inicio general de la aplicación.
+- [x] La configuración RAG solo se valida al utilizar las funcionalidades RAG.
+- [x] Se conservan los nombres, defaults, códigos de error, límites y comportamiento observable de la configuración actual.
+- [x] Los formatos numéricos previamente aceptados continúan siendo aceptados; la integración de `env-var` no introduce restricciones adicionales.
+- [x] Los mensajes y errores no revelan valores de secretos ni contenido de variables.
+- [x] `src/shared/utils/environment.ts` y sus exports genéricos `optionalEnv` y `requiredEnv` no permanecen como rutas alternativas de lectura.
+- [x] Las pruebas pueden configurar y restaurar variables de entorno sin vulnerar la restricción aplicable a código de producción.
+- [x] Las entradas del menú, importación del catálogo e ingesta conservan su comportamiento con `.env` localizado desde la raíz del proyecto.
+- [x] Los barrels de `src/shared/` exportan explícitamente solo la superficie pública prevista.
+- [x] `npm run build`, `npm run typecheck` y `npm test` finalizan correctamente.
 
 ## Decisiones
 
@@ -112,12 +112,3 @@ Las propiedades se resuelven al consultarse. La carga de `.env` es una operació
 - Prohibir que las pruebas configuren variables de entorno para sus escenarios.
 
 ---
-
-Plan:
-
-1. Crear el componente central, su barrel y actualizar los barrels de shared.
-2. Incorporar env-var y pruebas para precedencia, valores ausentes/inválidos y formatos numéricos.
-3. Migrar main.ts y las entradas de importación e ingesta.
-4. Migrar lectores y consumidores al grupo correspondiente de envs.
-5. Retirar APIs antiguas y verificar que no haya accesos alternativos al entorno.
-6. Actualizar documentación y ejecutar build, typecheck y pruebas.
