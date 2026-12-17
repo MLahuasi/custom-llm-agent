@@ -62,7 +62,7 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
   diagnosis. Keep operational catches local when needed for cleanup, rollback,
   menu recovery, or partial streaming output.
 - OpenCode reads `CONTEXT7_API_KEY` from the process environment through `opencode.json`; do not put a literal token in configuration.
-- `LLM_MAX_ITERATIONS` and `LLM_MAX_TOOL_CALLS` are shared positive-integer limits for provider tool loops; use `src/shared/utils/llm-config.ts` instead of duplicating provider defaults.
+- `LLM_MAX_ITERATIONS` and `LLM_MAX_TOOL_CALLS` are shared positive-integer limits for provider tool loops; use `envs.llm.execution` from `src/shared/config/environment.ts` instead of duplicating provider defaults.
 - `GUARDRAIL_MAX_INPUT_LENGTH`, `GUARDRAIL_MAX_REQUESTS`, and `GUARDRAIL_WINDOW_MS` are validated through the Guardrails configuration reader and documented in `.env.template`; `LLM_MAX_REQUESTS` and `LLM_USAGE_WINDOW_MS` remain independent LLM usage limits.
 - `LlmUsage` is defined only in `src/application/ports/llm/contracts.ts`; usage services must import or re-export that contract rather than duplicating it.
 - `GuardrailsService` and `LlmUsageLimiterService` are separate in-memory policies. The limiter uses `LLM_USAGE_LIMIT_EXCEEDED` for rejected calls.

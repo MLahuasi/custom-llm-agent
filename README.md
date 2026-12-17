@@ -252,9 +252,9 @@ produce rollback completo. El tracker consulta este catálogo y congela los prec
 en cada consumo, por lo que una importación posterior no cambia costos históricos.
 
 `LLM_MAX_ITERATIONS` y `LLM_MAX_TOOL_CALLS` se leen mediante
-`src/shared/utils/llm-config.ts`, por lo que los mismos límites pueden reutilizarse
-en todos los adaptadores LLM. Si no se configuran, se aplican los valores por defecto
-documentados arriba. Deben ser enteros positivos.
+`envs.llm.execution` en `src/shared/config/environment.ts`, por lo que los mismos
+límites se reutilizan en todos los adaptadores LLM. Si no se configuran, se aplican
+los valores por defecto documentados arriba. Deben ser enteros positivos.
 
 Los servicios `GuardrailsService`, `LlmUsageLimiterService` y
 `LlmUsageTrackerService` se configuran y componen explícitamente por la capa de

@@ -6,6 +6,9 @@ Esta capa contiene utilidades transversales que pueden ser utilizadas por las de
 
 - Proveer utilidades comunes y contratos técnicos reutilizables.
 - Centralizar configuración transversal, errores y logging inicial.
+- Leer y validar variables de entorno únicamente mediante
+  [`config/environment.ts`](config/environment.ts), agrupadas en la API diferida
+  `envs`; las entradas cargan `.env` explícitamente desde la raíz estable.
 - Centralizar errores de aplicación mediante `errors/`, sin depender de capas
   superiores ni de SDKs.
 - Mantener componentes pequeños y sin lógica de negocio.
