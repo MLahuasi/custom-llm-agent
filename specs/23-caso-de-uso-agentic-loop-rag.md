@@ -1,6 +1,6 @@
 # SPEC 23 — Caso de uso Agentic Loop con RAG
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 03, SPEC 10, SPEC 11, SPEC 12, SPEC 15, SPEC 19, SPEC 20, SPEC 22
 > **Fecha:** 2026-12-17
 > **Objetivo:** Incorporar una conversación RAG con OpenAI sobre documentación local, respetando las capas existentes y ubicando la documentación junto a cada caso de uso.
@@ -289,56 +289,56 @@ Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 
 ### Arquitectura
 
-- [ ] Toda conexión, SQL y extracción de datos RAG reside en `src/infrastructure/adapters/persistence/rag/`.
-- [ ] Aplicación accede al índice exclusivamente mediante puertos neutrales.
-- [ ] No cruzan tipos SQLite ni SDK hacia aplicación.
-- [ ] Las dependencias y conexiones tienen composición y ciclo de vida explícitos.
-- [ ] Se reutilizan los componentes existentes sin crear un segundo motor conversacional.
+- [x] Toda conexión, SQL y extracción de datos RAG reside en `src/infrastructure/adapters/persistence/rag/`.
+- [x] Aplicación accede al índice exclusivamente mediante puertos neutrales.
+- [x] No cruzan tipos SQLite ni SDK hacia aplicación.
+- [x] Las dependencias y conexiones tienen composición y ciclo de vida explícitos.
+- [x] Se reutilizan los componentes existentes sin crear un segundo motor conversacional.
 
 ### Documentación y corpus
 
-- [ ] La documentación de `docs/use-cases/` está integrada junto a sus implementaciones.
-- [ ] Se conservan explicaciones técnicas y ejemplos existentes.
-- [ ] No quedan enlaces activos hacia las ubicaciones retiradas.
-- [ ] `docs/` solo se elimina si está vacío.
-- [ ] El corpus reside en `data/rag/sample_docs/`.
-- [ ] El README principal enlaza el README del caso RAG.
-- [ ] El ejemplo completo se identifica como ilustrativo si no procede de una ejecución real.
+- [x] La documentación de `docs/use-cases/` está integrada junto a sus implementaciones.
+- [x] Se conservan explicaciones técnicas y ejemplos existentes.
+- [x] No quedan enlaces activos hacia las ubicaciones retiradas.
+- [x] `docs/` solo se elimina si está vacío.
+- [x] El corpus reside en `data/rag/sample_docs/`.
+- [x] El README principal enlaza el README del caso RAG.
+- [x] El ejemplo completo se identifica como ilustrativo si no procede de una ejecución real.
 
 ### Ingesta y persistencia
 
-- [ ] `/ingest` y `npm run ingest` ejecutan el mismo caso de uso.
-- [ ] El directorio de ejecución no cambia el corpus.
-- [ ] Se rechazan symlinks externos.
-- [ ] El chunking preserva fuentes, secciones y límites acordados.
-- [ ] La reingesta sustituye completamente el índice sin duplicados.
-- [ ] Un fallo o corpus vacío conserva el índice anterior.
-- [ ] Los índices incompatibles se rechazan sin borrado automático.
-- [ ] El índice usa `1536` dimensiones y distancia coseno.
-- [ ] Se versiona el corpus, pero no la base vectorial.
+- [x] `/ingest` y `npm run ingest` ejecutan el mismo caso de uso.
+- [x] El directorio de ejecución no cambia el corpus.
+- [x] Se rechazan symlinks externos.
+- [x] El chunking preserva fuentes, secciones y límites acordados.
+- [x] La reingesta sustituye completamente el índice sin duplicados.
+- [x] Un fallo o corpus vacío conserva el índice anterior.
+- [x] Los índices incompatibles se rechazan sin borrado automático.
+- [x] El índice usa `1536` dimensiones y distancia coseno.
+- [x] Se versiona el corpus, pero no la base vectorial.
 
 ### Conversación
 
-- [ ] La opción `8` muestra propósito, selector OpenAI y streaming.
-- [ ] Solo se admite `text-embedding-3-small`.
-- [ ] Los demás casos funcionan sin configuración RAG.
-- [ ] Sin índice no se realizan llamadas de embeddings ni chat.
-- [ ] Cada pregunta aceptada recupera contexto antes de responder.
-- [ ] Las fuentes se presentan mediante un componente reutilizable.
-- [ ] El historial no conserva chunks ni turnos fallidos.
-- [ ] Todos los comandos producen los efectos definidos.
-- [ ] `/clear` no modifica índice ni consumo global.
-- [ ] `/usage` incluye embeddings y `/stats` conserva alcance conversacional.
-- [ ] Los fallos preservan salida parcial y permiten continuar.
-- [ ] Los chunks se imprimen una sola vez.
-- [ ] Los prompts residen en el directorio `prompt/` del caso.
+- [x] La opción `8` muestra propósito, selector OpenAI y streaming.
+- [x] `npm run ingest` conserva `text-embedding-3-small` como predeterminado; la sesión interactiva selecciona un modelo OpenAI activo de tipo `embedding` y el índice rechaza vectores que no tengan exactamente `1536` dimensiones.
+- [x] Los demás casos funcionan sin configuración RAG.
+- [x] Sin índice no se realizan llamadas de embeddings ni chat.
+- [x] Cada pregunta aceptada recupera contexto antes de responder.
+- [x] Las fuentes se presentan mediante un componente reutilizable.
+- [x] El historial no conserva chunks ni turnos fallidos.
+- [x] Todos los comandos producen los efectos definidos.
+- [x] `/clear` no modifica índice ni consumo global.
+- [x] `/usage` incluye embeddings y `/stats` conserva alcance conversacional.
+- [x] Los fallos preservan salida parcial y permiten continuar.
+- [x] Los chunks se imprimen una sola vez.
+- [x] Los prompts residen en el directorio `prompt/` del caso.
 
 ### Verificación
 
-- [ ] Las pruebas utilizan embeddings simulados y SQLite temporal real.
-- [ ] No requieren red ni credenciales.
-- [ ] Se prueban rollback, compatibilidad, búsqueda, comandos y recuperación.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] Las pruebas utilizan embeddings simulados y SQLite temporal real.
+- [x] No requieren red ni credenciales.
+- [x] Se prueban rollback, compatibilidad, búsqueda, comandos y recuperación.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
 
 ## Decisiones tomadas y descartadas
 
@@ -373,15 +373,3 @@ Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 Otros proveedores, tools RAG, corpus configurables, ingesta incremental, preview JSON, persistencia conversacional, reintentos automáticos y cambios funcionales en los demás casos.
 
 ---
-
-Plan de implementación
-
-1. Migrar la documentación existente, integrando contenido, actualizando enlaces y retirando originales verificados.
-2. Incorporar el corpus y los contratos RAG.
-3. Implementar chunking y lectura segura.
-4. Implementar el adaptador de persistencia RAG.
-5. Implementar la ingesta reutilizable y conectar npm run ingest.
-6. Implementar recuperación y construcción de contexto.
-7. Implementar el caso conversacional reutilizando ConversationService.
-8. Integrar presentación, composición y opción 8 del menú.
-9. Completar documentación técnica y ejemplo.
