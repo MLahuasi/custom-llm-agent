@@ -4,7 +4,6 @@ import type {
   StreamingResponseResult,
   StreamingResponseInteractionPort,
 } from "../../application/index.js";
-import { preview } from "../../application/index.js";
 import {
   AppError,
   getSafeErrorSummary,
@@ -12,6 +11,7 @@ import {
 } from "../../shared/index.js";
 import { runLlmSelector } from "./llm-selector.js";
 import { writeLlmUsage } from "./usage-utils.js";
+import { writeGuardrailRejection } from "./guardrails-utils.js";
 import type { Interface as ReadlineInterface } from "node:readline/promises";
 import type { Writable } from "node:stream";
 
@@ -133,19 +133,7 @@ export function writeStreamingResponseResult(
   }
 
   if (result.status === "rejected") {
-    write("\n\u001B[90m────────────────────────────────────────\u001B[0m\n");
-    write("⚠️ La pregunta fue rechazada por Guardrails.\n");
-    write("No se realizó ninguna llamada LLM.\n");
-    if (result.guardrail.code) {
-      write(`Código: ${result.guardrail.code}\n`);
-    }
-    if (result.guardrail.patternId) {
-      write(`Patrón: ${result.guardrail.patternId}\n`);
-    }
-    if (result.guardrail.reason) {
-      write(`Razón: ${preview(result.guardrail.reason)}\n`);
-    }
-    write(`Pregunta sanitizada: ${preview(result.guardrail.sanitized)}\n`);
+    writeGuardrailRejection(result.guardrail, write);
     return;
   }
 

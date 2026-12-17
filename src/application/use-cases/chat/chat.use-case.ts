@@ -3,7 +3,6 @@ import type {
   LlmClientFactory,
 } from '../../ports/index.js';
 import type {
-  GuardrailResult,
   GuardrailsService,
 } from '../../services/index.js';
 import { ConversationService } from '../../services/conversation/index.js';
@@ -89,7 +88,7 @@ export class ChatUseCase {
 
       const guardrail = this.guardrails.checkInput(input);
       if (!guardrail.safe) {
-        this.writeGuardrailNotice(interaction, guardrail);
+        interaction.writeGuardrailRejection(guardrail);
         continue;
       }
 
@@ -111,20 +110,6 @@ export class ChatUseCase {
 
       interaction.showTurnCommands();
     }
-  }
-
-  /** Reports a safe policy reason for a rejected prompt.
-   *
-   * @param interaction Port used to present the rejection.
-   * @param guardrail Rejection returned by the shared guardrails service.
-   */
-  private writeGuardrailNotice(
-    interaction: ChatInteractionPort,
-    guardrail: GuardrailResult,
-  ): void {
-    interaction.writeNotice(
-      guardrail.reason ?? 'La pregunta fue rechazada por Guardrails.',
-    );
   }
 
 }

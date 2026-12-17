@@ -6,7 +6,8 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
   FIND_FILE_DEFINITION,
@@ -200,6 +201,84 @@ describe('filesystem custom tools', () => {
     }
   });
 
+  it('blocks traversal through every filesystem tool', async () => {
+    const root = await createFixtureRoot();
+    const outside = await mkdtemp(join(tmpdir(), 'custom-tools-outside-'));
+    temporaryDirectories.push(outside);
+    await writeFile(join(outside, 'secret.txt'), 'needle', 'utf8');
+    const outsidePath = `../${basename(outside)}`;
+    const actions = new FileSystemToolActions({
+      projectRoot: root,
+      maxFileSize: 100,
+      maxSearchResults: 10,
+      maxFileResults: 10,
+      contextLines: 1,
+    });
+
+    const results = await Promise.all([
+      actions.listFiles(toolCall('list_files', { path: outsidePath })),
+      actions.findFile(toolCall('find_file', {
+        file_name: 'secret.txt',
+        path: outsidePath,
+      })),
+      actions.readFile(toolCall('read_file', {
+        file_path: `${outsidePath}/secret.txt`,
+      })),
+      actions.searchFileContent(toolCall('search_file_content', {
+        searchText: 'needle',
+        path: outsidePath,
+      })),
+    ]);
+
+    expect(results.map((result) => parseResult(result).success)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it('blocks external symlinks through every filesystem tool', async () => {
+    if (process.platform === 'win32') {
+      return;
+    }
+
+    const root = await createFixtureRoot();
+    const outside = await mkdtemp(join(tmpdir(), 'custom-tools-outside-'));
+    temporaryDirectories.push(outside);
+    await writeFile(join(outside, 'secret.txt'), 'needle', 'utf8');
+    await symlink(outside, join(root, 'external-link'), 'dir');
+    const actions = new FileSystemToolActions({
+      projectRoot: root,
+      maxFileSize: 100,
+      maxSearchResults: 10,
+      maxFileResults: 10,
+      contextLines: 1,
+    });
+
+    const results = await Promise.all([
+      actions.listFiles(toolCall('list_files', { path: 'external-link' })),
+      actions.findFile(toolCall('find_file', {
+        file_name: 'secret.txt',
+        path: 'external-link',
+      })),
+      actions.readFile(toolCall('read_file', {
+        file_path: 'external-link/secret.txt',
+      })),
+      actions.searchFileContent(toolCall('search_file_content', {
+        searchText: 'needle',
+        path: 'external-link',
+      })),
+    ]);
+
+    expect(results.map((result) => parseResult(result).success)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
   it('rejects direct access to hidden and excluded paths', async () => {
     const root = await createFixtureRoot();
     const actions = new FileSystemToolActions({
@@ -274,5 +353,43 @@ describe('filesystem custom tools', () => {
       operation: 'read_file',
       filePath: 'visible.ts',
     });
+  });
+
+  it('keeps the application source root absolute and rejects paths above src', async () => {
+    const projectRoot = resolve(
+      dirname(fileURLToPath(import.meta.url)),
+      '../../../../../src',
+    );
+    const registry = createFileSystemToolRegistry({
+      projectRoot,
+      maxFileSize: 1_048_576,
+      maxSearchResults: 100,
+      maxFileResults: 1_000,
+      contextLines: 2,
+    });
+    const originalDirectory = process.cwd();
+
+    try {
+      process.chdir(tmpdir());
+      const allowed = parseResult(
+        (await registry.executor.execute(
+          toolCall('read_file', { file_path: 'application/index.ts' }),
+        )) as string,
+      );
+      const outside = parseResult(
+        (await registry.executor.execute(
+          toolCall('read_file', { file_path: '../README.md' }),
+        )) as string,
+      );
+
+      expect(allowed).toMatchObject({
+        success: true,
+        operation: 'read_file',
+        filePath: 'application/index.ts',
+      });
+      expect(outside.success).toBe(false);
+    } finally {
+      process.chdir(originalDirectory);
+    }
   });
 });

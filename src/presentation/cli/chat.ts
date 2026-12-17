@@ -9,7 +9,13 @@ import type {
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
 import { runLlmSelector } from './llm-selector.js';
-import { printLlmUsage } from './usage-utils.js';
+import {
+  writeStats as writeConversationStats,
+  writeSummary as writeConversationSummary,
+  writeUsage as writeGlobalUsage,
+} from './conversation-utils.js';
+import type { GuardrailResult } from '../../application/index.js';
+import { writeGuardrailRejection as writeGuardrailRejectionBlock } from './guardrails-utils.js';
 import type { TerminalOutput } from './display-utils.js';
 
 const ANSI_RESET = '\u001B[0m';
@@ -110,35 +116,30 @@ export class ChatCliInteraction implements ChatInteractionPort {
     this.output.write(`\n${message}\n`);
   }
 
+  /** Presents the common safe rejection details for a blocked prompt.
+   *
+   * @param guardrail Rejected prompt details from the shared Guardrails service.
+   */
+  public writeGuardrailRejection(guardrail: GuardrailResult): void {
+    writeGuardrailRejectionBlock(guardrail, (message) =>
+      this.output.write(message),
+    );
+  }
+
   /** Displays statistics local to the current in-memory conversation.
    *
    * @param stats Defensive statistics view from the conversation service.
    */
   public writeStats(stats: ConversationStats): void {
-    this.output.write('\n📊 Estadísticas de la conversación\n');
-    this.output.write(`   • Turnos: ${stats.turns}\n`);
-    this.output.write(`   • Requests físicos: ${stats.providerRequests}\n`);
-    this.output.write(`   • Tokens entrada: ${stats.inputTokens}\n`);
-    this.output.write(`   • Tokens salida: ${stats.outputTokens}\n`);
-    this.output.write(
-      `   • Contexto estimado: ${stats.estimatedContextTokens} tokens\n`,
-    );
-    this.output.write(`   • Tools último turno: ${stats.toolCallsLastTurn}\n`);
-    this.output.write(
-      `   • Nombres de tools: ${
-        stats.toolsUsedLastTurn.length > 0
-          ? stats.toolsUsedLastTurn.join(', ')
-          : 'ninguna'
-      }\n\n`,
-    );
+    writeConversationStats(stats, (message) => this.output.write(message));
   }
 
   /** Presents global usage through the shared limiter and tracker formatter. */
   public writeUsage(): void {
-    printLlmUsage(
+    writeGlobalUsage(
       this.dependencies.limiter,
       this.dependencies.tracker,
-      (line) => this.output.write(`${line}\n`),
+      (message) => this.output.write(message),
     );
   }
 
@@ -147,10 +148,7 @@ export class ChatCliInteraction implements ChatInteractionPort {
    * @param stats Final statistics for this chat session.
    */
   public writeSummary(stats: ConversationStats): void {
-    this.output.write('\nResumen de la conversación\n');
-    this.output.write(`   • Turnos: ${stats.turns}\n`);
-    this.output.write(`   • Tokens entrada: ${stats.inputTokens}\n`);
-    this.output.write(`   • Tokens salida: ${stats.outputTokens}\n\n`);
+    writeConversationSummary(stats, (message) => this.output.write(message));
   }
 
   /** Returns a colored label only when the configured output is a terminal.

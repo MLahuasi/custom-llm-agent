@@ -5,6 +5,7 @@ import {
 import type { Readable, Writable } from 'node:stream';
 import type {
   GuardrailsUseCase,
+  AgenticLoopUseCase,
   ChatUseCase,
   LlmSelectorService,
   LlmUsageLimiterService,
@@ -52,6 +53,7 @@ import {
   writeReadFileResult,
 } from './read-file.js';
 import { ChatCliInteraction } from './chat.js';
+import { AgenticLoopCliInteraction } from './agentic-loop.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -100,7 +102,8 @@ export const MENU_OPTIONS: readonly MenuOption[] = Object.freeze([
   {
     value: '7',
     label: 'Agentic Loop with tools',
-    description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
+    description:
+      '🤖 Agente para analizar las fuentes de esta app. Solo puede explorar y leer archivos dentro de `src/`. Las rutas son relativas a `src/`.',
   },
   {
     value: '8',
@@ -131,6 +134,7 @@ export interface MenuDependencies {
   readonly readline?: ReadlineInterface;
   readonly guardrailsUseCase?: GuardrailsUseCase;
   readonly chatUseCase?: ChatUseCase;
+  readonly agenticLoopUseCase?: AgenticLoopUseCase;
   readonly simpleCallUseCase?: SimpleCallUseCase;
   readonly systemPromptUseCase?: SystemPromptUseCase;
   readonly streamingResponseUseCase?: StreamingResponseUseCase;
@@ -377,6 +381,43 @@ export async function runMenu(
           // Keep client construction and other session setup failures in the menu.
           handleError(error);
           output.write(`⚠️ ${cliOperationFailedMessage('Chat')}\n`);
+          if (error instanceof AppError) {
+            output.write(`Código: ${error.code}\n`);
+          }
+        }
+        continue;
+      }
+
+      if (selection === '7') {
+        if (
+          !dependencies.agenticLoopUseCase ||
+          !dependencies.selector ||
+          !dependencies.limiter ||
+          !dependencies.tracker
+        ) {
+          output.write(`${cliOperationUnavailableMessage('Agentic Loop with tools')}\n`);
+          continue;
+        }
+
+        try {
+          const interaction = new AgenticLoopCliInteraction({
+            selector: dependencies.selector,
+            readline,
+            limiter: dependencies.limiter,
+            tracker: dependencies.tracker,
+            output,
+          });
+          const result = await dependencies.agenticLoopUseCase.execute(interaction);
+          if (result.status === 'closed') {
+            return;
+          }
+          if (result.status === 'exited') {
+            printSessionUsage(dependencies, output);
+          }
+        } catch (error: unknown) {
+          // Keep session setup failures within the shared interactive menu.
+          handleError(error);
+          output.write(`${cliOperationFailedMessage('Agentic Loop with tools')}\n`);
           if (error instanceof AppError) {
             output.write(`Código: ${error.code}\n`);
           }

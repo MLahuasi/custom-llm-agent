@@ -46,6 +46,7 @@ function createInteraction(
     beginResponse: vi.fn(),
     writeChunk: vi.fn(),
     writeNotice: vi.fn(),
+    writeGuardrailRejection: vi.fn(),
     writeStats: vi.fn(),
     writeUsage: vi.fn(),
     writeSummary: vi.fn(),
@@ -321,8 +322,11 @@ describe('ChatUseCase', () => {
 
     expect(result).toEqual({ status: 'closed' });
     expect(guardrails.checkInput).toHaveBeenCalledTimes(2);
-    expect(interaction.writeNotice).toHaveBeenCalledWith(
-      'Reformula la pregunta.',
+    expect(interaction.writeGuardrailRejection).toHaveBeenCalledWith(
+      expect.objectContaining({
+        safe: false,
+        reason: 'Reformula la pregunta.',
+      }),
     );
     expect(stream).toHaveBeenCalledTimes(1);
     expect(stream).toHaveBeenCalledWith(
@@ -355,10 +359,12 @@ describe('ChatUseCase', () => {
     );
 
     expect(result).toEqual({ status: 'closed' });
-    expect(interaction.writeNotice).toHaveBeenCalledTimes(2);
-    expect(interaction.writeNotice).toHaveBeenCalledWith(
-      'Tu mensaje contiene patrones que intentan modificar el comportamiento del asistente.\n' +
-        'Por favor reformula tu pregunta',
+    expect(interaction.writeGuardrailRejection).toHaveBeenCalledTimes(2);
+    expect(interaction.writeGuardrailRejection).toHaveBeenCalledWith(
+      expect.objectContaining({
+        safe: false,
+        code: 'PROMPT_INJECTION_DETECTED',
+      }),
     );
     expect(stream).toHaveBeenCalledTimes(1);
     expect(stream).toHaveBeenCalledWith(

@@ -68,6 +68,19 @@ uso. Los rechazos y fallos de proveedor permiten continuar. `ConversationService
 confirma solo turnos exitosos; los fallos muestran un resumen seguro y mantienen
 visible cualquier salida parcial sin emitir métricas finales.
 
+## Agentic Loop con tools
+
+`AgenticLoopUseCase` selecciona proveedor y modelo una vez por sesión y crea una
+conversación nueva en memoria. Valida cada pregunta con Guardrails y envía la
+entrada sanitizada mediante `ConversationService` y el cliente fijo en streaming.
+Recibe un `CustomToolRegistry` por inyección; no conoce rutas ni acceso al disco.
+Solo los turnos completados se confirman en el historial.
+
+El caso procesa `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y
+`/salida` antes de Guardrails. Los comandos no se añaden al historial; un fallo
+de turno conserva la salida parcial y el historial ya confirmado, y permite
+continuar.
+
 ## Reglas
 
 - No importa SDKs concretos de proveedores.

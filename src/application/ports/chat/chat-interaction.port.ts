@@ -1,5 +1,6 @@
 import type { LlmSelection } from '../llm/index.js';
 import type { ConversationStats } from '../../services/conversation/index.js';
+import type { GuardrailResult } from '../../services/index.js';
 
 /** Provides the user interactions required by the Chat use case. */
 export interface ChatInteractionPort {
@@ -38,6 +39,12 @@ export interface ChatInteractionPort {
    * @param message Safe notice selected by the application flow.
    */
   writeNotice(message: string): void;
+
+  /** Presents the complete safe rejection block for a Guardrails decision.
+   *
+   * @param guardrail Rejected prompt details from the shared Guardrails service.
+   */
+  writeGuardrailRejection(guardrail: GuardrailResult): void;
 
   /** Presents local conversation statistics.
    *

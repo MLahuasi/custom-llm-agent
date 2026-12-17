@@ -4,7 +4,7 @@
 
 This repository contains a private Node.js ESM console application written in TypeScript. Its current entrypoint is `src/main.ts`, and the compiled entrypoint is `dist/main.js`.
 
-The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, centralized error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Chat, Simple Call, System Prompt, Streaming Response and Read File use cases plus provisional options. Functional agent loops, RAG and the remaining menu calls remain out of scope until later approved specs.
+The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, centralized error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Chat, Agentic Loop with tools, Simple Call, System Prompt, Streaming Response and Read File use cases plus provisional options. RAG and the remaining menu calls remain out of scope until later approved specs.
 
 ## Runtime and package manager
 
@@ -76,13 +76,24 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - `src/presentation/cli/usage-utils.ts` receives limiter and tracker services explicitly; it must not create hidden singletons.
 - Keep the common presentation for menu options 1–11 coordinated by `menu.ts`. Use `display-utils.ts` for TTY-only visible-area clearing and heading rendering; do not clear on invalid input, exit, return, or submenus, and do not reset shared session services.
 - Use `writeLlmUsage(usage, write)` from `usage-utils.ts` for the per-call metrics block in all LLM CLI cases, including each successful Chat turn. Do not duplicate its fields/separators or mix session totals into it; show it only after a successful completion.
+- Use the shared `writeStats`, `writeTools`, `writeHistory`, `writeUsage`, and
+  `writeSummary` functions from `src/presentation/cli/conversation-utils.ts` for
+  conversational CLI presentation. Chat and Agentic Loop delegate to the helpers
+  for the capabilities they expose; `/tools` displays only registered tool names
+  and descriptions, not parameter schemas. Do not duplicate helper formatting in
+  adapters.
+- Use `writeGuardrailRejection(guardrail, write)` from
+  `src/presentation/cli/guardrails-utils.ts` for rejected prompts in Simple Call,
+  System Prompt, Streaming Response, Read File, Chat and Agentic Loop. Keep the
+  no-LLM notice, optional policy metadata and safe previews consistent; do not
+  format these rejections independently in each case.
 - LLM adapter behavior, provider mappings, streaming, tools, limits, embeddings,
   and metrics are documented in `src/infrastructure/adapters/llm/README.md` and
   the provider-specific README files. The limiter/tracker rules described there
   remain mandatory for every adapter.
 - `LlmSelectorService`, `LlmClientFactory`, and `runLlmSelector` must remain
   separate: selection does not import SDKs, the factory returns only `LlmClient`,
-  and the CLI selector does not connect to the provisional menu.
+  and menu use cases reach the CLI selector through their interaction adapters.
 - `SimpleCallUseCase` receives `GuardrailsService` and `LlmClientFactory`, while
   `SimpleCallCliInteraction` implements the interaction port using the menu's
   shared readline interface. The factory must receive the shared limiter and
@@ -128,6 +139,11 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - Chat stream failures use `getSafeErrorSummary`, preserve already-written chunks,
   allow another turn, and must not emit final metrics or add failed turns to
   conversation history.
+- Chat's statistics, global usage and summary presentation uses the shared
+  conversation CLI helpers without changing its commands or behavior.
+- Chat and Agentic Loop pass rejected prompt details through their interaction
+  ports to the shared CLI Guardrails rejection presenter; use cases do not format
+  terminal rejection messages.
 - `CHAT_DOCUMENTATION_ASSISTANT_PROMPT` belongs only to the Chat use-case module;
   it must not imply tools or filesystem access. `ChatCliInteraction` reuses the
   shared selector, readline, output, limiter and tracker, applies TTY-only ANSI
@@ -152,8 +168,16 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
   limits, canonicalize existing paths with `realpath`, reject traversal and
   external symlinks, and exclude hidden entries plus `node_modules`, `dist`,
   `build` and `coverage`. Keep results serializable and safe for the model.
-- Custom filesystem tools are read-only and are not integrated with the menu,
-  Chat or Agentic Loop until a later approved spec.
+- Agentic Loop is connected to menu option 7 and receives the filesystem registry
+  composed in `main.ts`. Resolve its root to this application's absolute `src/`
+  directory from the ESM entry module, never from `process.cwd()`, with limits of
+  1 MiB per file, 100 search results, 1000 file entries and 2 context lines.
+  Preserve the four read-only tools, canonical path/symlink containment and
+  exclusions; do not pass tools to Chat or enable writes, commands or network.
+- Agentic Loop selects one model per session, streams chunks once, confirms only
+  completed turns, and supports `/clear`, `/stats`, `/tools`, `/usage`,
+  `/history`, `/exit` and `/salida`. It does not show per-turn metrics; `/usage`
+  uses the global limiter/tracker, which `/clear` must not reset.
 
 ## Technical decision protocol
 

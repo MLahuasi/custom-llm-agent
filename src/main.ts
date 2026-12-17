@@ -5,6 +5,7 @@ import {
   GuardrailsUseCase,
   GuardrailsService,
   DEFAULT_READ_FILE_MAX_INPUT_LENGTH,
+  AgenticLoopUseCase,
   ChatUseCase,
   LlmSelectorService,
   LlmUsageLimiterService,
@@ -19,6 +20,7 @@ import {
   FixedSourceFileReader,
   parseLlmCatalogCsv,
   SqliteLlmCatalogAdapter,
+  createFileSystemToolRegistry,
 } from "./infrastructure/index.js";
 import {
   runMenu,
@@ -26,6 +28,8 @@ import {
 } from "./presentation/index.js";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { basename, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   ENVIRONMENT_VARIABLES,
   loadEnvironment,
@@ -58,6 +62,24 @@ const readFileUseCase = new ReadFileUseCase(
   DEFAULT_READ_FILE_MAX_INPUT_LENGTH,
 );
 const chatUseCase = new ChatUseCase(guardrails, llmFactory);
+// Resolve from this ESM module so development and compiled runs ignore process.cwd().
+const mainDirectory = dirname(fileURLToPath(import.meta.url));
+const sourceDirectory =
+  basename(mainDirectory) === "dist"
+    ? resolve(mainDirectory, "..", "src")
+    : mainDirectory;
+const agenticLoopTools = createFileSystemToolRegistry({
+  projectRoot: sourceDirectory,
+  maxFileSize: 1_048_576,
+  maxSearchResults: 100,
+  maxFileResults: 1_000,
+  contextLines: 2,
+});
+const agenticLoopUseCase = new AgenticLoopUseCase(
+  guardrails,
+  llmFactory,
+  agenticLoopTools,
+);
 const catalogImporter = new ImportLlmCatalogUseCase(catalog);
 
 const loadCatalogSnapshot = async (
@@ -87,6 +109,7 @@ try {
     streamingResponseUseCase,
     readFileUseCase,
     chatUseCase,
+    agenticLoopUseCase,
     selector,
     limiter,
     tracker,

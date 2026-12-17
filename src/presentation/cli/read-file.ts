@@ -5,12 +5,12 @@ import type {
   ReadFileResult,
   SourceFile,
 } from '../../application/index.js';
-import { preview } from '../../application/index.js';
 import { getSafeErrorSummary } from '../../shared/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
 import { runLlmSelector } from './llm-selector.js';
 import { writeLlmUsage } from './usage-utils.js';
+import { writeGuardrailRejection } from './guardrails-utils.js';
 import type { TerminalOutput } from './display-utils.js';
 
 const ANSI_RESET = '\u001B[0m';
@@ -117,18 +117,7 @@ export function writeReadFileResult(
   }
 
   if (result.status === 'rejected') {
-    write('\n────────────────────────────────────────\n');
-    write('⚠️ El archivo o la solicitud fueron rechazados por Guardrails.\n');
-    write('No se realizó ninguna llamada LLM.\n');
-    if (result.guardrail.code) {
-      write(`Código: ${result.guardrail.code}\n`);
-    }
-    if (result.guardrail.patternId) {
-      write(`Patrón: ${result.guardrail.patternId}\n`);
-    }
-    if (result.guardrail.reason) {
-      write(`Razón: ${preview(result.guardrail.reason)}\n`);
-    }
+    writeGuardrailRejection(result.guardrail, write);
     return;
   }
 

@@ -36,6 +36,7 @@ export type {
   SourceFileReader,
 } from './ports/index.js';
 export type { ChatInteractionPort } from './ports/index.js';
+export type { AgenticLoopInteractionPort } from './ports/index.js';
 export {
   ImportLlmCatalogUseCase,
   type ImportLlmCatalogRequest,
@@ -69,6 +70,11 @@ export {
   CHAT_DOCUMENTATION_ASSISTANT_PROMPT,
   ChatUseCase,
   type ChatResult,
+} from './use-cases/index.js';
+export {
+  AGENTIC_LOOP_DOCUMENTATION_ASSISTANT_PROMPT,
+  AgenticLoopUseCase,
+  type AgenticLoopResult,
 } from './use-cases/index.js';
 
 export {

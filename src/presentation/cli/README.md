@@ -27,7 +27,8 @@ payloads arbitrarios de excepciones.
 - Usar `writeLlmUsage(usage, write)` para presentar los cinco campos de consumo
   físico por llamada completada, sin registrar ni calcular consumo.
 - Ofrecer `runLlmSelector` como flujo independiente para escoger proveedor y
-  modelo sin crear clientes ni conectarse al menú provisional.
+  modelo sin crear clientes; los adaptadores reutilizan ese flujo con la sesión
+  de readline compartida del menú.
 - Adaptar `SimpleCallInteractionPort` mediante `SimpleCallCliInteraction`,
   reutilizando la interfaz `readline/promises` compartida.
 - Mostrar la respuesta completa y las métricas de una ejecución Simple Call sin
@@ -57,9 +58,19 @@ payloads arbitrarios de excepciones.
   conservar la salida parcial ante fallos.
 - Adaptar `ChatInteractionPort` mediante `ChatCliInteraction`, reutilizando
   selector, readline, output, limiter y tracker compartidos.
+- Conectar la opción 7 a Agentic Loop con tools de solo lectura, describiendo
+  visiblemente que las rutas son relativas a `src/`; reutilizar la misma sesión
+  readline, selector, limiter y tracker del menú.
+- Centralizar la presentación de estadísticas, catálogo de tools, historial,
+  consumo global y resumen en `conversation-utils.ts`; los adaptadores de Chat y
+  Agentic Loop delegan en estas funciones para las capacidades que implementan.
+- Usar `writeGuardrailRejection()` de `guardrails-utils.ts` en todos los casos
+  LLM que rechazan prompts; el bloque es común y limita las vistas de texto con
+  `preview()`.
 - Presentar las etiquetas `yo:` y `agente:` en verde/rojo únicamente cuando la
-  salida es una terminal; transmitir chunks una sola vez y usar `writeLlmUsage`
-  para métricas por turno y `printLlmUsage` para consumo global.
+  salida es una terminal y transmitir chunks una sola vez. Los casos muestran
+  métricas por llamada solo cuando corresponde; Agentic Loop usa `/usage` para
+  el consumo global y no presenta métricas por turno.
 - Presentar estadísticas de conversación independientes de los acumulados
   globales; `/clear` no reinicia limiter ni tracker.
 
@@ -67,8 +78,9 @@ payloads arbitrarios de excepciones.
 
 - No contiene reglas de negocio.
 - No accede directamente a SDKs LLM ni a bases de datos.
-- El menú conecta Chat, Simple Call, System Prompt, Streaming Response y Read
-  File; las demás opciones pendientes siguen siendo provisionales y el
+- El menú conecta Chat, Agentic Loop con tools, Simple Call, System Prompt,
+  Streaming Response y Read File; las demás opciones pendientes siguen siendo
+  provisionales y el
   mantenimiento del catálogo tiene una opción separada. `0`, Ctrl+C, EOF o el
   cierre de `readline` terminan la sesión limpiamente.
 - El menú limpia la salida solo después de validar una opción principal. Las
