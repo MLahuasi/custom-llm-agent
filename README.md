@@ -9,11 +9,11 @@ para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutr
 de guardrails y seguimiento de consumo en memoria. Al iniciar, compone una instancia
 de cada servicio, inicializa el catálogo LLM local y muestra un menú CLI interactivo
 con las opciones funcionales de Chat, Simple Call, System Prompt, Streaming Response
-y Read File, las opciones aún provisionales y una opción de mantenimiento.
+y Read File y Agentic Loop con tools, además de las opciones aún provisionales y una
+opción de mantenimiento.
 
-Los Agentic Loops, RAG y la persistencia vectorial se incorporarán en specs
-posteriores. Chat reutiliza el servicio de conversaciones en memoria, pero no
-configura ni ejecuta tools.
+RAG y la persistencia vectorial se incorporarán en specs posteriores. Chat reutiliza
+el servicio de conversaciones en memoria, pero no configura ni ejecuta tools.
 
 ### Tools: registro reutilizable de custom tools
 
@@ -24,7 +24,7 @@ La aplicación incluye un registro neutral y tipado para custom tools en
 
 La composición de infraestructura en
 `src/infrastructure/adapters/tools/filesystem/` proporciona exactamente cuatro
-tools read-only:
+tools read-only, conectadas únicamente a la opción 7 Agentic Loop:
 
 - `list_files(path?, extension?)` — lista archivos visibles con filtro opcional.
 - `find_file(file_name, path?)` — busca un nombre exacto.
@@ -36,7 +36,10 @@ La composición recibe `projectRoot`, `maxFileSize`, `maxSearchResults`,
 se rechazan los escapes mediante `..` o symlinks externos y se excluyen entradas
 ocultas, `node_modules`, `dist`, `build` y `coverage`. Los resultados son strings
 JSON seguros; no se implementan tools de escritura, comandos, red o base de datos.
-Estas tools todavía no están conectadas al menú, Chat ni Agentic Loop.
+Agentic Loop limita la raíz al directorio `src/` de esta aplicación, resuelto desde
+el módulo ESM de entrada y no desde `process.cwd()`. Usa un máximo de 1 MiB por
+archivo, 100 coincidencias, 1000 entradas y 2 líneas de contexto. Chat no recibe
+tools.
 `createFileSystemToolRegistry(options)` compone las cuatro factories con una
 misma instancia de `FileSystemToolActions` y las registra mediante
 `CustomToolRegistryService`.
@@ -67,7 +70,7 @@ flowchart LR
         SearchFactory["createSearchFileContentTool()"]
     end
 
-    LLM["Solicitud LLM futura"] -->|tools| Definition
+    Agent["Agentic Loop"] -->|tools| Definition
     LLM -->|tool calls| Call
     Definition --> Registry
     Composer -->|crea una instancia| Actions
@@ -222,12 +225,13 @@ La configuración de OpenCode usa `CONTEXT7_API_KEY` desde el entorno del proces
 `GuardrailsService`, `GuardrailsUseCase`, `LlmUsageLimiterService` y
 `LlmUsageTrackerService`. También compone `LlmSelectorService`,
 `LlmClientFactory`, `ChatUseCase`, `SimpleCallUseCase`, `SystemPromptUseCase`,
-`StreamingResponseUseCase` y `ReadFileUseCase`; la fábrica recibe
+`StreamingResponseUseCase`, `ReadFileUseCase` y `AgenticLoopUseCase`; la fábrica recibe
 el limiter y tracker compartidos. Los casos de uso reciben Guardrails y la fábrica
 por inyección y se entregan al menú CLI. Read File recibe además el lector fijo
 del archivo y su límite de entrada propio de `16000` caracteres. Los ejemplos usan
 los servicios de uso LLM compartidos de la sesión; las demostraciones manuales de
-Guardrails crean servicios aislados.
+Guardrails crean servicios aislados. Agentic Loop recibe el registro filesystem
+con la raíz absoluta `src/` y los límites documentados abajo.
 
 El menú muestra estas opciones en este orden:
 
@@ -241,8 +245,9 @@ El menú muestra estas opciones en este orden:
 5. `Read file and call LLM` — revisa el archivo fijo C# completo, numerado en
    pantalla y transmitido al modelo sin numeración.
 6. `Chat` — conversación técnica en memoria con selección fija por sesión,
-   respuestas en streaming y comandos.
-7. `Agentic Loop with tools`
+    respuestas en streaming y comandos.
+7. `Agentic Loop with tools` — conversación técnica con tools de solo lectura
+   restringidas a `src/`; sus rutas son relativas a esa raíz.
 8. `Agentic Loop with RAG`
 9. `Agentic Loop`
 10. `Orchestrate Llms`
@@ -268,12 +273,17 @@ observados y pueden variar según proveedor y modelo.
 | `4. Streaming Response` | Selecciona proveedor/modelo, solicita una pregunta técnica y transmite la respuesta por chunks. [Ver ejemplo completo](docs/use-cases/streaming-response/README.md). |
 | `5. Read file and call LLM` | Muestra en verde la instrucción de análisis, imprime el archivo completo numerado y transmite `agente:` en rojo; usa hasta 4096 tokens de salida para este caso. [Ver ejemplo completo](docs/use-cases/read-file/README.md). |
 | `6. Chat` | Conversación técnica en memoria con selección fija por sesión y comandos `/clear`, `/stats`, `/usage` y `/exit`. [Ver ejemplo completo](docs/use-cases/chat/README.md). |
+| `7. Agentic Loop with tools` | Agente en streaming con `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y `/salida`; las cuatro tools read-only solo acceden a `src/`. |
 
-Los casos LLM comparten selector, Guardrails y métricas de sesión. Chat y Read File
-transmiten respuestas en streaming; Simple Call y System Prompt presentan una
-respuesta completa. Los ejemplos completos, incluidos submenús, respuestas en
-Markdown y métricas, están en las páginas enlazadas. Para detalles de arquitectura,
-consulta [Casos de uso](src/application/use-cases/README.md).
+Los casos LLM comparten selector, Guardrails y métricas de sesión. Chat, Read File
+y Agentic Loop transmiten respuestas en streaming; Simple Call y System Prompt
+presentan una respuesta completa. Agentic Loop selecciona proveedor y modelo una
+vez por sesión, conserva solo turnos completados y no imprime métricas por turno;
+`/usage` muestra el consumo global. Sus cuatro tools (`list_files`, `find_file`,
+`read_file` y `search_file_content`) son de solo lectura, usan rutas relativas a
+`src/` y excluyen entradas ocultas, `node_modules`, `dist`, `build` y `coverage`.
+Para detalles de arquitectura, consulta
+[Casos de uso](src/application/use-cases/README.md).
 
 ## Contrato LLM y adaptadores
 

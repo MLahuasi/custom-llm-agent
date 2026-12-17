@@ -4,7 +4,7 @@
 
 This repository contains a private Node.js ESM console application written in TypeScript. Its current entrypoint is `src/main.ts`, and the compiled entrypoint is `dist/main.js`.
 
-The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, centralized error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Chat, Simple Call, System Prompt, Streaming Response and Read File use cases plus provisional options. Functional agent loops, RAG and the remaining menu calls remain out of scope until later approved specs.
+The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, centralized error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Chat, Agentic Loop with tools, Simple Call, System Prompt, Streaming Response and Read File use cases plus provisional options. RAG and the remaining menu calls remain out of scope until later approved specs.
 
 ## Runtime and package manager
 
@@ -91,7 +91,7 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
   remain mandatory for every adapter.
 - `LlmSelectorService`, `LlmClientFactory`, and `runLlmSelector` must remain
   separate: selection does not import SDKs, the factory returns only `LlmClient`,
-  and the CLI selector does not connect to the provisional menu.
+  and menu use cases reach the CLI selector through their interaction adapters.
 - `SimpleCallUseCase` receives `GuardrailsService` and `LlmClientFactory`, while
   `SimpleCallCliInteraction` implements the interaction port using the menu's
   shared readline interface. The factory must receive the shared limiter and
@@ -166,8 +166,16 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
   limits, canonicalize existing paths with `realpath`, reject traversal and
   external symlinks, and exclude hidden entries plus `node_modules`, `dist`,
   `build` and `coverage`. Keep results serializable and safe for the model.
-- Custom filesystem tools are read-only and are not integrated with the menu,
-  Chat or Agentic Loop until a later approved spec.
+- Agentic Loop is connected to menu option 7 and receives the filesystem registry
+  composed in `main.ts`. Resolve its root to this application's absolute `src/`
+  directory from the ESM entry module, never from `process.cwd()`, with limits of
+  1 MiB per file, 100 search results, 1000 file entries and 2 context lines.
+  Preserve the four read-only tools, canonical path/symlink containment and
+  exclusions; do not pass tools to Chat or enable writes, commands or network.
+- Agentic Loop selects one model per session, streams chunks once, confirms only
+  completed turns, and supports `/clear`, `/stats`, `/tools`, `/usage`,
+  `/history`, `/exit` and `/salida`. It does not show per-turn metrics; `/usage`
+  uses the global limiter/tracker, which `/clear` must not reset.
 
 ## Technical decision protocol
 

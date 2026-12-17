@@ -44,7 +44,7 @@ flowchart TD
     Registry --> Executor
 ```
 
-El consumidor futuro recibe `registry.definitions` y `registry.executor`; no
+Agentic Loop recibe `registry.definitions` y `registry.executor`; no
 accede directamente a `FileSystemToolActions`. La ejecución de varias llamadas
 continúa delegándose en `executeToolCalls()`.
 

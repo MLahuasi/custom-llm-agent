@@ -152,38 +152,38 @@ Se adaptarán raíz, rutas y ejemplos al ámbito exclusivo de `src/`. No se modi
 
 ## Plan de implementación
 
-1. Crear el puerto de interacción, resultado de sesión, prompt local y barrels.
-2. Implementar `AgenticLoopUseCase` con conversación, streaming y registro inyectado.
-3. Incorporar los comandos y pruebas de sus efectos sobre estado y consumo.
-4. Incorporar recuperación y pruebas de fallos, historial confirmado y salida parcial.
-5. Implementar el adaptador CLI siguiendo la presentación de Chat; extraer utilidades reutilizables para estadísticas, tools, historial, consumo global, resumen y rechazos de Guardrails; adoptarlas en los casos conversacionales y de prompt aplicables.
-6. Componer las tools restringidas a `src/` y conectar la opción `7`, con pruebas de navegación y seguridad.
-7. Actualizar `README.md`, `AGENTS.md`, `ARCHITECTURE.md` y los README de módulos afectados.
+1. [x] Crear el puerto de interacción, resultado de sesión, prompt local y barrels.
+2. [x] Implementar `AgenticLoopUseCase` con conversación, streaming y registro inyectado.
+3. [x] Incorporar los comandos y pruebas de sus efectos sobre estado y consumo.
+4. [x] Incorporar recuperación y pruebas de fallos, historial confirmado y salida parcial.
+5. [x] Implementar el adaptador CLI siguiendo la presentación de Chat; extraer utilidades reutilizables para estadísticas, tools, historial, consumo global, resumen y rechazos de Guardrails; adoptarlas en los casos conversacionales y de prompt aplicables.
+6. [x] Componer las tools restringidas a `src/` y conectar la opción `7`, con pruebas de navegación y seguridad.
+7. [x] Actualizar `README.md`, `AGENTS.md`, `ARCHITECTURE.md` y los README de módulos afectados.
 
 Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 
 ## Criterios de aceptación
 
-- [ ] La opción `7` ejecuta el nuevo caso con cabecera común y restricción visible a `src/`.
-- [ ] La selección ocurre una vez y cada entrada comienza con conversación nueva.
-- [ ] Se reutilizan conversaciones, registro, tools y política de ejecución existentes.
-- [ ] Las tools reciben exclusivamente la raíz `src/`, incluso al ejecutar desde otro directorio.
-- [ ] Las cuatro tools rechazan recursos externos y symlinks que escapen.
-- [ ] Se aplican los límites de archivos, coincidencias, entradas y contexto acordados.
-- [ ] Cada pregunta pasa por Guardrails y se envía sanitizada.
-- [ ] Los chunks se presentan una sola vez.
-- [ ] Los comandos `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y `/salida` producen los efectos definidos.
-- [ ] `/history` muestra únicamente mensajes completos de turnos confirmados.
-- [ ] `/tools` refleja las definiciones del registro, sin catálogo duplicado.
-- [ ] `/clear` no reinicia limiter ni tracker globales.
-- [ ] Las presentaciones de estadísticas, tools, historial, consumo global y resumen se centralizan en utilidades CLI reutilizables; Chat y Agentic Loop las usan donde corresponde, sin cambiar el comportamiento de Chat.
-- [ ] Todos los casos de uso que rechazan un prompt presentan el bloque común de Guardrails, incluyendo su vista previa sanitizada, sin llamar al LLM.
-- [ ] Entradas vacías y comandos desconocidos no llaman al LLM.
-- [ ] Los fallos conservan historial confirmado y salida parcial, permitiendo continuar.
-- [ ] No se muestran métricas por turno ni detalles internos de errores.
-- [ ] Los prompts de otros casos y las opciones `8–10` permanecen funcionalmente iguales.
-- [ ] Las pruebas no requieren red ni credenciales.
-- [ ] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
+- [x] La opción `7` ejecuta el nuevo caso con cabecera común y restricción visible a `src/`.
+- [x] La selección ocurre una vez y cada entrada comienza con conversación nueva.
+- [x] Se reutilizan conversaciones, registro, tools y política de ejecución existentes.
+- [x] Las tools reciben exclusivamente la raíz `src/`, incluso al ejecutar desde otro directorio.
+- [x] Las cuatro tools rechazan recursos externos y symlinks que escapen.
+- [x] Se aplican los límites de archivos, coincidencias, entradas y contexto acordados.
+- [x] Cada pregunta pasa por Guardrails y se envía sanitizada.
+- [x] Los chunks se presentan una sola vez.
+- [x] Los comandos `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y `/salida` producen los efectos definidos.
+- [x] `/history` muestra únicamente mensajes completos de turnos confirmados.
+- [x] `/tools` refleja las definiciones del registro, sin catálogo duplicado.
+- [x] `/clear` no reinicia limiter ni tracker globales.
+- [x] Las presentaciones de estadísticas, tools, historial, consumo global y resumen se centralizan en utilidades CLI reutilizables; Chat y Agentic Loop las usan donde corresponde, sin cambiar el comportamiento de Chat.
+- [x] Todos los casos de uso que rechazan un prompt presentan el bloque común de Guardrails, incluyendo su vista previa sanitizada, sin llamar al LLM.
+- [x] Entradas vacías y comandos desconocidos no llaman al LLM.
+- [x] Los fallos conservan historial confirmado y salida parcial, permitiendo continuar.
+- [x] No se muestran métricas por turno ni detalles internos de errores.
+- [x] Los prompts de otros casos y las opciones `8–10` permanecen funcionalmente iguales.
+- [x] Las pruebas no requieren red ni credenciales.
+- [x] `npm run typecheck`, `npm test` y `npm run build` finalizan correctamente.
 
 ## Decisiones tomadas y descartadas
 
@@ -223,10 +223,10 @@ Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 
 Plan:
 
-1. Crear puerto de interacción, resultado de sesión, prompt y barrels.
-2. Implementar el caso de uso con conversación, streaming y registro inyectado.
-3. Incorporar comandos y pruebas de estado y consumo.
-4. Añadir recuperación y pruebas de fallos, historial y salida parcial.
-5. Implementar el adaptador CLI.
-6. Componer tools limitadas a src/, conectar la opción 7 y probar navegación y seguridad.
-7. Actualizar documentación.
+1. [x] Crear puerto de interacción, resultado de sesión, prompt y barrels.
+2. [x] Implementar el caso de uso con conversación, streaming y registro inyectado.
+3. [x] Incorporar comandos y pruebas de estado y consumo.
+4. [x] Añadir recuperación y pruebas de fallos, historial y salida parcial.
+5. [x] Implementar el adaptador CLI y las presentaciones compartidas aprobadas.
+6. [x] Componer tools limitadas a src/, conectar la opción 7 y probar navegación y seguridad.
+7. [x] Actualizar documentación.
