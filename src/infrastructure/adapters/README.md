@@ -10,6 +10,7 @@ Esta carpeta contiene implementaciones de puertos para sistemas externos.
   almacenamiento vectorial previsto.
 - [`tools/filesystem/`](tools/filesystem/): acciones de custom tools de archivos,
   acotadas por una raíz y límites inyectados.
+- [`rag/`](rag/): lectura del corpus Markdown fijo con contención de symlinks.
 - [`use-case/readfile/`](use-case/readfile/): lector UTF-8 del asset de código
   fijo que consume el caso de uso Read File.
 
@@ -25,6 +26,11 @@ directamente al usuario.
 `data/code-review/rest-api.service.cs` respecto al módulo para que el acceso al
 archivo funcione desde desarrollo y desde la aplicación compilada, y normaliza
 los fallos sin exponer rutas absolutas.
+
+`FixedRagCorpusReader` lee únicamente archivos Markdown del nivel superior del
+corpus inyectado, los ordena por nombre y usa `realpath` para rechazar symlinks
+que escapen de la raíz. Un error de lectura invalida la lectura completa, sin
+devolver una colección parcial.
 
 ## Custom tools de filesystem
 

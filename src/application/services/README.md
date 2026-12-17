@@ -78,3 +78,11 @@ La composición concreta `createFileSystemToolRegistry()` vive en infraestructur
 crea las acciones filesystem, registra las cuatro definiciones y devuelve el
 contrato `CustomToolRegistry`. Así, la aplicación recibe únicamente
 `definitions` y `executor`, sin depender de rutas ni APIs del sistema de archivos.
+
+## Chunking RAG
+
+`rag/chunker.ts` transforma documentos Markdown ya leídos en fragmentos
+deterministas, conserva el encabezado `##` de cada sección y limita el agrupado
+por párrafos al tamaño objetivo con su tolerancia. El último párrafo se solapa
+con el siguiente fragmento únicamente dentro de la misma sección. La lectura de
+archivos no pertenece a este servicio.

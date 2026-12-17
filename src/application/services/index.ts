@@ -70,3 +70,6 @@ export type {
   CustomTool,
   CustomToolRegistry,
 } from './tools/index.js';
+
+export { chunkDocuments } from './rag/index.js';
+export type { RagChunkingOptions } from './rag/index.js';

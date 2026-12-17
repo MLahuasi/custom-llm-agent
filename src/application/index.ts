@@ -110,6 +110,7 @@ export {
   validateConversationTurnOptions,
   CustomToolRegistryService,
   executeRegisteredToolCalls,
+  chunkDocuments,
 } from './services/index.js';
 export type {
   ExecuteToolCallsOptions,
@@ -133,4 +134,5 @@ export type {
   ConversationTurnOptions,
   CustomTool,
   CustomToolRegistry,
+  RagChunkingOptions,
 } from './services/index.js';
