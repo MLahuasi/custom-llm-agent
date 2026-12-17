@@ -40,11 +40,9 @@ import { readFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  ENVIRONMENT_VARIABLES,
+  envs,
   loadEnvironment,
-  optionalEnv,
   getRagConfig,
-  requiredEnv,
 } from "./shared/index.js";
 
 loadEnvironment();
@@ -54,8 +52,7 @@ const guardrails = new GuardrailsService(guardrailsConfig);
 const guardrailsUseCase = new GuardrailsUseCase(guardrails, guardrailsConfig);
 const limiter = new LlmUsageLimiterService(getLlmUsageConfig());
 const catalog = new SqliteLlmCatalogAdapter(
-  optionalEnv(ENVIRONMENT_VARIABLES.llmCatalogDbPath) ??
-    "data/llm-catalog.sqlite",
+  envs.database.catalog.path ?? "data/llm-catalog.sqlite",
 );
 const tracker = new LlmUsageTrackerService(catalog);
 const selector = new LlmSelectorService(catalog);
@@ -100,7 +97,7 @@ const runAgenticLoopRag = async (
   try {
     // Validate RAG-only settings and credentials only after option 8 is selected.
     const config = getRagConfig();
-    const apiKey = requiredEnv(ENVIRONMENT_VARIABLES.openAiApiKey);
+    const apiKey = envs.providers.openai.requiredApiKey;
     const embeddingClient = new OpenAiClient(
       new OpenAI({ apiKey }),
       config.embeddingModel,

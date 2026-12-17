@@ -6,6 +6,7 @@ import {
   invalidGuardrailConfigurationError,
   invalidRagConfigurationError,
   llmInvalidLimitError,
+  requiredEnvironmentVariableMissingError,
 } from "../errors/index.js";
 
 /** Resolves the project root from this module in both source and compiled layouts. */
@@ -35,6 +36,7 @@ export interface EnvironmentConfig {
     gemini: { apiKey: string | undefined };
     openai: {
       apiKey: string | undefined;
+      requiredApiKey: string;
       embeddingModel: string | undefined;
     };
     groq: { apiKey: string | undefined };
@@ -133,6 +135,9 @@ function createEnvironmentConfig(): EnvironmentConfig {
       openai: {
         get apiKey() {
           return readOptional("OPENAI_API_KEY");
+        },
+        get requiredApiKey() {
+          return readRequired("OPENAI_API_KEY");
         },
         get embeddingModel() {
           return readOptional("OPENAI_EMBEDDING_MODEL");
@@ -234,6 +239,21 @@ function createEnvironmentConfig(): EnvironmentConfig {
       },
     },
   };
+}
+
+/**
+ * Reads a required environment value or raises a safe application error.
+ *
+ * @param name Environment variable that must be set.
+ * @returns The trimmed environment value.
+ */
+function readRequired(name: string): string {
+  const value = readOptional(name);
+  if (value === undefined) {
+    throw requiredEnvironmentVariableMissingError(name);
+  }
+
+  return value;
 }
 
 /**

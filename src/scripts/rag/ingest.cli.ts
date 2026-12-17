@@ -12,19 +12,17 @@ import {
 } from '../../infrastructure/index.js';
 import {
   DEFAULT_RAG_EMBEDDING_MODEL,
-  ENVIRONMENT_VARIABLES,
+  envs,
   getRagConfig,
   handleError,
   loadEnvironment,
-  optionalEnv,
-  requiredEnv,
 } from '../../shared/index.js';
 
 /** Runs the reusable RAG ingestion use case as a standalone command. */
 async function main(): Promise<void> {
   const scriptDirectory = dirname(fileURLToPath(import.meta.url));
   const projectRoot = resolve(scriptDirectory, '../../..');
-  loadEnvironment(resolve(projectRoot, '.env'));
+  loadEnvironment();
 
   let index: SqliteRagIndex | undefined;
 
@@ -32,9 +30,9 @@ async function main(): Promise<void> {
     // Validate RAG settings and provider credentials only for this command.
     const config = getRagConfig();
     const embeddingModel =
-      optionalEnv(ENVIRONMENT_VARIABLES.openAiEmbeddingModel) ??
+      envs.providers.openai.embeddingModel ??
       DEFAULT_RAG_EMBEDDING_MODEL;
-    const apiKey = requiredEnv(ENVIRONMENT_VARIABLES.openAiApiKey);
+    const apiKey = envs.providers.openai.requiredApiKey;
     const databasePath = resolve(projectRoot, config.databasePath);
     const corpusPath = resolve(projectRoot, 'data/rag/sample_docs');
     const limiter = new LlmUsageLimiterService(getLlmUsageConfig());
