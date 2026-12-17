@@ -32,3 +32,7 @@ export {
   ChatUseCase,
   type ChatResult,
 } from './chat/index.js';
+export {
+  AGENTIC_LOOP_DOCUMENTATION_ASSISTANT_PROMPT,
+  type AgenticLoopResult,
+} from './agentic-loop/index.js';

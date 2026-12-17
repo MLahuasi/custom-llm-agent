@@ -40,3 +40,4 @@ export type {
   SourceFileReader,
 } from './read-file/index.js';
 export type { ChatInteractionPort } from './chat/index.js';
+export type { AgenticLoopInteractionPort } from './agentic-loop/index.js';
