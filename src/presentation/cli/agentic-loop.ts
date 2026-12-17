@@ -142,7 +142,7 @@ export class AgenticLoopCliInteraction implements AgenticLoopInteractionPort {
     writeConversationStats(stats, (message) => this.output.write(message));
   }
 
-  /** Displays the registered tool names, descriptions, and input schemas.
+  /** Displays the registered tool names and descriptions.
    *
    * @param definitions Tool definitions exposed to the LLM.
    */

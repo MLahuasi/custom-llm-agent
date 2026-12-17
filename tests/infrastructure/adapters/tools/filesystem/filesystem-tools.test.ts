@@ -6,7 +6,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -206,6 +206,7 @@ describe('filesystem custom tools', () => {
     const outside = await mkdtemp(join(tmpdir(), 'custom-tools-outside-'));
     temporaryDirectories.push(outside);
     await writeFile(join(outside, 'secret.txt'), 'needle', 'utf8');
+    const outsidePath = `../${basename(outside)}`;
     const actions = new FileSystemToolActions({
       projectRoot: root,
       maxFileSize: 100,
@@ -215,15 +216,17 @@ describe('filesystem custom tools', () => {
     });
 
     const results = await Promise.all([
-      actions.listFiles(toolCall('list_files', { path: '../custom-tools-outside' })),
+      actions.listFiles(toolCall('list_files', { path: outsidePath })),
       actions.findFile(toolCall('find_file', {
         file_name: 'secret.txt',
-        path: '../custom-tools-outside',
+        path: outsidePath,
       })),
-      actions.readFile(toolCall('read_file', { file_path: '../custom-tools-outside/secret.txt' })),
+      actions.readFile(toolCall('read_file', {
+        file_path: `${outsidePath}/secret.txt`,
+      })),
       actions.searchFileContent(toolCall('search_file_content', {
         searchText: 'needle',
-        path: '../custom-tools-outside',
+        path: outsidePath,
       })),
     ]);
 

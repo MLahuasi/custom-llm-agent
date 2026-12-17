@@ -1,6 +1,6 @@
 # SPEC 22 — Caso de uso Agentic Loop con tools
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 11, SPEC 12, SPEC 15, SPEC 16, SPEC 19, SPEC 20, SPEC 21
 > **Fecha:** 2026-12-17
 > **Objetivo:** Implementar una conversación técnica con streaming y herramientas de solo lectura para analizar exclusivamente las fuentes de `src/` de la aplicación.
@@ -37,17 +37,17 @@ El resultado de sesión distinguirá `cancelled`, `closed` y `exited`.
 
 ### Archivos principales
 
-| Ruta                                                                               | Responsabilidad                                                   |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `src/application/use-cases/agentic-loop/agentic-loop.use-case.ts`                  | Orquestar selección, conversación, comandos y Guardrails.         |
-| `src/application/use-cases/agentic-loop/prompts/documentation-assistant.prompt.ts` | Definir el prompt exclusivo del caso con instrucciones de tools.  |
-| `src/application/ports/agentic-loop/agentic-loop-interaction.port.ts`              | Desacoplar entrada, streaming y presentación.                     |
-| `src/presentation/cli/agentic-loop.ts`                                             | Implementar `AgenticLoopCliInteraction`.                          |
-| `src/presentation/cli/conversation-utils.ts`                                       | Centralizar la presentación reutilizable de estadísticas, tools, historial, consumo global y resumen. |
-| `src/presentation/cli/guardrails-utils.ts`                                         | Presentar uniformemente rechazos de prompts sin realizar llamadas LLM. |
-| `src/presentation/cli/chat.ts`                                                    | Reutilizar las utilidades compartidas de estadísticas, consumo y resumen sin cambiar el comportamiento de Chat. |
-| `src/presentation/cli/menu.ts`                                                     | Conectar la opción `7` y actualizar su descripción.               |
-| `src/main.ts`                                                                      | Componer el registro restringido e inyectar `AgenticLoopUseCase`. |
+| Ruta                                                                               | Responsabilidad                                                                                                 |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `src/application/use-cases/agentic-loop/agentic-loop.use-case.ts`                  | Orquestar selección, conversación, comandos y Guardrails.                                                       |
+| `src/application/use-cases/agentic-loop/prompts/documentation-assistant.prompt.ts` | Definir el prompt exclusivo del caso con instrucciones de tools.                                                |
+| `src/application/ports/agentic-loop/agentic-loop-interaction.port.ts`              | Desacoplar entrada, streaming y presentación.                                                                   |
+| `src/presentation/cli/agentic-loop.ts`                                             | Implementar `AgenticLoopCliInteraction`.                                                                        |
+| `src/presentation/cli/conversation-utils.ts`                                       | Centralizar la presentación reutilizable de estadísticas, tools, historial, consumo global y resumen.           |
+| `src/presentation/cli/guardrails-utils.ts`                                         | Presentar uniformemente rechazos de prompts sin realizar llamadas LLM.                                          |
+| `src/presentation/cli/chat.ts`                                                     | Reutilizar las utilidades compartidas de estadísticas, consumo y resumen sin cambiar el comportamiento de Chat. |
+| `src/presentation/cli/menu.ts`                                                     | Conectar la opción `7` y actualizar su descripción.                                                             |
+| `src/main.ts`                                                                      | Componer el registro restringido e inyectar `AgenticLoopUseCase`.                                               |
 
 Se crearán los `index.ts` correspondientes y se actualizarán los barrels públicos afectados.
 
@@ -82,16 +82,16 @@ No se mostrarán métricas por turno. `/usage` conservará la consulta explícit
 
 Se reconocen coincidencias exactas en minúsculas después de aplicar `trim`.
 
-| Entrada                       | Efecto                                                                                       |
-| ----------------------------- | -------------------------------------------------------------------------------------------- |
-| Línea vacía                   | Solicitar otra entrada sin Guardrails ni llamada LLM.                                        |
-| `/clear`                      | Limpiar historial y estadísticas locales; conservar cliente, prompt, tools y consumo global. |
-| `/stats`                      | Mostrar las estadísticas existentes de conversación, incluyendo tools del último turno.      |
+| Entrada                       | Efecto                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------- |
+| Línea vacía                   | Solicitar otra entrada sin Guardrails ni llamada LLM.                                           |
+| `/clear`                      | Limpiar historial y estadísticas locales; conservar cliente, prompt, tools y consumo global.    |
+| `/stats`                      | Mostrar las estadísticas existentes de conversación, incluyendo tools del último turno.         |
 | `/tools`                      | Mostrar el nombre y la descripción de las cuatro tools registradas, sin esquemas de parámetros. |
-| `/usage`                      | Reutilizar la presentación global del limiter y tracker compartidos.                         |
-| `/history`                    | Mostrar cronológicamente preguntas sanitizadas y respuestas completas de turnos confirmados. |
-| `/exit`, `/salida`            | Mostrar resumen local y regresar al menú.                                                    |
-| Otro comando iniciado por `/` | Mostrar los comandos válidos sin llamar al LLM.                                              |
+| `/usage`                      | Reutilizar la presentación global del limiter y tracker compartidos.                            |
+| `/history`                    | Mostrar cronológicamente preguntas sanitizadas y respuestas completas de turnos confirmados.    |
+| `/exit`, `/salida`            | Mostrar resumen local y regresar al menú.                                                       |
+| Otro comando iniciado por `/` | Mostrar los comandos válidos sin llamar al LLM.                                                 |
 
 Los comandos no pasan por Guardrails ni se incorporan al historial.
 
@@ -221,13 +221,3 @@ Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 - Un motor alternativo de Agentic Loop.
 
 ---
-
-Plan:
-
-1. [x] Crear puerto de interacción, resultado de sesión, prompt y barrels.
-2. [x] Implementar el caso de uso con conversación, streaming y registro inyectado.
-3. [x] Incorporar comandos y pruebas de estado y consumo.
-4. [x] Añadir recuperación y pruebas de fallos, historial y salida parcial.
-5. [x] Implementar el adaptador CLI y las presentaciones compartidas aprobadas.
-6. [x] Componer tools limitadas a src/, conectar la opción 7 y probar navegación y seguridad.
-7. [x] Actualizar documentación.
