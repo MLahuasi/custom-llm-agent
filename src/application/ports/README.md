@@ -114,3 +114,13 @@ caso de uso decide qué clientes conservar y cuándo descartarlos.
 `EmbeddingClient` es un puerto separado de `LlmClient`. Permite generar un vector
 individual o un lote de vectores sin exponer SDKs, respuestas del proveedor ni
 métricas internas al consumidor.
+
+## RAG
+
+`RagDocumentReader` entrega los documentos del corpus fijo y `RagIndex` abstrae
+disponibilidad, reemplazo completo y búsqueda de fragmentos. Los contratos
+`RagChunk`, `RagSearchResult`, `RagIndexMetadata` y `RagIngestResult` son neutrales:
+no contienen tipos SQLite ni SDK. `AgenticLoopRagInteractionPort` mantiene fuera
+de aplicación la selección CLI, readline y presentación de fuentes, comandos,
+historial y consumo. Toda conexión, SQL y extracción de filas permanece en
+infraestructura.

@@ -39,6 +39,8 @@ La reingesta reemplaza el contenido completo mediante una única transacción y
 devuelve distancias coseno sin transformarlas en scores. Si el esquema o el
 modelo persistido no coincide, el adaptador rechaza el índice sin eliminarlo.
 `SqliteRagIndex.close()` cierra explícitamente la conexión.
+Consulta [`rag/README.md`](rag/README.md) para las tablas, el versionado, la
+atomicidad y la política de incompatibilidad.
 
 ## Reglas
 

@@ -8,6 +8,8 @@ Esta carpeta contiene implementaciones de puertos para sistemas externos.
   Ollama y OpenAI.
 - [`persistence/README.md`](persistence/README.md): adaptadores de SQLite y
   almacenamiento vectorial RAG.
+- [`persistence/rag/README.md`](persistence/rag/README.md): esquema, compatibilidad,
+  búsqueda y ciclo de vida del índice RAG.
 - [`tools/filesystem/`](tools/filesystem/): acciones de custom tools de archivos,
   acotadas por una raíz y límites inyectados.
 - [`rag/`](rag/): lectura del corpus Markdown fijo con contención de symlinks.
