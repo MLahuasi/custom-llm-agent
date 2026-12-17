@@ -38,3 +38,10 @@ export {
   type AgenticLoopResult,
 } from './agentic-loop/index.js';
 export { IngestRagUseCase } from './ingest-rag/index.js';
+export {
+  AgenticLoopRagUseCase,
+  RAG_INSTRUCTIONS,
+  RAG_SYSTEM_PROMPT,
+  buildRagPrompt,
+  type AgenticLoopRagResult,
+} from './agentic-loop-rag/index.js';

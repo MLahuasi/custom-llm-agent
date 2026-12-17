@@ -38,6 +38,9 @@ export type {
 export type { ChatInteractionPort } from './ports/index.js';
 export type { AgenticLoopInteractionPort } from './ports/index.js';
 export type {
+  AgenticLoopRagInteractionPort,
+} from './ports/index.js';
+export type {
   RagChunk,
   RagDocument,
   RagDocumentReader,
@@ -86,6 +89,13 @@ export {
   type AgenticLoopResult,
 } from './use-cases/index.js';
 export { IngestRagUseCase } from './use-cases/index.js';
+export {
+  AgenticLoopRagUseCase,
+  RAG_INSTRUCTIONS,
+  RAG_SYSTEM_PROMPT,
+  buildRagPrompt,
+  type AgenticLoopRagResult,
+} from './use-cases/index.js';
 
 export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,
