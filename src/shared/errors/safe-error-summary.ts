@@ -8,6 +8,7 @@ import { GUARDRAIL_ERROR_CODES } from "./guardrail-errors.js";
 import { LLM_ERROR_CODES, type LlmErrorCode } from "./llm-errors.js";
 import { CSV_ERROR_CODES } from "./csv-errors.js";
 import { SQLITE_ERROR_CODES } from "./sqlite-errors.js";
+import { RAG_ERROR_CODES } from "./rag-errors.js";
 
 /** Safe error information suitable for reuse by presentation adapters. */
 export interface SafeErrorSummary {
@@ -125,6 +126,18 @@ const SAFE_ERROR_MESSAGES: Readonly<Record<string, string>> = Object.freeze({
     "Causa: la versión de la base de datos no es compatible.",
   [SQLITE_ERROR_CODES.seedReadFailed]:
     "Causa: no se pudo leer el archivo base del catálogo.",
+  [RAG_ERROR_CODES.invalidConfiguration]:
+    "Causa: la configuración de RAG no es válida.",
+  [RAG_ERROR_CODES.corpusUnavailable]:
+    "Causa: no se pudo leer el corpus de documentación RAG.",
+  [RAG_ERROR_CODES.corpusEmpty]:
+    "Causa: el corpus de documentación RAG está vacío.",
+  [RAG_ERROR_CODES.indexUnavailable]:
+    "Causa: no se pudo acceder al índice RAG.",
+  [RAG_ERROR_CODES.indexIncompatible]:
+    "Causa: el índice RAG no es compatible con la configuración actual.",
+  [RAG_ERROR_CODES.invalidEmbedding]:
+    "Causa: el proveedor de embeddings devolvió un vector no válido.",
 });
 
 /** Converts an unknown failure into a safe message and optional stable code.

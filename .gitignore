@@ -3,3 +3,5 @@ dist
 .env
 .vitest
 data/llm-catalog.sqlite
+data/rag/rag-vectors.sqlite
+data/rag/rag-vectors.sqlite-*

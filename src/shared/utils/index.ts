@@ -12,3 +12,14 @@ export {
   getLlmDefaults,
   type LlmDefaults,
 } from './llm-config.js';
+export {
+  DEFAULT_RAG_CHUNK_SIZE_TOLERANCE,
+  DEFAULT_RAG_DB_PATH,
+  DEFAULT_RAG_EMBEDDING_MODEL,
+  DEFAULT_RAG_EXTENSION,
+  DEFAULT_RAG_SEPARATOR,
+  DEFAULT_RAG_TARGET_CHUNK_SIZE,
+  DEFAULT_RAG_TOP_K,
+  getRagConfig,
+  type RagConfig,
+} from './rag-config.js';

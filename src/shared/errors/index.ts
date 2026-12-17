@@ -98,6 +98,16 @@ export {
 } from './sqlite-errors.js';
 export type { SqliteErrorCode } from './sqlite-errors.js';
 export {
+  RAG_ERROR_CODES,
+  invalidRagConfigurationError,
+  ragCorpusEmptyError,
+  ragCorpusUnavailableError,
+  ragIndexIncompatibleError,
+  ragIndexUnavailableError,
+  ragInvalidEmbeddingError,
+} from './rag-errors.js';
+export type { RagErrorCode } from './rag-errors.js';
+export {
   getSafeErrorSummary,
   type SafeErrorSummary,
 } from './safe-error-summary.js';

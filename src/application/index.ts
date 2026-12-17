@@ -37,6 +37,15 @@ export type {
 } from './ports/index.js';
 export type { ChatInteractionPort } from './ports/index.js';
 export type { AgenticLoopInteractionPort } from './ports/index.js';
+export type {
+  RagChunk,
+  RagDocument,
+  RagDocumentReader,
+  RagIndex,
+  RagIndexMetadata,
+  RagIngestResult,
+  RagSearchResult,
+} from './ports/index.js';
 export {
   ImportLlmCatalogUseCase,
   type ImportLlmCatalogRequest,
