@@ -60,6 +60,10 @@ function createInteraction(
   }
 
   return {
+    selectEmbeddingModel: vi.fn().mockResolvedValue({
+      provider: 'openai',
+      model: 'text-embedding-3-large',
+    }),
     selectLlm: vi.fn().mockResolvedValue(selection),
     readInput,
     showCommands: vi.fn(),
@@ -222,6 +226,10 @@ describe('AgenticLoopRagUseCase', () => {
 
     expect(result).toEqual({ status: 'exited' });
     expect(dependencies.ingestion.execute).toHaveBeenCalledTimes(1);
+    expect(dependencies.ingestion.execute).toHaveBeenCalledWith(
+      'text-embedding-3-large',
+    );
+    expect(interaction.selectEmbeddingModel).toHaveBeenCalledOnce();
     expect(interaction.writeIngestResult).toHaveBeenCalledWith(ingestResult);
     expect(interaction.writeNotice).toHaveBeenCalledWith('Uso: /ingest');
     expect(dependencies.guardrails.checkInput).toHaveBeenCalledTimes(1);

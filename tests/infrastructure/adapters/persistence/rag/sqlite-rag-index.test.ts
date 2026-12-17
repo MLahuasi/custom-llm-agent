@@ -128,7 +128,30 @@ describe('SqliteRagIndex', () => {
     index.close();
   });
 
-  it('rejects an incompatible persisted model without erasing the database', async () => {
+  it('persists and reads the selected large embedding model', async () => {
+    const databasePath = await createDatabasePath();
+    const index = new SqliteRagIndex(databasePath);
+    await index.replaceIndex(
+      [createChunk('large', 'Indexed with large embeddings.')],
+      [createVector(0)],
+      { ...metadata, embeddingModel: 'text-embedding-3-large' },
+    );
+
+    await expect(index.getMetadata()).resolves.toEqual({
+      ...metadata,
+      embeddingModel: 'text-embedding-3-large',
+    });
+    index.close();
+
+    const reopened = new SqliteRagIndex(databasePath);
+    await expect(reopened.getMetadata()).resolves.toMatchObject({
+      embeddingModel: 'text-embedding-3-large',
+      dimensions: RAG_EMBEDDING_DIMENSIONS,
+    });
+    reopened.close();
+  });
+
+  it('rejects empty model metadata without erasing the database', async () => {
     const databasePath = await createDatabasePath();
     const index = new SqliteRagIndex(databasePath);
     await index.replaceIndex(
@@ -140,7 +163,7 @@ describe('SqliteRagIndex', () => {
 
     const incompatible = new Database(databasePath);
     incompatible
-      .prepare("UPDATE rag_index_metadata SET embedding_model = 'other-model'")
+      .prepare("UPDATE rag_index_metadata SET embedding_model = ''")
       .run();
     incompatible.close();
 

@@ -112,7 +112,7 @@ export const MENU_OPTIONS: readonly MenuOption[] = Object.freeze([
     value: '8',
     label: 'Agentic Loop with RAG',
     description:
-      '📚 Conversa con documentación local mediante búsqueda semántica y respuestas con fuentes. Usa OpenAI y ejecuta /ingest para indexar los documentos de muestra.',
+      '📚 Conversa con documentación local mediante búsqueda semántica y respuestas con fuentes. Usa embeddings de OpenAI, selecciona un modelo de chat y ejecuta /ingest para indexar los documentos de muestra.',
   },
   {
     value: '9',

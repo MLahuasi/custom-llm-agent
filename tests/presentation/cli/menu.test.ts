@@ -70,7 +70,7 @@ describe('CLI menu', () => {
         value: '8',
         label: 'Agentic Loop with RAG',
         description:
-          '📚 Conversa con documentación local mediante búsqueda semántica y respuestas con fuentes. Usa OpenAI y ejecuta /ingest para indexar los documentos de muestra.',
+          '📚 Conversa con documentación local mediante búsqueda semántica y respuestas con fuentes. Usa embeddings de OpenAI, selecciona un modelo de chat y ejecuta /ingest para indexar los documentos de muestra.',
       },
       {
         value: '9',
@@ -389,8 +389,8 @@ describe('CLI menu', () => {
     expect(runAgenticLoopRag.mock.calls[0]?.[0].selectLlm).toBeDefined();
     expect(text).toContain('búsqueda semántica y respuestas con fuentes');
     expect(text).toContain('Selecciona un proveedor');
-    expect(text).toContain('\u001B[32m1\u001B[0m. openai');
-    expect(text).not.toContain('\u001B[32m1\u001B[0m. anthropic');
+    expect(text).toContain('\u001B[32m1\u001B[0m. anthropic');
+    expect(text).toContain('\u001B[32m2\u001B[0m. openai');
     expect(text).toContain('Fuentes: no se recuperaron fragmentos documentales.');
     expect(text).toContain('Ingesta RAG completada: 3 documentos, 7 fragmentos indexados.');
     expect(text).toContain('Requests sesión: 0');

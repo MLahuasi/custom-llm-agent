@@ -42,6 +42,11 @@ function setup(documents: readonly RagDocument[]) {
   };
   const index: RagIndex = {
     hasDocuments: vi.fn(async () => false),
+    getMetadata: vi.fn(async () => ({
+      schemaVersion: RAG_SCHEMA_VERSION,
+      embeddingModel: DEFAULT_RAG_EMBEDDING_MODEL,
+      dimensions: RAG_EMBEDDING_DIMENSIONS,
+    })),
     replaceIndex: vi.fn(async () => undefined),
     search: vi.fn(async () => []),
   };
@@ -62,9 +67,10 @@ describe('IngestRagUseCase', () => {
       documentCount: 1,
       chunkCount: 1,
     });
-    expect(ports.embeddingClient.generateEmbeddings).toHaveBeenCalledWith([
-      '## Setup\n\nInstall the package.',
-    ]);
+    expect(ports.embeddingClient.generateEmbeddings).toHaveBeenCalledWith(
+      ['## Setup\n\nInstall the package.'],
+      DEFAULT_RAG_EMBEDDING_MODEL,
+    );
     expect(ports.index.replaceIndex).toHaveBeenCalledWith(
       [
         {
@@ -82,6 +88,53 @@ describe('IngestRagUseCase', () => {
         embeddingModel: DEFAULT_RAG_EMBEDDING_MODEL,
         dimensions: RAG_EMBEDDING_DIMENSIONS,
       } satisfies RagIndexMetadata,
+    );
+  });
+
+  it('uses the selected large model and persists it with the index metadata', async () => {
+    const ports = setup([document()]);
+    const useCase = new IngestRagUseCase(
+      ports.reader,
+      ports.embeddingClient,
+      ports.index,
+      chunking,
+    );
+
+    await useCase.execute('text-embedding-3-large');
+
+    expect(ports.embeddingClient.generateEmbeddings).toHaveBeenCalledWith(
+      ['## Setup\n\nInstall the package.'],
+      'text-embedding-3-large',
+    );
+    expect(ports.index.replaceIndex).toHaveBeenCalledWith(
+      expect.any(Array),
+      [vector()],
+      expect.objectContaining({
+        embeddingModel: 'text-embedding-3-large',
+        dimensions: RAG_EMBEDDING_DIMENSIONS,
+      }),
+    );
+  });
+
+  it('accepts an embedding model supplied by the catalog without a local allowlist', async () => {
+    const ports = setup([document()]);
+    const useCase = new IngestRagUseCase(
+      ports.reader,
+      ports.embeddingClient,
+      ports.index,
+      chunking,
+    );
+
+    await useCase.execute('catalog-added-embedding');
+
+    expect(ports.embeddingClient.generateEmbeddings).toHaveBeenCalledWith(
+      ['## Setup\n\nInstall the package.'],
+      'catalog-added-embedding',
+    );
+    expect(ports.index.replaceIndex).toHaveBeenCalledWith(
+      expect.any(Array),
+      [vector()],
+      expect.objectContaining({ embeddingModel: 'catalog-added-embedding' }),
     );
   });
 

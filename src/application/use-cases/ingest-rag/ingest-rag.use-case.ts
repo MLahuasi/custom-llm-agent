@@ -37,9 +37,16 @@ export class IngestRagUseCase {
    * Reads and indexes the complete fixed corpus, replacing the old index only
    * after every document has been read and every embedding has been validated.
    *
+   * @param embeddingModel Model used for this ingestion; defaults to small.
    * @returns Counts for the successfully replaced index.
    */
-  public async execute(): Promise<RagIngestResult> {
+  public async execute(
+    embeddingModel = this.embeddingModel,
+  ): Promise<RagIngestResult> {
+    // Reject invalid model identifiers before reading documents or calling OpenAI.
+    if (typeof embeddingModel !== 'string' || embeddingModel.trim().length === 0) {
+      throw ragInvalidEmbeddingError();
+    }
     // Read the full corpus and reject empty inputs before spending on embeddings.
     const documents = await this.documentReader.readDocuments();
     if (documents.length === 0) {
@@ -55,13 +62,14 @@ export class IngestRagUseCase {
     // Generate all vectors before persistence so provider failures keep the old index.
     const embeddings = await this.embeddingClient.generateEmbeddings(
       chunks.map(({ content }) => content),
+      embeddingModel,
     );
     validateEmbeddings(embeddings, chunks.length);
 
     // Delegate the atomic replacement and its metadata to the persistence port.
     await this.ragIndex.replaceIndex(chunks, embeddings, {
       schemaVersion: RAG_SCHEMA_VERSION,
-      embeddingModel: this.embeddingModel,
+      embeddingModel,
       dimensions: RAG_EMBEDDING_DIMENSIONS,
     });
 

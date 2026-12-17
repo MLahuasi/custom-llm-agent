@@ -78,4 +78,23 @@ describe('LlmSelectorService', () => {
         expect.objectContaining({ model: 'unknown', inputPricePerMillion: null }),
       ]);
   });
+
+  it('filters model options by embedding type when requested', () => {
+    vi.stubEnv('OPENAI_API_KEY', 'openai-test-key');
+    const catalog = {
+      listActiveModels: vi.fn().mockReturnValue([
+        model('openai', 'chat-model'),
+        model('openai', 'text-embedding-3-small', 'embedding'),
+        model('openai', 'text-embedding-3-large', 'embedding'),
+      ]),
+    } as unknown as LlmCatalogReader;
+
+    expect(
+      new LlmSelectorService(catalog).listAvailableModelOptions(
+        'openai',
+        'embedding',
+      ).map(({ model: name }) => name),
+    ).toEqual(['text-embedding-3-large', 'text-embedding-3-small']);
+    expect(catalog.listActiveModels).toHaveBeenCalledWith({ type: 'embedding' });
+  });
 });

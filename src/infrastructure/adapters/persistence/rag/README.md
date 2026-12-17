@@ -15,7 +15,8 @@ El adaptador crea y mantiene:
 
 - `rag_chunks`: contenido, id estable, nombre de fuente, encabezado, posición y
   cantidad de caracteres.
-- `rag_vectors`: vectores `float[1536]` con `distance_metric=cosine`.
+- `rag_vectors`: vectores `float[1536]` con `distance_metric=cosine`; las
+  dimensiones son una restricción del esquema, no una lista de modelos permitidos.
 - `rag_index_metadata`: versión de esquema, modelo de embeddings y dimensiones.
 - `PRAGMA user_version`: versión del esquema SQLite RAG, independiente del catálogo.
 
@@ -31,7 +32,9 @@ intacto el índice anterior. Las llamadas de embeddings ocurren antes de invocar
 puerto y nunca mantienen una transacción abierta.
 
 Una base con `user_version` desconocida, tablas incompletas o metadatos de modelo,
-versión o dimensiones incompatibles se rechaza con un error central seguro. El
+versión o dimensiones incompatibles se rechaza con un error central seguro. El modelo
+usado se persiste y se reutiliza para vectorizar las consultas; los vectores que no
+tengan 1536 dimensiones se rechazan porque no son compatibles con el esquema. El
 adaptador no borra ni migra automáticamente índices incompatibles. `close()` cierra
 explícitamente la conexión; el caso interactivo y `npm run ingest` controlan su
 ciclo de vida.

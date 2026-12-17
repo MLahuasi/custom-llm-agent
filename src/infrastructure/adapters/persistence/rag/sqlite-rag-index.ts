@@ -59,7 +59,7 @@ export class SqliteRagIndex implements RagIndex {
     if (
       typeof databasePath !== 'string' ||
       databasePath.trim().length === 0 ||
-      embeddingModel !== DEFAULT_RAG_EMBEDDING_MODEL
+      !isValidEmbeddingModel(embeddingModel)
     ) {
       throw ragIndexUnavailableError();
     }
@@ -97,6 +97,29 @@ export class SqliteRagIndex implements RagIndex {
     }
   }
 
+  /** Reads model compatibility metadata for the active index.
+   *
+   * @returns Persisted schema version, embedding model and dimensions.
+   */
+  public async getMetadata(): Promise<RagIndexMetadata> {
+    try {
+      const row = this.database.prepare(`
+        SELECT schema_version, embedding_model, dimensions
+        FROM rag_index_metadata WHERE id = 1
+      `).get() as RagMetadataRow | undefined;
+      if (!row) {
+        throw ragIndexIncompatibleError();
+      }
+      return {
+        schemaVersion: row.schema_version,
+        embeddingModel: row.embedding_model,
+        dimensions: row.dimensions,
+      };
+    } catch (error) {
+      throw normalizeIndexError(error);
+    }
+  }
+
   /** Replaces chunks, vectors and model metadata in a single SQLite transaction.
    *
    * @param chunks Chunks to store.
@@ -109,7 +132,7 @@ export class SqliteRagIndex implements RagIndex {
     embeddings: readonly (readonly number[])[],
     metadata: RagIndexMetadata,
   ): Promise<void> {
-    validateReplacement(chunks, embeddings, metadata, this.embeddingModel);
+    validateReplacement(chunks, embeddings, metadata);
 
     try {
       // Keep deletion, document insertion, vector insertion and metadata update atomic.
@@ -276,7 +299,7 @@ export class SqliteRagIndex implements RagIndex {
     if (
       !metadata ||
       metadata.schema_version !== RAG_SCHEMA_VERSION ||
-      metadata.embedding_model !== this.embeddingModel ||
+      !isValidEmbeddingModel(metadata.embedding_model) ||
       metadata.dimensions !== RAG_EMBEDDING_DIMENSIONS
     ) {
       throw ragIndexIncompatibleError();
@@ -296,11 +319,10 @@ function validateReplacement(
   chunks: readonly RagChunk[],
   embeddings: readonly (readonly number[])[],
   metadata: RagIndexMetadata,
-  expectedModel: string,
 ): void {
   if (
     metadata.schemaVersion !== RAG_SCHEMA_VERSION ||
-    metadata.embeddingModel !== expectedModel ||
+    !isValidEmbeddingModel(metadata.embeddingModel) ||
     metadata.dimensions !== RAG_EMBEDDING_DIMENSIONS ||
     chunks.length !== embeddings.length
   ) {
@@ -322,6 +344,11 @@ function validateReplacement(
     ids.add(chunk.id);
     validateEmbedding(embeddings[index]);
   });
+}
+
+/** Checks whether an embedding model is supported by the fixed RAG vector schema. */
+function isValidEmbeddingModel(model: string): boolean {
+  return typeof model === 'string' && model.trim().length > 0;
 }
 
 /** Validates an embedding's dimension and every numeric component.

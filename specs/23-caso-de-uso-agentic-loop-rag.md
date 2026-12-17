@@ -14,7 +14,7 @@
 - Incorporar el corpus de referencia en `data/rag/sample_docs/`.
 - Persistir chunks y embeddings mediante SQLite y `sqlite-vec`.
 - Implementar la conexión y extracción de datos RAG exclusivamente en infraestructura.
-- Usar OpenAI y `OPENAI_EMBEDDING_MODEL=text-embedding-3-small`.
+- Usar OpenAI con modelos de embeddings activos de tipo `embedding` consultados desde el catálogo; el índice requiere 1536 dimensiones.
 - Recuperar contexto antes de cada pregunta y responder en streaming con fuentes.
 - Reutilizar conversaciones, Guardrails, selector, factory, errores, limiter, tracker y presentación compartida.
 - Trasladar la documentación de `docs/use-cases/` a los directorios de implementación.
@@ -23,7 +23,7 @@
 **Fuera de alcance:**
 
 - Tools RAG invocadas por el modelo.
-- Otros proveedores o modelos de embeddings.
+- Otros proveedores de embeddings y vectores incompatibles con el índice de 1536 dimensiones.
 - Corpus configurables, ingesta incremental y búsqueda recursiva.
 - Persistencia de conversaciones, recorte automático y reintentos automáticos.
 - Generación de `chunks-preview.json`.
@@ -124,11 +124,23 @@ Reglas:
 
 - Documentar las variables en `.env.template`, sin modificar `.env`.
 - Validar configuración al usar RAG, no durante el arranque general.
-- Admitir únicamente `.md` y `text-embedding-3-small` en esta versión.
+- Admitir únicamente `.md`; la ingesta no interactiva conserva `text-embedding-3-small` como modelo predeterminado.
 - Mantener el corpus fijo en `data/rag/sample_docs/`.
 - No incorporar `RAG_DOCS_PATH`.
 - Resolver el corpus y las rutas relativas del índice desde la raíz estable de la aplicación, no desde `process.cwd()`.
 - Mantener separados el índice RAG y el catálogo LLM.
+
+### Ajuste aprobado: filtrado de modelos por tipo
+
+El selector genérico recibe un tipo de catálogo opcional que por defecto es
+`chat`. Agentic Loop with RAG solicita primero `embedding` para seleccionar el
+modelo que utilizará `/ingest`, y después solicita un modelo `chat` independiente
+para producir respuestas. La selección de embeddings no sustituye al modelo de
+chat. Los modelos de embeddings proceden de las filas activas del catálogo; no se
+mantiene una lista de nombres paralela en la configuración RAG. El índice persiste
+el modelo elegido y lo reutiliza para crear embeddings de consulta, validando que
+los vectores sean de 1536 dimensiones. `npm run ingest` mantiene
+`DEFAULT_RAG_EMBEDDING_MODEL` (`text-embedding-3-small`).
 
 El comando será:
 

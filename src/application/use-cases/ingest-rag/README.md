@@ -27,8 +27,9 @@ La operación realiza estos pasos:
 2. Divide el contenido por encabezados `##` y agrupa párrafos con tamaño objetivo
    de 2000 caracteres y tolerancia `0.1`. El overlap se mantiene dentro de una
    misma sección.
-3. Solicita embeddings para todos los fragmentos con
-   `text-embedding-3-small` mediante el puerto neutral `EmbeddingClient`.
+3. `npm run ingest` usa `DEFAULT_RAG_EMBEDDING_MODEL` (`text-embedding-3-small`);
+   `/ingest` usa el modelo OpenAI de tipo embedding seleccionado del catálogo al
+   iniciar Agentic Loop with RAG mediante el puerto neutral `EmbeddingClient`.
 4. Valida correspondencia uno a uno, valores finitos y dimensión exacta de 1536.
 5. Solo cuando el lote completo es válido, solicita al puerto `RagIndex` la
    sustitución transaccional de chunks, vectores y metadatos.
@@ -43,7 +44,7 @@ ante fallos de escritura.
 | Variable | Valor predeterminado | Uso |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | — | Credencial necesaria para ejecutar la ingesta. |
-| `OPENAI_EMBEDDING_MODEL` | `text-embedding-3-small` | Único modelo admitido. |
+| `OPENAI_EMBEDDING_MODEL` | `text-embedding-3-small` | Modelo predeterminado de la ingesta no interactiva. |
 | `RAG_DB_PATH` | `data/rag/rag-vectors.sqlite` | SQLite local independiente del catálogo LLM. |
 | `RAG_SEPARATOR` | `##` | Encabezado Markdown que inicia una sección. |
 | `RAG_EXTENSION` | `.md` | Única extensión aceptada. |
@@ -61,8 +62,10 @@ explícito y no forma parte del arranque normal.
 
 ## Recuperación ante incompatibilidades
 
-El índice guarda versión de esquema, modelo y dimensiones. Un esquema o modelo
-incompatible se rechaza sin borrado ni migración automática. Para reconstruirlo,
+El índice guarda versión de esquema, modelo y dimensiones. Los modelos interactivos
+proceden del catálogo; sus vectores deben tener 1536 dimensiones para ser admitidos
+por el esquema actual. Un esquema o modelo vacío incompatible se rechaza sin borrado
+ni migración automática. Para reconstruirlo,
 corrige la configuración o respalda y elimina manualmente el índice local antes
 de volver a ejecutar la ingesta. Una ingesta normal reemplaza el corpus completo
 sin duplicar fragmentos.

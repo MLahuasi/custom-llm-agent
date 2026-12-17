@@ -5,6 +5,12 @@ import type { RagIngestResult, RagSearchResult } from '../rag/index.js';
 
 /** Provides the user interactions required by the Agentic Loop RAG use case. */
 export interface AgenticLoopRagInteractionPort {
+  /** Selects an OpenAI embedding model for retrieval and index creation.
+   *
+   * @returns Selected OpenAI embedding model or null when selection is cancelled.
+   */
+  selectEmbeddingModel(): Promise<LlmSelection | null>;
+
   /** Selects one OpenAI chat model for the complete session.
    *
    * @returns Selected OpenAI model or null when selection is cancelled.

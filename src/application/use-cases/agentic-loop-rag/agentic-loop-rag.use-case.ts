@@ -17,6 +17,8 @@ import {
 
 /** Orchestrates a guarded RAG conversation over one selected OpenAI model. */
 export class AgenticLoopRagUseCase {
+  private embeddingModel = '';
+
   /**
    * Creates a RAG session with shared conversation, retrieval and ingestion services.
    *
@@ -41,7 +43,14 @@ export class AgenticLoopRagUseCase {
   public async execute(
     interaction: AgenticLoopRagInteractionPort,
   ): Promise<AgenticLoopRagResult> {
-    // Select once per session and avoid client or conversation creation on cancellation.
+    // Select the embedding model independently from the model used to answer.
+    const embeddingSelection = await interaction.selectEmbeddingModel();
+    if (embeddingSelection === null) {
+      return { status: 'cancelled' };
+    }
+    this.embeddingModel = embeddingSelection.model;
+
+    // Select one chat model for the session and avoid client creation on cancellation.
     const selection = await interaction.selectLlm();
     if (selection === null) {
       return { status: 'cancelled' };
@@ -168,7 +177,9 @@ export class AgenticLoopRagUseCase {
   ): Promise<void> {
     try {
       // Reuse the same application ingestion operation as the standalone command.
-      interaction.writeIngestResult(await this.ingestion.execute());
+      interaction.writeIngestResult(
+        await this.ingestion.execute(this.embeddingModel),
+      );
     } catch (error) {
       handleError(error);
       interaction.writeNotice(

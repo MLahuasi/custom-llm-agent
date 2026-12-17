@@ -11,11 +11,13 @@ local. El menú ofrece las opciones funcionales de Chat, Agentic Loop con tools,
 Agentic Loop with RAG, Simple Call, System Prompt, Streaming Response y Read File,
 además de opciones provisionales y mantenimiento del catálogo LLM.
 
-RAG usa un corpus Markdown fijo, embeddings OpenAI `text-embedding-3-small` y un
-índice local SQLite/`sqlite-vec`. La configuración y la conexión RAG se inicializan
-solo al seleccionar la opción 8 o ejecutar `npm run ingest`; las demás opciones no
-requieren configuración RAG. Chat y RAG reutilizan `ConversationService` sin
-configurar tools.
+RAG usa un corpus Markdown fijo, modelos de embeddings OpenAI del catálogo y un
+índice local SQLite/`sqlite-vec`; el modelo de chat se selecciona por separado entre
+los proveedores configurados. `npm run ingest` usa
+`DEFAULT_RAG_EMBEDDING_MODEL` (`text-embedding-3-small`). La configuración y la
+conexión RAG se inicializan solo al seleccionar la opción 8 o ejecutar
+`npm run ingest`; las demás opciones no requieren configuración RAG. Chat y RAG
+reutilizan `ConversationService` sin configurar tools.
 
 ### Tools: registro reutilizable de custom tools
 
@@ -141,7 +143,7 @@ Copia `.env.template` a `.env` y completa únicamente las credenciales que neces
 - `ANTHROPIC_API_KEY`
 - `GEMINI_API_KEY`
 - `OPENAI_API_KEY`
-- `OPENAI_EMBEDDING_MODEL`: modelo de embeddings RAG; únicamente `text-embedding-3-small`.
+- `OPENAI_EMBEDDING_MODEL`: valor predeterminado de embeddings para `npm run ingest` (`text-embedding-3-small`); la sesión interactiva selecciona entre los modelos OpenAI de tipo `embedding` activos en el catálogo.
 - `GROQ_API_KEY`
 - `OLLAMA_BASE_URL`
 - `OLLAMA_API_KEY`
@@ -189,11 +191,12 @@ completo mediante una transacción SQLite. La ruta del corpus y las rutas relati
 de configuración se resuelven desde la raíz del proyecto, no desde `process.cwd()`.
 
 Una ingesta vacía o fallida conserva el índice previo. Los índices incompatibles se
-rechazan sin borrado automático; la base vectorial no se versiona. El modelo usa
-1536 dimensiones y distancia coseno; no se aplica un umbral adicional ni se
-convierte distancia a score. Las llamadas OpenAI pueden generar costos; el CLI y la
-sesión interactiva consumen el limiter compartido, y la opción 8 también registra
-embeddings en el tracker global.
+rechazan sin borrado automático; la base vectorial no se versiona. Los modelos de
+embeddings se seleccionan del catálogo y el elegido se guarda en el índice; sus
+vectores deben tener 1536 dimensiones y usan distancia coseno. No se aplica un
+umbral adicional ni se convierte distancia a score. Las llamadas OpenAI pueden
+generar costos; el CLI y la sesión interactiva consumen el limiter compartido, y la
+opción 8 también registra embeddings en el tracker global.
 
 La conversación RAG valida cada pregunta con Guardrails, comprueba que haya índice
 antes de pedir embeddings, presenta citas de fuente/sección y transmite la respuesta
@@ -316,12 +319,13 @@ observados y pueden variar según proveedor y modelo.
 | `5. Read file and call LLM` | Muestra en verde la instrucción de análisis, imprime el archivo completo numerado y transmite `agente:` en rojo; usa hasta 4096 tokens de salida para este caso. [Ver ejemplo completo](src/application/use-cases/read-file/README.md). |
 | `6. Chat` | Conversación técnica en memoria con selección fija por sesión y comandos `/clear`, `/stats`, `/usage` y `/exit`. [Ver ejemplo completo](src/application/use-cases/chat/README.md). |
 | `7. Agentic Loop with tools` | Agente en streaming con `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y `/salida`; las cuatro tools read-only solo acceden a `src/`. [Ver ejemplo completo](src/application/use-cases/agentic-loop/README.md). |
-| `8. Agentic Loop with RAG` | Consulta la documentación local con búsqueda semántica, OpenAI y citas; usa `/ingest` para reindexar. [Ver ejemplo completo](src/application/use-cases/agentic-loop-rag/README.md). |
+| `8. Agentic Loop with RAG` | Selecciona un modelo OpenAI de embeddings para `/ingest`, luego un modelo de chat de cualquier proveedor configurado, y consulta documentación local con citas. [Ver ejemplo completo](src/application/use-cases/agentic-loop-rag/README.md). |
 
 Los casos LLM comparten selector, Guardrails y métricas de sesión. Chat, Read File
 y Agentic Loop con tools o RAG transmiten respuestas en streaming; Simple Call y
-System Prompt presentan una respuesta completa. Chat, Agentic Loop with tools y
-Agentic Loop with RAG seleccionan el modelo una vez por sesión, conservan solo
+System Prompt presentan una respuesta completa. Chat y Agentic Loop with tools
+seleccionan el modelo una vez por sesión; RAG selecciona por separado un modelo de
+embeddings y uno de chat. Los tres conservan solo
 turnos completados y no imprimen métricas por turno; `/usage` muestra el consumo
 global. Las cuatro tools de Agentic Loop (`list_files`, `find_file`,
 `read_file` y `search_file_content`) son de solo lectura, usan rutas relativas a

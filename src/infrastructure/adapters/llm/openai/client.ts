@@ -13,6 +13,7 @@ import {
   embeddingInvalidResponseError,
   embeddingModelNotConfiguredError,
   embeddingProviderError,
+  RAG_EMBEDDING_DIMENSIONS,
   llmEmptyResponseError,
   llmInvalidResponseError,
   llmMaxIterationsExceededError,
@@ -63,8 +64,8 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
    * @param text Text to vectorize.
    * @returns Embedding vector in provider order.
    */
-  public async generateEmbedding(text: string): Promise<number[]> {
-    const embeddings = await this.generateEmbeddings([text]);
+  public async generateEmbedding(text: string, model?: string): Promise<number[]> {
+    const embeddings = await this.generateEmbeddings([text], model);
     return embeddings[0];
   }
 
@@ -75,9 +76,10 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
    */
   public async generateEmbeddings(
     texts: readonly string[],
+    model?: string,
   ): Promise<number[][]> {
     // Reject embedding use before input validation or any provider interaction.
-    const embeddingModel = this.requireEmbeddingModel();
+    const embeddingModel = this.requireEmbeddingModel(model);
 
     // Validate the complete batch before consuming a limiter unit or calling OpenAI.
     validateEmbeddingInputs(texts);
@@ -88,6 +90,7 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
       const response = await this.client.embeddings.create({
         model: embeddingModel,
         input: [...texts],
+        dimensions: RAG_EMBEDDING_DIMENSIONS,
       });
       if (!Array.isArray(response.data)) {
         throw embeddingInvalidResponseError();
@@ -127,12 +130,13 @@ export class OpenAiClient implements LlmClient, EmbeddingClient {
    *
    * @returns Configured OpenAI embedding model identifier.
    */
-  private requireEmbeddingModel(): string {
-    if (!this.embeddingModel) {
+  private requireEmbeddingModel(model?: string): string {
+    const selectedModel = model ?? this.embeddingModel;
+    if (!selectedModel) {
       throw embeddingModelNotConfiguredError();
     }
 
-    return this.embeddingModel;
+    return selectedModel;
   }
 
   /**

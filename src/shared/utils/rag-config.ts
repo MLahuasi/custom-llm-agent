@@ -3,13 +3,13 @@ import {
 } from '../errors/index.js';
 import { ENVIRONMENT_VARIABLES, optionalEnv } from './environment.js';
 
-/** Default embedding model supported by the RAG use case. */
+/** Default embedding model for non-interactive RAG ingestion. */
 export const DEFAULT_RAG_EMBEDDING_MODEL = 'text-embedding-3-small';
 
 /** Version of the neutral RAG index metadata contract. */
 export const RAG_SCHEMA_VERSION = 1;
 
-/** Dimensions returned by the approved RAG embedding model. */
+/** Fixed vector dimensions requested for supported RAG embedding models. */
 export const RAG_EMBEDDING_DIMENSIONS = 1_536;
 
 /** Default relative SQLite path for the local RAG index. */
@@ -32,7 +32,7 @@ export const DEFAULT_RAG_CHUNK_SIZE_TOLERANCE = 0.1;
 
 /** Validated configuration consumed only by RAG operations. */
 export interface RagConfig {
-  /** Only embedding model currently enabled for RAG. */
+  /** Default model used by non-interactive RAG ingestion. */
   embeddingModel: typeof DEFAULT_RAG_EMBEDDING_MODEL;
   /** SQLite path; relative paths are resolved by the composition adapter. */
   databasePath: string;

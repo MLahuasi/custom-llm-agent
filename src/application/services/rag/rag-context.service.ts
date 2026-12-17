@@ -58,7 +58,11 @@ export class RagContextService {
     }
 
     // Generate and validate the query vector before issuing the vector search.
-    const embedding = await this.embeddingClient.generateEmbedding(question);
+    const metadata = await this.ragIndex.getMetadata();
+    const embedding = await this.embeddingClient.generateEmbedding(
+      question,
+      metadata.embeddingModel,
+    );
     if (
       embedding.length !== RAG_EMBEDDING_DIMENSIONS ||
       embedding.some((value) => !Number.isFinite(value))

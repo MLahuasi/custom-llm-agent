@@ -58,6 +58,8 @@ export interface RagDocumentReader {
 export interface RagIndex {
   /** Reports whether the index currently contains at least one chunk. */
   hasDocuments(): Promise<boolean>;
+  /** Reads the embedding model recorded for the active index. */
+  getMetadata(): Promise<RagIndexMetadata>;
   /** Replaces all indexed chunks, vectors and metadata atomically. */
   replaceIndex(
     chunks: readonly RagChunk[],

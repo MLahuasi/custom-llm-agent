@@ -51,6 +51,11 @@ function setup(options?: {
   };
   const ragIndex: RagIndex = {
     hasDocuments: vi.fn(async () => options?.available ?? true),
+    getMetadata: vi.fn(async () => ({
+      schemaVersion: 1,
+      embeddingModel: 'text-embedding-3-large',
+      dimensions: RAG_EMBEDDING_DIMENSIONS,
+    })),
     replaceIndex: vi.fn(async () => undefined),
     search: vi.fn(async () => options?.results ?? []),
   };
@@ -89,6 +94,7 @@ describe('RagContextService', () => {
 
     expect(ports.embeddingClient.generateEmbedding).toHaveBeenCalledWith(
       'How do I configure TaskFlow?',
+      'text-embedding-3-large',
     );
     expect(ports.ragIndex.search).toHaveBeenCalledWith(vector(), 2);
     expect(result).toEqual({

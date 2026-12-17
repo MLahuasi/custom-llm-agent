@@ -58,16 +58,29 @@ implements AgenticLoopRagInteractionPort {
     this.output = (dependencies.output ?? process.stdout) as TerminalOutput;
   }
 
-  /** Runs the shared selector restricted to OpenAI providers.
+  /** Runs the shared selector over all enabled chat providers.
    *
-   * @returns Selected OpenAI chat model or null when the interaction is cancelled.
+   * @returns Selected chat model or null when the interaction is cancelled.
    */
   public async selectLlm(): Promise<LlmSelection | null> {
     return runLlmSelector({
       selector: this.dependencies.selector,
       readline: this.dependencies.readline,
       output: this.output,
+    });
+  }
+
+  /** Runs the shared selector restricted to OpenAI embedding models.
+   *
+   * @returns Selected OpenAI embedding model or null when the interaction is cancelled.
+   */
+  public async selectEmbeddingModel(): Promise<LlmSelection | null> {
+    return runLlmSelector({
+      selector: this.dependencies.selector,
+      readline: this.dependencies.readline,
+      output: this.output,
       providerFilter: ['openai'],
+      type: 'embedding',
     });
   }
 
