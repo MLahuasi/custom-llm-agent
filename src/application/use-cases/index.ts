@@ -37,3 +37,4 @@ export {
   AgenticLoopUseCase,
   type AgenticLoopResult,
 } from './agentic-loop/index.js';
+export { IngestRagUseCase } from './ingest-rag/index.js';

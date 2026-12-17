@@ -12,16 +12,14 @@ import type {
 import {
   AppError,
   DEFAULT_RAG_EMBEDDING_MODEL,
+  RAG_EMBEDDING_DIMENSIONS,
+  RAG_SCHEMA_VERSION,
   ragIndexIncompatibleError,
   ragIndexUnavailableError,
   ragInvalidEmbeddingError,
 } from '../../../../shared/index.js';
 
-/** Current version of the RAG SQLite schema. */
-export const RAG_SCHEMA_VERSION = 1;
-
-/** Dimensions supported by the approved text-embedding-3-small model. */
-export const RAG_EMBEDDING_DIMENSIONS = 1_536;
+export { RAG_EMBEDDING_DIMENSIONS, RAG_SCHEMA_VERSION };
 
 interface RagChunkRow {
   id: string;

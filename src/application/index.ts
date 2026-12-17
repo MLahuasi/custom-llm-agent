@@ -85,6 +85,7 @@ export {
   AgenticLoopUseCase,
   type AgenticLoopResult,
 } from './use-cases/index.js';
+export { IngestRagUseCase } from './use-cases/index.js';
 
 export {
   DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH,

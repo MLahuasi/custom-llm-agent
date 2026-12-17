@@ -6,6 +6,12 @@ import { ENVIRONMENT_VARIABLES, optionalEnv } from './environment.js';
 /** Default embedding model supported by the RAG use case. */
 export const DEFAULT_RAG_EMBEDDING_MODEL = 'text-embedding-3-small';
 
+/** Version of the neutral RAG index metadata contract. */
+export const RAG_SCHEMA_VERSION = 1;
+
+/** Dimensions returned by the approved RAG embedding model. */
+export const RAG_EMBEDDING_DIMENSIONS = 1_536;
+
 /** Default relative SQLite path for the local RAG index. */
 export const DEFAULT_RAG_DB_PATH = 'data/rag/rag-vectors.sqlite';
 
