@@ -1,6 +1,6 @@
 # Chat
 
-[← Volver al README principal](../../../README.md)
+[← Volver al README principal](../../../../README.md)
 
 La opción `6. Chat` abre una conversación técnica en memoria. Proveedor y modelo
 se seleccionan una vez; cada turno válido se transmite y se añade al historial

@@ -267,13 +267,13 @@ observados y pueden variar según proveedor y modelo.
 
 | Opción | Qué muestra / hace |
 | --- | --- |
-| `1. Security - Guardrails` | Submenú de ejemplos y validación de prompts; sanitiza entradas, detecta patrones heurísticos de inyección y aplica rate limit. [Ver ejemplo completo](docs/use-cases/guardrails/README.md). |
-| `2. Simple Call` | Selecciona proveedor/modelo, solicita una pregunta libre, presenta una respuesta única y métricas. [Ver ejemplo completo](docs/use-cases/simple-call/README.md). |
-| `3. System Prompt` | Selecciona proveedor/modelo y revisa código fijo mediante un system prompt especializado. [Ver ejemplo completo](docs/use-cases/system-prompt/README.md). |
-| `4. Streaming Response` | Selecciona proveedor/modelo, solicita una pregunta técnica y transmite la respuesta por chunks. [Ver ejemplo completo](docs/use-cases/streaming-response/README.md). |
-| `5. Read file and call LLM` | Muestra en verde la instrucción de análisis, imprime el archivo completo numerado y transmite `agente:` en rojo; usa hasta 4096 tokens de salida para este caso. [Ver ejemplo completo](docs/use-cases/read-file/README.md). |
-| `6. Chat` | Conversación técnica en memoria con selección fija por sesión y comandos `/clear`, `/stats`, `/usage` y `/exit`. [Ver ejemplo completo](docs/use-cases/chat/README.md). |
-| `7. Agentic Loop with tools` | Agente en streaming con `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y `/salida`; las cuatro tools read-only solo acceden a `src/`. [Ver ejemplo completo](docs/use-cases/agentic-loop/README.md). |
+| `1. Security - Guardrails` | Submenú de ejemplos y validación de prompts; sanitiza entradas, detecta patrones heurísticos de inyección y aplica rate limit. [Ver ejemplo completo](src/application/use-cases/security/README.md). |
+| `2. Simple Call` | Selecciona proveedor/modelo, solicita una pregunta libre, presenta una respuesta única y métricas. [Ver ejemplo completo](src/application/use-cases/simple-call/README.md). |
+| `3. System Prompt` | Selecciona proveedor/modelo y revisa código fijo mediante un system prompt especializado. [Ver ejemplo completo](src/application/use-cases/system-prompt/README.md). |
+| `4. Streaming Response` | Selecciona proveedor/modelo, solicita una pregunta técnica y transmite la respuesta por chunks. [Ver ejemplo completo](src/application/use-cases/streaming-response/README.md). |
+| `5. Read file and call LLM` | Muestra en verde la instrucción de análisis, imprime el archivo completo numerado y transmite `agente:` en rojo; usa hasta 4096 tokens de salida para este caso. [Ver ejemplo completo](src/application/use-cases/read-file/README.md). |
+| `6. Chat` | Conversación técnica en memoria con selección fija por sesión y comandos `/clear`, `/stats`, `/usage` y `/exit`. [Ver ejemplo completo](src/application/use-cases/chat/README.md). |
+| `7. Agentic Loop with tools` | Agente en streaming con `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y `/salida`; las cuatro tools read-only solo acceden a `src/`. [Ver ejemplo completo](src/application/use-cases/agentic-loop/README.md). |
 
 Los casos LLM comparten selector, Guardrails y métricas de sesión. Chat, Read File
 y Agentic Loop transmiten respuestas en streaming; Simple Call y System Prompt

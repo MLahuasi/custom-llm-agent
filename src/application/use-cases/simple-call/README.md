@@ -1,6 +1,6 @@
 # Simple Call
 
-[← Volver al README principal](../../../README.md)
+[← Volver al README principal](../../../../README.md)
 
 La opción `2. Simple Call` muestra una pregunta libre, selecciona proveedor y
 modelo, valida la entrada con Guardrails y ejecuta una sola llamada sin historial,

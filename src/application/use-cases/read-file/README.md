@@ -1,6 +1,6 @@
 # Read File and call LLM
 
-[← Volver al README principal](../../../README.md)
+[← Volver al README principal](../../../../README.md)
 
 La opción `5. Read file and call LLM` lee el archivo fijo
 `data/code-review/rest-api.service.cs`. Muestra `Analiza el siguiente archivo:`

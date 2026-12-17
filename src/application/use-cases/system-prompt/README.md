@@ -1,6 +1,6 @@
 # System Prompt
 
-[← Volver al README principal](../../../README.md)
+[← Volver al README principal](../../../../README.md)
 
 La opción `3. System Prompt` selecciona proveedor/modelo y envía código fijo con
 `CODE_REVIEWER_PROMPT`. Presenta el código una vez y después la respuesta completa;
