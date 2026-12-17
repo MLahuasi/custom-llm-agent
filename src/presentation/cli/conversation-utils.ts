@@ -37,7 +37,7 @@ export function writeStats(
   );
 }
 
-/** Writes the available tool definitions and their input schemas.
+/** Writes tool names and descriptions without exposing their input schemas.
  *
  * @param definitions Tool definitions exposed to the LLM.
  * @param write Output callback used to render the catalog.
@@ -50,7 +50,6 @@ export function writeTools(
   for (const definition of definitions) {
     write(`\n• ${definition.name}\n`);
     write(`  Descripción: ${definition.description ?? 'Sin descripción.'}\n`);
-    write(`  Parámetros: ${JSON.stringify(definition.inputSchema, null, 2)}\n`);
   }
   write('\n');
 }

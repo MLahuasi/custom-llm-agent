@@ -79,7 +79,9 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - Use the shared `writeStats`, `writeTools`, `writeHistory`, `writeUsage`, and
   `writeSummary` functions from `src/presentation/cli/conversation-utils.ts` for
   conversational CLI presentation. Chat and Agentic Loop delegate to the helpers
-  for the capabilities they expose; do not duplicate their formatting in adapters.
+  for the capabilities they expose; `/tools` displays only registered tool names
+  and descriptions, not parameter schemas. Do not duplicate helper formatting in
+  adapters.
 - Use `writeGuardrailRejection(guardrail, write)` from
   `src/presentation/cli/guardrails-utils.ts` for rejected prompts in Simple Call,
   System Prompt, Streaming Response, Read File, Chat and Agentic Loop. Keep the

@@ -87,7 +87,7 @@ Se reconocen coincidencias exactas en minúsculas después de aplicar `trim`.
 | Línea vacía                   | Solicitar otra entrada sin Guardrails ni llamada LLM.                                        |
 | `/clear`                      | Limpiar historial y estadísticas locales; conservar cliente, prompt, tools y consumo global. |
 | `/stats`                      | Mostrar las estadísticas existentes de conversación, incluyendo tools del último turno.      |
-| `/tools`                      | Mostrar nombre, parámetros y descripción de las cuatro tools registradas.                    |
+| `/tools`                      | Mostrar el nombre y la descripción de las cuatro tools registradas, sin esquemas de parámetros. |
 | `/usage`                      | Reutilizar la presentación global del limiter y tracker compartidos.                         |
 | `/history`                    | Mostrar cronológicamente preguntas sanitizadas y respuestas completas de turnos confirmados. |
 | `/exit`, `/salida`            | Mostrar resumen local y regresar al menú.                                                    |
@@ -197,6 +197,7 @@ Cada paso mantendrá el proyecto compilable y las pruebas aplicables operativas.
 - **Sí:** recuperación y límites existentes; **no:** trazas visibles ni reintentos automáticos.
 - **Sí:** helpers de presentación compartidos en los casos conversacionales; Chat adopta estadísticas, consumo global y resumen sin cambios visibles, y Agentic Loop usa además tools e historial. **No:** propagar comandos o capacidades específicas a casos no conversacionales.
 - **Sí:** un único componente CLI para el rechazo de Guardrails en los seis casos de uso que procesan prompts; **no:** mantener variantes de formato por caso.
+- **Sí:** `/tools` presenta solo nombres y descripciones para una salida compacta; **no:** imprimir los esquemas JSON de parámetros en el menú interactivo.
 
 **Evidencia:** código de referencia y prompt proporcionados, módulos locales de Chat, conversaciones y filesystem, y documentación de Node.js consultada mediante Context7 sobre resolución relativa a módulos y canonicalización de rutas.
 

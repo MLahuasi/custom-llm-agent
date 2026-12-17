@@ -150,7 +150,7 @@ describe('Agentic Loop CLI interaction', () => {
     expect(text).toContain('respuesta parcial');
   });
 
-  it('shows the complete tool catalog and excludes internal history messages', () => {
+  it('shows tool names and descriptions without schemas and hides internal history', () => {
     const output = new PassThrough();
     const interaction = createInteraction(output);
     const definitions: readonly LlmToolDefinition[] = [
@@ -176,7 +176,9 @@ describe('Agentic Loop CLI interaction', () => {
 
     expect(text).toContain('read_file');
     expect(text).toContain('Read a source file.');
-    expect(text).toContain('"file_path"');
+    expect(text).not.toContain('Parámetros:');
+    expect(text).not.toContain('"file_path"');
+    expect(text).not.toContain('"properties"');
     expect(text).toContain('full user question');
     expect(text).toContain('full assistant response');
     expect(text).not.toContain('hidden system prompt');

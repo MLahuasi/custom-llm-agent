@@ -273,7 +273,7 @@ observados y pueden variar según proveedor y modelo.
 | `4. Streaming Response` | Selecciona proveedor/modelo, solicita una pregunta técnica y transmite la respuesta por chunks. [Ver ejemplo completo](docs/use-cases/streaming-response/README.md). |
 | `5. Read file and call LLM` | Muestra en verde la instrucción de análisis, imprime el archivo completo numerado y transmite `agente:` en rojo; usa hasta 4096 tokens de salida para este caso. [Ver ejemplo completo](docs/use-cases/read-file/README.md). |
 | `6. Chat` | Conversación técnica en memoria con selección fija por sesión y comandos `/clear`, `/stats`, `/usage` y `/exit`. [Ver ejemplo completo](docs/use-cases/chat/README.md). |
-| `7. Agentic Loop with tools` | Agente en streaming con `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y `/salida`; las cuatro tools read-only solo acceden a `src/`. |
+| `7. Agentic Loop with tools` | Agente en streaming con `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y `/salida`; las cuatro tools read-only solo acceden a `src/`. [Ver ejemplo completo](docs/use-cases/agentic-loop/README.md). |
 
 Los casos LLM comparten selector, Guardrails y métricas de sesión. Chat, Read File
 y Agentic Loop transmiten respuestas en streaming; Simple Call y System Prompt
