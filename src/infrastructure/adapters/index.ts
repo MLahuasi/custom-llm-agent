@@ -35,5 +35,9 @@ export {
 } from './tools/index.js';
 export type { FileToolOptions } from './tools/index.js';
 export { createFileSystemToolRegistry } from './tools/index.js';
+export {
+  createDevAssistantToolRegistry,
+  type DevAssistantToolRegistryOptions,
+} from './tools/index.js';
 export { FixedSourceFileReader } from './use-case/index.js';
 export { FixedRagCorpusReader } from './rag/index.js';

@@ -1,0 +1,58 @@
+import type {
+  CustomTool,
+  CustomToolRegistry,
+  CreateIssueToolOptions,
+  SearchDocsToolOptions,
+} from '../../../application/index.js';
+import {
+  CustomToolRegistryService,
+  createIssueTool,
+  createSearchDocsTool,
+} from '../../../application/index.js';
+import type { FileToolOptions } from './filesystem/index.js';
+import { FileSystemToolActions } from './filesystem/index.js';
+import {
+  createFindFileTool,
+  createListFilesTool,
+  createReadFileTool,
+  createSearchFileContentTool,
+} from './filesystem/index.js';
+
+/** Dependencies for composing the complete six-tool Dev Assistant registry. */
+export interface DevAssistantToolRegistryOptions {
+  /** Filesystem root and safety limits shared by the four read-only tools. */
+  readonly filesystem: FileToolOptions;
+  /** Existing RAG retrieval service and configured result count. */
+  readonly rag: Pick<SearchDocsToolOptions, 'ragContext' | 'defaultTopK'>;
+  /** Shared prompt Guardrails used before documentation embedding calls. */
+  readonly guardrails: SearchDocsToolOptions['guardrails'];
+  /** Confirmation interaction and fixed local issue persistence boundary. */
+  readonly issue: CreateIssueToolOptions;
+}
+
+/** Composes four read-only file tools and both Dev Assistant application tools.
+ *
+ * @param options Existing services and limits required by all six handlers.
+ * @returns One neutral registry using the established execution policy.
+ */
+export function createDevAssistantToolRegistry(
+  options: DevAssistantToolRegistryOptions,
+): CustomToolRegistry {
+  // Reuse one bounded filesystem action service for all four read-only tools.
+  const actions = new FileSystemToolActions(options.filesystem);
+  const tools: CustomTool[] = [
+    createListFilesTool(actions),
+    createFindFileTool(actions),
+    createReadFileTool(actions),
+    createSearchFileContentTool(actions),
+    createSearchDocsTool({
+      ragContext: options.rag.ragContext,
+      guardrails: options.guardrails,
+      defaultTopK: options.rag.defaultTopK,
+    }),
+    createIssueTool(options.issue),
+  ];
+
+  // Centralize duplicate checking, dispatch and multi-call execution in application.
+  return new CustomToolRegistryService(tools);
+}
