@@ -167,6 +167,8 @@ export {
   validateConversationPrompt,
   validateConversationTurnOptions,
   CustomToolRegistryService,
+  CREATE_ISSUE_DEFINITION,
+  createIssueTool,
   executeRegisteredToolCalls,
   chunkDocuments,
   buildRagContext,
@@ -194,6 +196,7 @@ export type {
   ConversationTurnOptions,
   CustomTool,
   CustomToolRegistry,
+  CreateIssueToolOptions,
   RagChunkingOptions,
   RagContextResult,
 } from './services/index.js';
