@@ -271,6 +271,50 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
   `node_modules`, `dist`, `build` and `coverage` are excluded.
 - The obsolete infrastructure-level tool executor was removed after all adapters migrated to the application execution policy; provider-specific barrels expose only their clients and mappers.
 - The CLI entrypoint loads the environment, composes one guardrails service, one LLM usage limiter and one LLM usage tracker per process, then injects them into the provisional menu.
+- Orchestrate LLMs is exposed as menu option 10 and groups three independent
+  application use cases: comparison, automatic evaluation and dynamic selection.
+  `main.ts` injects the process-shared `GuardrailsService` and
+  `LlmClientFactory`; each configured role creates its own client while sharing
+  the session limiter and tracker. The CLI reuses the main readline, model
+  selector, safe Guardrails presenter, per-call `writeLlmUsage` and global usage
+  display. Use-case behavior and limits are documented in
+  [`src/application/use-cases/orchestrate-llms/README.md`](src/application/use-cases/orchestrate-llms/README.md).
+- Orchestrate LLMs uses one grouped menu entry rather than three independent
+  top-level entries, preserving the approved feature boundary and making its
+  related workflows discoverable together. It keeps roles independently
+  selectable (including repeated provider/model choices), rather than imposing
+  provider diversity; this works with the active catalog and still produces a
+  fresh client per role. The comparison permits 2–5 sequential competitors and
+  streams the question, each answer and the judge response as each stage completes.
+  The judge is selected after competitor responses and runs only when at least
+  two remain; invalid judge output is reported
+  without repair or retry. Evaluation preserves Bilbo's scenario and permits one
+  correction without reevaluation. Dynamic routing accepts only `general`,
+  `code` and `reasoning` and calls only the selected responder. These choices
+  follow [SPEC 25](specs/25-caso-de-uso-orchestrate-llms.md) and the reference
+  [Orchestrate LLMs examples](https://github.com/MLahuasi/ai-agent-labs/tree/main/ai-developer/src/labs/orchestrate-llms).
+  The principal risks are partial provider failures, malformed judge/router
+  output, and untrusted generated prompts or responses; mitigations are partial
+  result reporting, strict response validation without retries, Guardrails on
+  initial and derived prompts, and safe error summaries. Splitting the feature
+  into three menu options, forcing different providers, and adding retries,
+  persistence or evaluation loops were rejected as outside the approved scope.
+  Concurrent competitor calls with buffered block presentation were superseded
+  by the stakeholder's request for incremental, role-labelled streaming so output
+  is visible during each stage rather than appearing only after the entire run.
+- OpenAI SDK instances are constructed inside infrastructure adapters or
+  infrastructure factories. Entrypoints may read credentials through `envs` and
+  pass configuration to a neutral infrastructure factory, but must not import
+  provider SDKs directly. `createOpenAiEmbeddingClient` applies this boundary to
+  RAG embeddings. This factory returns `EmbeddingClient` and receives the shared
+  limiter/tracker dependencies; `LlmClientFactory` remains dedicated to chat
+  selections and is not used to manufacture embedding clients. Direct SDK
+  construction in an entrypoint was rejected because it leaks a provider-specific
+  dependency outside infrastructure. The official
+  [OpenAI TypeScript quickstart](https://developers.openai.com/api/docs/quickstart)
+  documents SDK initialization but does not prescribe application layering; the
+  boundary follows this repository's provider-isolation rule and was approved by
+  the stakeholder.
 - The provisional CLI uses one shared `readline/promises` interface for the main menu and submenus. `0`, Ctrl+C, EOF and the `close` event terminate the session; usage formatting receives services explicitly to keep the policy testable and avoid hidden singletons.
 - The main menu owns the shared presentation for options 1–11: each valid choice starts with a 50-hyphen separator, a cyan title frame sized to the option name, and its Spanish description before any option-specific interaction. The selector adds exactly two blank lines between each selection title and its options.
 - `display-utils.ts` routes terminal clearing to the configured output stream and only clears the visible area when that stream is a TTY. It uses Node.js `readline.cursorTo()` and `readline.clearScreenDown()`; redirected output receives no clearing controls, scrollback is retained, and menu selection never recreates or resets the shared readline, limiter, or tracker.
@@ -295,7 +339,7 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
 - Conversation CLI presentation belongs to the presentation layer and is shared through `src/presentation/cli/conversation-utils.ts`. The `writeStats`, `writeTools`, `writeHistory`, `writeUsage` and `writeSummary` functions centralize formatting; Chat and Agentic Loop use only the capabilities applicable to each case. `/tools` presents registered names and descriptions only, omitting JSON parameter schemas to keep interactive output concise. This avoids duplicated output logic without adding tool or history commands to unrelated use cases. Keeping each formatter in its CLI adapter was rejected because Chat and Agentic Loop had duplicated statistics, usage and summary formatting; moving presentation into application use cases was rejected because it would cross the layer boundary.
 - Guardrails rejection formatting belongs to `src/presentation/cli/guardrails-utils.ts` and is shared by Simple Call, System Prompt, Streaming Response, Read File, Chat and Agentic Loop. It consistently reports that no LLM call occurred, includes optional stable policy metadata, and previews sanitized text through the existing safe `preview()` helper. Duplicated per-case blocks were rejected because their wording and fields had diverged; application use cases return structured `GuardrailResult` values and interactive use cases pass them through the interaction port rather than formatting terminal output.
 - Chat reuses `ConversationStats` and confirmed history from `ConversationService`. `/clear` clears only that local conversation, while `/usage` delegates to the CLI adapter's shared limiter/tracker formatter. Failed turns preserve streamed chunks, do not confirm history or metrics, and recover through `getSafeErrorSummary`.
-- Agentic Loop is connected to menu option 7 and receives the four filesystem tools with a fixed `src/` root and the approved safety limits (1 MiB, 100 matches, 1000 entries, 2 context lines). The menu and use case share the existing selector, readline, limiter and tracker; options 8–10 remain provisional.
+- Agentic Loop is connected to menu option 7 and receives the four filesystem tools with a fixed `src/` root and the approved safety limits (1 MiB, 100 matches, 1000 entries, 2 context lines). The menu and use case share the existing selector, readline, limiter and tracker; option 9 remains provisional, while options 8 and 10 provide RAG and Orchestrate LLMs.
 - The filesystem root is resolved from `import.meta.url` via `fileURLToPath`, using the entry module's directory in development and its sibling `src/` directory from `dist/`. This was chosen over `process.cwd()` so launching the application from another directory cannot redirect the permitted root. Context7's Node.js v24 ESM and URL documentation confirmed `import.meta.url` as the module URL and `fileURLToPath()` as the platform-correct conversion; cwd-based resolution was rejected because it is caller-controlled.
 - `CHAT_DOCUMENTATION_ASSISTANT_PROMPT` is local to Chat and describes technical assistance using only conversation-provided information. Chat sends no tools or tool executor. `ChatCliInteraction` adapts the shared readline, selector, output and usage services; TTY-only ANSI coloring applies to its `yo:`/`agente:` interaction labels.
 - The `LlmClientFactory.create(selection)` contract intentionally remains limited to provider/model selection. A use-case-specific system prompt is request data, not client configuration, so it is never stored in the factory or provider adapter defaults.

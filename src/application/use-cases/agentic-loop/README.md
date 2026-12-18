@@ -22,6 +22,39 @@ composición son 1 MiB por archivo, 100 coincidencias, 1000 entradas y 2 líneas
 de contexto. Se rechazan traversal y symlinks que escapen de la raíz; se omiten
 entradas ocultas, `node_modules`, `dist`, `build` y `coverage`.
 
+## Flujo del agente y las herramientas
+
+El usuario selecciona un modelo una vez por sesión. Cada entrada que no sea
+comando se valida con Guardrails y se envía a `ConversationService`, que coordina
+el cliente LLM en streaming y el registro de tools. Si el modelo solicita una
+herramienta, la aplicación ejecuta la llamada mediante el registro y el adaptador
+de filesystem confinado a `src/`; el resultado vuelve al modelo como dato de la
+conversación. El modelo puede continuar con otra llamada de lectura o emitir su
+respuesta final. Solo se confirma el turno cuando termina correctamente.
+
+```mermaid
+flowchart TD
+    U[Usuario] -->|selecciona proveedor y modelo| S[AgenticLoopUseCase]
+    S -->|crea conversación de sesión| C[ConversationService]
+    U -->|pregunta| S
+    S -->|validar entrada| G[GuardrailsService]
+    G -->|rechazo| R[Presentar rechazo; seguir sesión]
+    G -->|pregunta sanitizada| C
+    C -->|prompt + historial confirmado + tools| L[Cliente LLM en streaming]
+    L -->|solicitud de tool| C
+    C -->|ejecutar llamada| T[CustomToolRegistry]
+    T -->|operación de lectura| F[Filesystem adapter confinado a src/]
+    F -->|resultado serializable| T
+    T -->|resultado de tool| C
+    C -->|resultado como dato no confiable| L
+    L -->|chunks de respuesta final| C
+    C -->|chunks| S
+    S -->|respuesta incremental| U
+    C -->|solo turno completado| H[Confirmar historial]
+    U -->|comando local| S
+    S -->|/clear /stats /tools /usage /history /exit| P[Presentador CLI]
+```
+
 La sesión usa `ConversationService` en memoria. Solo se confirman los turnos que
 terminan correctamente; un error conserva la salida parcial y permite continuar.
 No se muestran métricas por turno. `/usage` consulta el limiter y tracker globales

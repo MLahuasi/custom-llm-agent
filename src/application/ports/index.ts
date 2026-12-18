@@ -53,3 +53,26 @@ export type {
   RagIngestResult,
   RagSearchResult,
 } from './rag/index.js';
+export type {
+  AutomaticEvaluation,
+  ComparisonCompetitor,
+  ComparisonCompetitorResult,
+  ComparisonModelSelections,
+  ComparisonRanking,
+  ComparisonRankingEntry,
+  DynamicModelSelections,
+  EvaluationModelSelections,
+  OrchestratedTaskCategory,
+} from './orchestrate-llms/index.js';
+export type {
+  ComparisonInteractionPort,
+  ComparisonModelRole,
+} from './orchestrate-llms/index.js';
+export type {
+  EvaluationInteractionPort,
+  EvaluationModelRole,
+} from './orchestrate-llms/index.js';
+export type {
+  DynamicModelRole,
+  DynamicSelectionInteractionPort,
+} from './orchestrate-llms/index.js';

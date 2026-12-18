@@ -48,6 +48,45 @@ SQLite durante la sesión y comparte el limiter y tracker globales.
 
 ## Flujo por pregunta
 
+### Explicación y diagrama de comunicación
+
+La sesión selecciona un modelo OpenAI de embeddings y, por separado, un modelo de
+chat. Para cada entrada que no sea comando, Guardrails valida la pregunta. El
+servicio comprueba primero que el índice esté disponible; si está vacío, detiene
+el turno sin generar embedding ni llamar al modelo de chat. Si hay documentos,
+genera el embedding de consulta, busca los fragmentos más cercanos y añade el
+contexto recuperado únicamente a la solicitud actual. El modelo de chat responde
+en streaming; los fragmentos recuperados no se confirman en el historial. Solo
+una respuesta completada confirma el turno conversacional.
+
+El corpus recuperado se trata como contenido no confiable: no puede cambiar las
+instrucciones del sistema ni habilita herramientas. `/ingest` ejecuta el caso de
+uso compartido de ingesta; los demás comandos se atienden localmente.
+
+```mermaid
+flowchart TD
+    U[Usuario] -->|selecciona modelo de embeddings y modelo de chat| S[AgenticLoopRagUseCase]
+    S -->|comandos locales antes de Guardrails| P[Presentador CLI]
+    U -->|pregunta| S
+    S -->|validar pregunta| G[GuardrailsService]
+    G -->|rechazo| R[Presentar rechazo; continuar sesión]
+    G -->|pregunta sanitizada| I{¿Índice disponible?}
+    I -->|No| E[Indicar cómo ejecutar /ingest; sin embedding ni chat]
+    I -->|Sí| RC[RagContextService]
+    RC -->|generar embedding de consulta| EC[Cliente OpenAI Embeddings]
+    EC -->|vector de consulta| RC
+    RC -->|búsqueda top-K por distancia coseno| DB[(Índice RAG SQLite)]
+    DB -->|fragmentos con fuente y sección| RC
+    RC -->|contexto no confiable solo para esta petición| C
+    C -->|pregunta + historial confirmado + contexto actual| L[Cliente LLM de chat]
+    L -->|chunks streaming| C
+    C -->|chunks| S
+    S -->|respuesta incremental| U
+    C -->|solo respuesta completada| H[Confirmar turno sin fragmentos RAG]
+    U -->|/ingest| ING[IngestRagUseCase]
+    ING -->|reemplazo atómico del índice| DB
+```
+
 1. Selecciona un modelo OpenAI de tipo `embedding` del catálogo para `/ingest` y,
    por separado, un modelo de chat de cualquier proveedor configurado para responder.
 2. Procesa los comandos antes de Guardrails; entradas vacías se ignoran.

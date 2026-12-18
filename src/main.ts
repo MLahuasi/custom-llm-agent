@@ -1,4 +1,3 @@
-import OpenAI from "openai";
 import {
   AgenticLoopRagUseCase,
   type AgenticLoopRagResult,
@@ -9,8 +8,11 @@ import {
   GuardrailsService,
   DEFAULT_READ_FILE_MAX_INPUT_LENGTH,
   AgenticLoopUseCase,
+  AutomaticEvaluationUseCase,
   type AgenticLoopRagInteractionPort,
   ChatUseCase,
+  ComparisonUseCase,
+  DynamicModelSelectionUseCase,
   LlmSelectorService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
@@ -26,7 +28,7 @@ import {
   SqliteLlmCatalogAdapter,
   createFileSystemToolRegistry,
   FixedRagCorpusReader,
-  OpenAiClient,
+  createOpenAiEmbeddingClient,
   SqliteRagIndex,
 } from "./infrastructure/index.js";
 import {
@@ -76,6 +78,12 @@ const readFileUseCase = new ReadFileUseCase(
   DEFAULT_READ_FILE_MAX_INPUT_LENGTH,
 );
 const chatUseCase = new ChatUseCase(guardrails, llmFactory);
+const comparisonUseCase = new ComparisonUseCase(guardrails, llmFactory);
+const evaluationUseCase = new AutomaticEvaluationUseCase(guardrails, llmFactory);
+const dynamicSelectionUseCase = new DynamicModelSelectionUseCase(
+  guardrails,
+  llmFactory,
+);
 // Resolve from this ESM module so development and compiled runs ignore process.cwd().
 const mainDirectory = dirname(fileURLToPath(import.meta.url));
 const sourceDirectory =
@@ -112,13 +120,11 @@ const runAgenticLoopRag = async (
       chunkSizeTolerance: envs.rag.chunkSizeTolerance,
     };
     const apiKey = envs.providers.openai.requiredApiKey;
-    const embeddingClient = new OpenAiClient(
-      new OpenAI({ apiKey }),
-      config.embeddingModel,
-      config.embeddingModel,
-      undefined,
-      { limiter, tracker },
-    );
+    const embeddingClient = createOpenAiEmbeddingClient({
+      apiKey,
+      embeddingModel: config.embeddingModel,
+      dependencies: { limiter, tracker },
+    });
     ragIndex = new SqliteRagIndex(
       resolve(projectRoot, config.databasePath),
       config.embeddingModel,
@@ -183,6 +189,9 @@ try {
     streamingResponseUseCase,
     readFileUseCase,
     chatUseCase,
+    comparisonUseCase,
+    evaluationUseCase,
+    dynamicSelectionUseCase,
     agenticLoopUseCase,
     runAgenticLoopRag,
     selector,

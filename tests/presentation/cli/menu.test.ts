@@ -80,7 +80,8 @@ describe('CLI menu', () => {
       {
         value: '10',
         label: 'Orchestrate Llms',
-        description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
+        description:
+          '🧭 Compara modelos, evalúa respuestas automáticamente y enruta solicitudes por categoría.',
       },
       {
         value: '11',
@@ -104,6 +105,116 @@ describe('CLI menu', () => {
     expect(text).toContain('\u001B[36m╔');
     expect(text).toContain('Caso seleccionado: System Prompt');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+  });
+
+  it('opens the Orchestrate LLMs sub-menu and returns to the main menu', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    Object.defineProperty(output, 'isTTY', { value: true });
+    const selector = {
+      listAvailableProviders: () => ['openai'],
+      listAvailableModelOptions: () => [],
+    } as unknown as LlmSelectorService;
+    const useCase = { execute: vi.fn() };
+    const promise = runMenu({
+      input,
+      output,
+      selector,
+      limiter: new LlmUsageLimiterService({
+        maxRequests: 10,
+        windowMs: 600_000,
+      }),
+      tracker: new LlmUsageTrackerService(emptyCatalog),
+      comparisonUseCase: useCase as never,
+      evaluationUseCase: useCase as never,
+      dynamicSelectionUseCase: useCase as never,
+    });
+
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('10\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('4\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.end('0\n');
+    await promise;
+
+    const text = output.read()?.toString() ?? '';
+    expect(text).toContain('Orchestrate LLMs');
+    expect(text).toContain('\u001B[32m1\u001B[0m. Comparación de modelos');
+    expect(text).toContain('\u001B[32m2\u001B[0m. Evaluación automática');
+    expect(text).toContain('\u001B[32m3\u001B[0m. Selección dinámica de modelos');
+    expect(text).toContain('\u001B[32m4\u001B[0m. Volver');
+  });
+
+  it('shows a friendly headed intro and only supported commands for each Orchestrate use case', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    Object.defineProperty(output, 'isTTY', { value: true });
+    const selector = {
+      listAvailableProviders: () => ['openai'],
+      listAvailableModelOptions: () => [],
+    } as unknown as LlmSelectorService;
+    const comparisonUseCase = {
+      execute: vi.fn().mockResolvedValue({
+        status: 'completed',
+        question: '',
+        competitors: [],
+        ranking: null,
+        completedCalls: [],
+      }),
+    };
+    const sessionUseCase = { execute: vi.fn().mockResolvedValue({ status: 'completed' }) };
+    const promise = runMenu({
+      input,
+      output,
+      selector,
+      limiter: new LlmUsageLimiterService({ maxRequests: 10, windowMs: 600_000 }),
+      tracker: new LlmUsageTrackerService(emptyCatalog),
+      comparisonUseCase: comparisonUseCase as never,
+      evaluationUseCase: sessionUseCase as never,
+      dynamicSelectionUseCase: sessionUseCase as never,
+    });
+
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('10\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('1\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('2\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('3\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('4\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.end('0\n');
+    await promise;
+
+    const text = output.read()?.toString() ?? '';
+    expect(text).toContain(
+      '\u001B[33m╔═══════════════════════════╗\u001B[0m\n' +
+        '\u001B[33m║ 1. Comparación de modelos ║\u001B[0m\n' +
+        '\u001B[33m╚═══════════════════════════╝\u001B[0m',
+    );
+    expect(text).toContain('🧪 Genera una pregunta común');
+    expect(text).toContain(
+      '\u001B[33m╔══════════════════════════╗\u001B[0m\n' +
+        '\u001B[33m║ 2. Evaluación automática ║\u001B[0m\n' +
+        '\u001B[33m╚══════════════════════════╝\u001B[0m',
+    );
+    expect(text).toContain('🧙 Conversa con Bilbo');
+    expect(text).toContain(
+      '\u001B[33m╔══════════════════════════════════╗\u001B[0m\n' +
+        '\u001B[33m║ 3. Selección dinámica de modelos ║\u001B[0m\n' +
+        '\u001B[33m╚══════════════════════════════════╝\u001B[0m',
+    );
+    expect(text).toContain('🧭 Un router clasifica cada consulta');
+    expect(text).toContain(`${'_'.repeat(50)}\n`);
+    expect(text).toContain('\u001B[38;5;208m/usage\u001B[0m: muestra el consumo global');
+    expect(text).toContain('\u001B[38;5;208m/exit\u001B[0m o \u001B[38;5;208m/salida\u001B[0m');
+
+    const comparisonIntro = text.slice(text.indexOf('1. Comparación de modelos'));
+    const comparisonBody = comparisonIntro.slice(0, comparisonIntro.indexOf('2. Evaluación automática'));
+    expect(comparisonBody).not.toContain('Comandos:');
   });
 
   it('continues after an invalid option and exits on EOF', async () => {

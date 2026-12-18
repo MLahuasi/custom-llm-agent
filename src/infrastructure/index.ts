@@ -5,7 +5,9 @@ export {
   LlmClientFactory,
   OllamaClient,
   OpenAiClient,
+  createOpenAiEmbeddingClient,
 } from './adapters/index.js';
+export type { OpenAiEmbeddingClientOptions } from './adapters/index.js';
 export {
   RAG_EMBEDDING_DIMENSIONS,
   RAG_SCHEMA_VERSION,

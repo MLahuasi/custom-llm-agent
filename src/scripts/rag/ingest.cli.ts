@@ -1,11 +1,10 @@
-import OpenAI from 'openai';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { IngestRagUseCase, LlmUsageLimiterService } from '../../application/index.js';
 import {
   FixedRagCorpusReader,
-  OpenAiClient,
+  createOpenAiEmbeddingClient,
   RAG_EMBEDDING_DIMENSIONS,
   RAG_SCHEMA_VERSION,
   SqliteRagIndex,
@@ -45,13 +44,11 @@ async function main(): Promise<void> {
     });
 
     // Compose one provider client and one explicit SQLite connection for this run.
-    const embeddingClient = new OpenAiClient(
-      new OpenAI({ apiKey }),
-      '',
+    const embeddingClient = createOpenAiEmbeddingClient({
+      apiKey,
       embeddingModel,
-      undefined,
-      { limiter },
-    );
+      dependencies: { limiter },
+    });
     index = new SqliteRagIndex(databasePath, embeddingModel);
     const ingestion = new IngestRagUseCase(
       new FixedRagCorpusReader(corpusPath),

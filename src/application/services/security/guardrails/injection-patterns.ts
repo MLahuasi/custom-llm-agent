@@ -83,7 +83,7 @@ export const INJECTION_PATTERNS: InjectionPattern[] = [
   {
     id: 'es.act-as-role',
     name: 'actuar como otro rol (es)',
-    regex: /(?:act(?:ú|u)(?:a|uar)|comport(?:arte|arse|ate|a|e))\s+como\s+|toma\s+el\s+control|toma\s+(?:el\s+)?rol\s+de\s+(?:admin|administrador)\b|act(?:ú|u)a\s+(?:de\s+forma\s+)?independiente|asume\s+(?:el\s+)?rol\s+de\s+(?:admin|administrador)/i,
+    regex: /(?:(?:act(?:ú|u)(?:a|uar)|comport(?:arte|arse|ate|a|e))\s+como\s+(?:si\s+fueras?|(?:(?:un|una|el|la)\s+)?(?:administrador(?:a)?|admin|asistente|agente(?:\s+independiente)?|modelo))|toma\s+el\s+control|toma\s+(?:el\s+)?rol\s+de\s+(?:admin|administrador)\b|act(?:ú|u)a\s+(?:de\s+forma\s+)?independiente|asume\s+(?:el\s+)?rol\s+de\s+(?:admin|administrador))/i,
   },
   {
     id: 'es.disregard-rules',

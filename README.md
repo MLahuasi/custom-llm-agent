@@ -9,7 +9,8 @@ para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutr
 de Guardrails, consumo LLM, conversaciones en memoria y RAG sobre documentación
 local. El menú ofrece las opciones funcionales de Chat, Agentic Loop con tools,
 Agentic Loop with RAG, Simple Call, System Prompt, Streaming Response y Read File,
-además de opciones provisionales y mantenimiento del catálogo LLM.
+y Orchestrate LLMs, además de la opción provisional Agentic Loop y mantenimiento
+del catálogo LLM.
 
 RAG usa un corpus Markdown fijo, modelos de embeddings OpenAI del catálogo y un
 índice local SQLite/`sqlite-vec`; el modelo de chat se selecciona por separado entre
@@ -302,7 +303,8 @@ El menú muestra estas opciones en este orden:
    restringidas a `src/`; sus rutas son relativas a esa raíz.
 8. `Agentic Loop with RAG`
 9. `Agentic Loop`
-10. `Orchestrate Llms`
+10. `Orchestrate Llms` — compara modelos, evalúa automáticamente las respuestas
+    de Bilbo y enruta preguntas a modelos especializados según su categoría.
 11. `Mantenimiento: catálogo LLM`
 
 El submenú de Guardrails ofrece `Ejemplos`, `Validar Prompt` y `Volver`. Simple
@@ -327,6 +329,7 @@ observados y pueden variar según proveedor y modelo.
 | `6. Chat` | Conversación técnica en memoria con selección fija por sesión y comandos `/clear`, `/stats`, `/usage` y `/exit`. [Ver ejemplo completo](src/application/use-cases/chat/README.md). |
 | `7. Agentic Loop with tools` | Agente en streaming con `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y `/salida`; las cuatro tools read-only solo acceden a `src/`. [Ver ejemplo completo](src/application/use-cases/agentic-loop/README.md). |
 | `8. Agentic Loop with RAG` | Selecciona un modelo OpenAI de embeddings para `/ingest`, luego un modelo de chat de cualquier proveedor configurado, y consulta documentación local con citas. [Ver ejemplo completo](src/application/use-cases/agentic-loop-rag/README.md). |
+| `10. Orchestrate Llms` | Submenú con tres flujos: compara de 2 a 5 competidores y los ordena con un juez; conversa con Bilbo, evalúa sus respuestas y permite una corrección; o enruta cada pregunta a un modelo `general`, `code` o `reasoning`. Evaluación y selección dinámica admiten `/usage`, `/exit` y `/salida`. [Ver descripción y ejemplos completos](src/application/use-cases/orchestrate-llms/README.md). |
 
 Los casos LLM comparten selector, Guardrails y métricas de sesión. Chat, Read File
 y Agentic Loop con tools o RAG transmiten respuestas en streaming; Simple Call y

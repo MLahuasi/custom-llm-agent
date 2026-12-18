@@ -5,7 +5,9 @@ export {
   LlmClientFactory,
   OllamaClient,
   OpenAiClient,
+  createOpenAiEmbeddingClient,
 } from './llm/index.js';
+export type { OpenAiEmbeddingClientOptions } from './llm/index.js';
 export {
   DEFAULT_LLM_CATALOG_SEED_PATH,
   LLM_CATALOG_CSV_HEADERS,
