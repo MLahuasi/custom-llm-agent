@@ -8,8 +8,11 @@ import {
   GuardrailsService,
   DEFAULT_READ_FILE_MAX_INPUT_LENGTH,
   AgenticLoopUseCase,
+  AutomaticEvaluationUseCase,
   type AgenticLoopRagInteractionPort,
   ChatUseCase,
+  ComparisonUseCase,
+  DynamicModelSelectionUseCase,
   LlmSelectorService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
@@ -75,6 +78,12 @@ const readFileUseCase = new ReadFileUseCase(
   DEFAULT_READ_FILE_MAX_INPUT_LENGTH,
 );
 const chatUseCase = new ChatUseCase(guardrails, llmFactory);
+const comparisonUseCase = new ComparisonUseCase(guardrails, llmFactory);
+const evaluationUseCase = new AutomaticEvaluationUseCase(guardrails, llmFactory);
+const dynamicSelectionUseCase = new DynamicModelSelectionUseCase(
+  guardrails,
+  llmFactory,
+);
 // Resolve from this ESM module so development and compiled runs ignore process.cwd().
 const mainDirectory = dirname(fileURLToPath(import.meta.url));
 const sourceDirectory =
@@ -180,6 +189,9 @@ try {
     streamingResponseUseCase,
     readFileUseCase,
     chatUseCase,
+    comparisonUseCase,
+    evaluationUseCase,
+    dynamicSelectionUseCase,
     agenticLoopUseCase,
     runAgenticLoopRag,
     selector,
