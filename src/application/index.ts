@@ -169,6 +169,8 @@ export {
   CustomToolRegistryService,
   CREATE_ISSUE_DEFINITION,
   createIssueTool,
+  SEARCH_DOCS_DEFINITION,
+  createSearchDocsTool,
   executeRegisteredToolCalls,
   chunkDocuments,
   buildRagContext,
@@ -197,6 +199,7 @@ export type {
   CustomTool,
   CustomToolRegistry,
   CreateIssueToolOptions,
+  SearchDocsToolOptions,
   RagChunkingOptions,
   RagContextResult,
 } from './services/index.js';
