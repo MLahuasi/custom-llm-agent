@@ -233,13 +233,3 @@ aprobadas. La validación no incluyó un comprobador específico de Markdown/Mer
 - Acceso de red o herramientas para los modelos más allá de las llamadas LLM ya soportadas.
 
 ---
-
-Plan de implementación
-
-1. Crear contratos, prompts y validadores; añadir barrels y pruebas.
-2. Implementar comparación y probar concurrencia, fallos parciales y ranking.
-3. Implementar evaluación y probar aprobación, rechazo y corrección única.
-4. Implementar selección dinámica y probar clasificación y ejecución del respondedor elegido.
-5. Añadir adaptadores CLI y submenú usando componentes existentes.
-6. Componer dependencias y activar la opción 10.
-7. Actualizar documentación y ARCHITECTURE.md; ejecutar build, typecheck y pruebas.
