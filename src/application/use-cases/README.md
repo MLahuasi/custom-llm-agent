@@ -97,6 +97,22 @@ opción 8 y se cierra al terminar la sesión. El caso no envía tools ni executo
 Consulta [`agentic-loop-rag/README.md`](agentic-loop-rag/README.md) para el flujo,
 configuración y ejemplo ilustrativo.
 
+## Orchestrate LLMs
+
+La opción 10 agrupa tres casos de uso independientes documentados en
+[`orchestrate-llms/README.md`](orchestrate-llms/README.md): comparación de modelos,
+evaluación automática y selección dinámica. Cada rol selecciona un modelo y crea
+un cliente independiente mediante `LlmClientFactory`; los casos reciben el
+`GuardrailsService` compartido y no contienen interacción de consola.
+
+La comparación admite de dos a cinco competidores concurrentes, presenta
+resultados por bloques y solo invoca al juez si hay al menos dos respuestas
+válidas. La evaluación conserva el escenario de Bilbo y permite como máximo una
+corrección no reevaluada. El router solo admite `general`, `code` y `reasoning` e
+invoca únicamente al respondedor seleccionado. Las métricas por llamada y los
+comandos interactivos delegan en los helpers CLI compartidos; no se añade
+historial ni persistencia.
+
 ## Ingesta RAG
 
 `IngestRagUseCase` lee el corpus fijo mediante `RagDocumentReader`, aplica el

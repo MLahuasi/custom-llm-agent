@@ -93,8 +93,8 @@ payloads arbitrarios de excepciones.
 - No contiene reglas de negocio.
 - No accede directamente a SDKs LLM ni a bases de datos.
 - El menú conecta Chat, Agentic Loop con tools y RAG, Orchestrate LLMs, Simple
-  Call, System Prompt, Streaming Response y Read File; las demás opciones
-  pendientes siguen siendo provisionales y el
+  Call, System Prompt, Streaming Response y Read File; la opción 9 sigue siendo
+  provisional y el
   mantenimiento del catálogo tiene una opción separada. `0`, Ctrl+C, EOF o el
   cierre de `readline` terminan la sesión limpiamente.
 - El menú limpia la salida solo después de validar una opción principal. Las
