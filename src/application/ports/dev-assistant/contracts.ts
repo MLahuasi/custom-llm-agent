@@ -20,7 +20,7 @@ export interface DevAssistantIssueDraft {
   /** Non-empty issue description of at most 8000 characters. */
   readonly description: string;
   /** Optional labels, each non-empty and at most 50 characters. */
-  readonly labels: readonly string[];
+  readonly labels?: readonly string[];
   /** Issue priority selected from the supported priority values. */
   readonly priority: 'low' | 'medium' | 'high';
 }

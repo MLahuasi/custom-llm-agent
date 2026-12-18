@@ -42,6 +42,15 @@ modelo persistido no coincide, el adaptador rechaza el índice sin eliminarlo.
 Consulta [`rag/README.md`](rag/README.md) para las tablas, el versionado, la
 atomicidad y la política de incompatibilidad.
 
+## Issues de Dev Assistant
+
+`issues/` implementa `DevAssistantIssuePersistencePort` mediante
+`MarkdownIssuePersistenceAdapter`. Recibe la raíz estable del proyecto, crea
+`data/dev-assistant/issues/` por componentes y verifica con `realpath` que cada
+directorio permanezca dentro de esa raíz. Los nombres `issue-NNN.md` se asignan
+secuencialmente y se crean con apertura exclusiva (`wx`); las colisiones avanzan
+al siguiente número y nunca sobrescriben un archivo existente.
+
 ## Reglas
 
 - La infraestructura implementa puertos definidos fuera de esta carpeta.

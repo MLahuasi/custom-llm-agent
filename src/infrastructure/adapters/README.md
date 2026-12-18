@@ -10,6 +10,8 @@ Esta carpeta contiene implementaciones de puertos para sistemas externos.
   almacenamiento vectorial RAG.
 - [`persistence/rag/README.md`](persistence/rag/README.md): esquema, compatibilidad,
   búsqueda y ciclo de vida del índice RAG.
+- [`persistence/issues/`](persistence/README.md#issues-de-dev-assistant):
+  persistencia local exclusiva y acotada para issues de Dev Assistant.
 - [`tools/filesystem/`](tools/filesystem/): acciones de custom tools de archivos,
   acotadas por una raíz y límites inyectados.
 - [`rag/`](rag/): lectura del corpus Markdown fijo con contención de symlinks.

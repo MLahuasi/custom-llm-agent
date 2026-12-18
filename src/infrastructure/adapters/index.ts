@@ -20,6 +20,7 @@ export {
   RAG_SCHEMA_VERSION,
   SqliteRagIndex,
 } from './persistence/index.js';
+export { MarkdownIssuePersistenceAdapter } from './persistence/index.js';
 export {
   EXCLUDED_DIRECTORY_NAMES,
   FIND_FILE_DEFINITION,
