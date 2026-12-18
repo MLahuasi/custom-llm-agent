@@ -12,6 +12,7 @@ resúmenes públicos seguros. Se exporta explícitamente desde
 | `app-error.ts` | Tipo común `AppError`, código, causa y contexto opcionales. |
 | `cli-errors.ts` | Selección LLM, entrada de consola y mensajes de recuperación/importación. |
 | `conversation-errors.ts` | Validación y concurrencia de conversaciones. |
+| `dev-assistant-errors.ts` | Validación y persistencia local de issues de Dev Assistant. |
 | `csv-errors.ts` | Lectura, parsing y validación del CSV del catálogo. |
 | `custom-tool-errors.ts` | Configuración y resultados seguros de custom tools. |
 | `environment-errors.ts` | Variables de entorno obligatorias ausentes. |

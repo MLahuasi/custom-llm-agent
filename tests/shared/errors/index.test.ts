@@ -13,6 +13,7 @@ describe('shared errors barrel', () => {
     expect(errorExports.CONVERSATION_ERROR_CODES).toBeDefined();
     expect(errorExports.CSV_ERROR_CODES).toBeDefined();
     expect(errorExports.CUSTOM_TOOL_ERROR_CODES).toBeDefined();
+    expect(errorExports.DEV_ASSISTANT_ERROR_CODES).toBeDefined();
     expect(errorExports.ENVIRONMENT_ERROR_CODES).toBeDefined();
     expect(errorExports.FILE_ERROR_CODES).toBeDefined();
     expect(errorExports.GUARDRAIL_ERROR_CODES).toBeDefined();
