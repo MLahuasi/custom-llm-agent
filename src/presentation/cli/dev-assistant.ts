@@ -226,7 +226,7 @@ export class DevAssistantCliInteraction implements DevAssistantInteractionPort {
   public async askQuestion(): Promise<string | null> {
     try {
       const question = await this.dependencies.readline.question(
-        `${this.colorLabel('yo:', ANSI_GREEN)} Pregunta o tarea: `,
+        `${this.colorLabel('yo:', ANSI_GREEN)} `,
       );
       return question;
     } catch {

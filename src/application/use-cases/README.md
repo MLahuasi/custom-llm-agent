@@ -108,9 +108,12 @@ El CLI valida y abre el runtime RAG solo al entrar, selecciona embeddings y
 comparte `RagContextService`, `IngestRagUseCase`, índice y seguimiento de uso con
 Agentic Loop with RAG (opción 8). `search_docs` valida antes de generar embeddings;
 las cuatro tools de filesystem permanecen limitadas a `src/`. `create_issue`
-requiere confirmación explícita y delega persistencia fija a infraestructura.
-Consulta [`dev-assistant/README.md`](dev-assistant/README.md) para escenarios,
-límites y ciclo de vida.
+requiere confirmación explícita y delega persistencia fija a infraestructura. El
+limiter propio permite 40 llamadas por ventana para chat y embeddings RAG; los
+costos/tokens se agregan al tracker compartido. Consulta
+[`dev-assistant/README.md`](dev-assistant/README.md) para la guía y
+[`dev-assistant/examples/`](dev-assistant/examples/) para las salidas completas de
+consola y el flujo Mermaid de cada escenario.
 
 ## Orchestrate LLMs
 

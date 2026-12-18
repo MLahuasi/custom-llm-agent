@@ -40,6 +40,8 @@ export async function runLlmSelector(
   dependencies: LlmSelectorDependencies,
 ): Promise<LlmSelection | null> {
   const output = dependencies.output ?? process.stdout;
+  // Capture output capability before readline can adjust terminal state internally.
+  const isTTY = (output as Writable & { isTTY?: boolean }).isTTY === true;
   const ownsReadline = dependencies.readline === undefined;
   const readline =
     dependencies.readline ??
@@ -47,7 +49,6 @@ export async function runLlmSelector(
       input: dependencies.input ?? process.stdin,
       output,
     });
-  const isTTY = (output as Writable & { isTTY?: boolean }).isTTY === true;
   let closed = false;
   let resolveClosed: (() => void) | undefined;
   const closedPromise = new Promise<void>((resolve) => {

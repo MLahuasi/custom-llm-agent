@@ -80,7 +80,7 @@ describe('CLI LLM selector', () => {
 
   it('returns the selected provider and model in order', async () => {
     const input = new PassThrough();
-    const output = Object.assign(new PassThrough(), { isTTY: true });
+    const output = new PassThrough();
     const promise = runLlmSelector({
       selector: createSelector() as never,
       input,
@@ -94,17 +94,17 @@ describe('CLI LLM selector', () => {
     await expect(promise).resolves.toEqual({ provider: 'openai', model: 'gpt-mini' });
     const text = output.read()?.toString() ?? '';
     expect(text).toContain(
-      `Selecciona un proveedor:\u001B[0m\n\n\u001B[32m1\u001B[0m. anthropic`,
+      'Selecciona un proveedor:\n\n1. anthropic',
     );
     expect(text).toContain('Selecciona un proveedor:');
     expect(text).toContain(
-      `Selecciona un modelo:\u001B[0m\n\n\u001B[32m1\u001B[0m. gpt-mini`,
+      'Selecciona un modelo:\n\n1. gpt-mini',
     );
     expect(text).toContain('anthropic');
     expect(text).toContain('openai');
-    expect(text).toContain('\u001B[32m0\u001B[0m. Cancelar\n\nOpción: ');
+    expect(text).toContain('0. Cancelar\n\nOpción: ');
     expect(text).toContain(
-      'gpt-mini \u001B[31m—\u001B[0m entrada: $1.000000/M tokens, salida: $2.000000/M tokens',
+      'gpt-mini — entrada: $1.000000/M tokens, salida: $2.000000/M tokens',
     );
     expect(text).toContain('tool_calling=yes');
   });

@@ -68,12 +68,20 @@ const limiter = new LlmUsageLimiterService({
   maxRequests: envs.llm.usage.maxRequests,
   windowMs: envs.llm.usage.windowMs,
 });
+const devAssistantLimiter = new LlmUsageLimiterService({
+  maxRequests: 40,
+  windowMs: envs.llm.usage.windowMs,
+});
 const catalog = new SqliteLlmCatalogAdapter(
   envs.database.catalog.path,
 );
 const tracker = new LlmUsageTrackerService(catalog);
 const selector = new LlmSelectorService(catalog);
 const llmFactory = new LlmClientFactory(catalog, { limiter, tracker });
+const devAssistantLlmFactory = new LlmClientFactory(catalog, {
+  limiter: devAssistantLimiter,
+  tracker,
+});
 const simpleCallUseCase = new SimpleCallUseCase(guardrails, llmFactory);
 const systemPromptUseCase = new SystemPromptUseCase(guardrails, llmFactory);
 const streamingResponseUseCase = new StreamingResponseUseCase(
@@ -143,6 +151,7 @@ const runDevAssistant: DevAssistantMenuRunner = async (dependencies) => {
   try {
     return await runDevAssistantMenu({
       ...dependencies,
+      limiter: devAssistantLimiter,
       initializeSession: async (
         selection: LlmSelection,
       ): Promise<DevAssistantCliSession> => {
@@ -155,7 +164,12 @@ const runDevAssistant: DevAssistantMenuRunner = async (dependencies) => {
         }
 
         // Open the same index and create the shared ingestion/retrieval services.
-        runtime = createRagRuntime(config, apiKey, selection.model);
+        runtime = createRagRuntime(
+          config,
+          apiKey,
+          selection.model,
+          devAssistantLimiter,
+        );
         const issuePersistence = new MarkdownIssuePersistenceAdapter(projectRoot);
         const issueInteraction = new DevAssistantCliInteraction({
           ...dependencies,
@@ -185,7 +199,11 @@ const runDevAssistant: DevAssistantMenuRunner = async (dependencies) => {
           },
         });
         return {
-          useCase: new DevAssistantUseCase(guardrails, llmFactory, tools),
+          useCase: new DevAssistantUseCase(
+            guardrails,
+            devAssistantLlmFactory,
+            tools,
+          ),
           ingestion: runtime.ingestion,
           ragIndex: runtime.ragIndex,
           embeddingModel: selection.model,
@@ -245,11 +263,12 @@ function createRagRuntime(
   config: RagRuntimeConfig,
   apiKey: string,
   embeddingModel: string,
+  usageLimiter: LlmUsageLimiterService = limiter,
 ): RagRuntime {
   const embeddingClient = createOpenAiEmbeddingClient({
     apiKey,
     embeddingModel,
-    dependencies: { limiter, tracker },
+    dependencies: { limiter: usageLimiter, tracker },
   });
   const ragIndex = new SqliteRagIndex(
     resolve(projectRoot, config.databasePath),

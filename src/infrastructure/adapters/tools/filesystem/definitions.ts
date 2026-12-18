@@ -8,11 +8,11 @@ import { FileSystemToolActions } from "./filesystem-tool-actions.js";
 export const LIST_FILES_DEFINITION: LlmToolDefinition = Object.freeze({
   name: "list_files",
   description:
-    "List visible files in a project directory, optionally filtered by extension.",
+    "List visible files under the configured source root (src/). Paths are relative to that root; omit path to list its root.",
   inputSchema: {
     type: "object",
     properties: {
-      path: { type: "string", description: "Project-relative directory path." },
+      path: { type: "string", description: "Optional directory path relative to the configured source root; do not prefix with src/." },
       extension: { type: "string", description: "Optional file extension." },
     },
     additionalProperties: false,
@@ -23,12 +23,12 @@ export const LIST_FILES_DEFINITION: LlmToolDefinition = Object.freeze({
 export const FIND_FILE_DEFINITION: LlmToolDefinition = Object.freeze({
   name: "find_file",
   description:
-    "Find visible files by exact filename inside a project directory.",
+    "Find visible files by exact filename under the configured source root (src/). Paths are relative to that root.",
   inputSchema: {
     type: "object",
     properties: {
       file_name: { type: "string", description: "Exact filename to find." },
-      path: { type: "string", description: "Project-relative directory path." },
+      path: { type: "string", description: "Optional directory path relative to the configured source root; do not prefix with src/." },
     },
     required: ["file_name"],
     additionalProperties: false,
@@ -38,11 +38,11 @@ export const FIND_FILE_DEFINITION: LlmToolDefinition = Object.freeze({
 /** Neutral definition for reading one bounded file. */
 export const READ_FILE_DEFINITION: LlmToolDefinition = Object.freeze({
   name: "read_file",
-  description: "Read a visible UTF-8 file inside the project root.",
+  description: "Read a visible UTF-8 file under the configured source root (src/). The file path is relative to that root; do not prefix with src/.",
   inputSchema: {
     type: "object",
     properties: {
-      file_path: { type: "string", description: "Project-relative file path." },
+      file_path: { type: "string", description: "File path relative to the configured source root; do not prefix with src/." },
     },
     required: ["file_path"],
     additionalProperties: false,
@@ -52,14 +52,14 @@ export const READ_FILE_DEFINITION: LlmToolDefinition = Object.freeze({
 /** Neutral definition for bounded content search. */
 export const SEARCH_FILE_CONTENT_DEFINITION: LlmToolDefinition = Object.freeze({
   name: "search_file_content",
-  description: "Search visible project files and return bounded line context.",
+  description: "Search visible files under the configured source root (src/) and return bounded line context.",
   inputSchema: {
     type: "object",
     properties: {
       searchText: { type: "string", description: "Text to find." },
       path: {
         type: "string",
-        description: "Optional project-relative file or directory path.",
+        description: "Optional file or directory path relative to the configured source root; do not prefix with src. Omit to search the source root.",
       },
     },
     required: ["searchText"],

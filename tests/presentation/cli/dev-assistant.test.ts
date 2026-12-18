@@ -200,6 +200,7 @@ describe('runDevAssistantMenu', () => {
     const text = writes.join('');
     expect(text).toContain('\u001B[33m╔');
     expect(readline.prompts[0]).toContain('\u001B[32myo:\u001B[0m');
+    expect(readline.prompts[0]).not.toContain('Pregunta o tarea:');
     expect(text).toContain('\u001B[31magente:\u001B[0m');
   });
 });

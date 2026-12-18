@@ -13,7 +13,9 @@ un modelo de embeddings desde el selector compartido. El índice solo admite el
 modelo configurado `text-embedding-3-small`; una selección incompatible se rechaza
 de forma segura. Después se abre el mismo índice que utiliza `8. Agentic Loop with
 RAG`, y se comparten `RagContextService`, `IngestRagUseCase`, corpus, configuración,
-limiter y tracker.
+tracker. Dev Assistant tiene un limiter propio de 40 llamadas LLM por la ventana
+compartida de `LLM_USAGE_WINDOW_MS`; cubre chat, búsqueda/ingesta de embeddings y
+no modifica el presupuesto global de los demás casos de uso.
 
 ```text
 11. Dev Assistant
@@ -34,6 +36,8 @@ anterior. Al salir o ante un fallo, se cierra la conexión al índice. La
 configuración y las credenciales RAG se validan al entrar a las opciones 8 u 11,
 no durante el arranque del menú.
 
+<a id="indice-de-ejemplos"></a>
+
 ## Escenarios y tools
 
 Los cuatro casos de uso internos están implementados bajo este módulo. El
@@ -48,10 +52,22 @@ para el modelo seleccionado y ejecuta una tarea independiente.
 | Tarea multi-tool | Combina herramientas para investigar una solicitud. |
 | Registro de issues | Analiza un hallazgo y propone un issue local. |
 
+Las rutas que el modelo pasa a las tools son relativas a la raíz `src/`; usa
+`shared/config/environment.ts`, no `src/shared/config/environment.ts`. Las salidas
+completas observadas en consola y sus diagramas Mermaid están en `examples/`:
+
+- [Exploración de código](examples/code-exploration.md)
+- [Búsqueda en documentación](examples/documentation-search.md)
+- [Tarea multi-tool](examples/multi-tool-task.md)
+- [Registro de issues](examples/issue-recording.md)
+
 Cada escenario recibe las mismas seis tools:
 
 - `list_files`, `find_file`, `read_file` y `search_file_content`: solo lectura,
-  limitadas a la raíz absoluta `src/` de esta aplicación. Conservan los límites de
+  limitadas a la raíz absoluta `src/` de esta aplicación. Los argumentos `path`
+  son relativos a esa raíz: usa `shared/config/environment.ts`, no
+  `src/shared/config/environment.ts`; omite `path` para consultar toda la raíz.
+  Conservan los límites de
   1 MiB por archivo, 100 resultados de búsqueda, 1000 entradas y 2 líneas de
   contexto, además de exclusiones y contención de symlinks.
 - `search_docs`: consulta el índice RAG compartido. Valida la consulta con
@@ -64,6 +80,11 @@ Cada escenario recibe las mismas seis tools:
 No se habilitan escritura arbitraria, edición de código, ejecución de comandos ni
 acceso de red.
 
+El tamaño de la respuesta solicitada no limita por sí solo el consumo. El contexto
+de archivos/documentos y las iteraciones del agente también generan tokens; en el
+ejemplo multi-tool observado hubo 115.026 tokens de entrada. Prefiere consultas
+acotadas a uno o dos archivos o fuentes.
+
 ## Issues locales
 
 Los issues confirmados se escriben en `data/dev-assistant/issues/` como archivos
@@ -71,8 +92,10 @@ Markdown `issue-NNN.md`. El modelo no controla la ruta. Los títulos, descripcio
 etiquetas y prioridades se validan; cada confirmación se serializa sobre el
 readline compartido. La persistencia verifica la contención de directorios y crea
 archivos de forma exclusiva, avanzando al siguiente número si hay una colisión.
-Una cancelación no escribe archivos. Un issue guardado permanece aunque falle una
-llamada LLM posterior.
+Una cancelación no escribe archivos. En el ejemplo del transcript, responder `s`
+a `¿Confirmas su creación? [s/N]` confirmó la persistencia del issue; el comentario
+posterior del modelo diciendo que no debió guardarlo fue incorrecto. Un issue
+guardado permanece aunque falle una llamada LLM posterior.
 
 ## Presentación y ciclo de vida
 
