@@ -23,3 +23,7 @@ export {
   AutomaticEvaluationUseCase,
   type EvaluationUseCaseResult,
 } from './evaluation.use-case.js';
+export {
+  DynamicModelSelectionUseCase,
+  type DynamicSelectionUseCaseResult,
+} from './dynamic-selection.use-case.js';

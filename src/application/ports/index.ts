@@ -72,3 +72,7 @@ export type {
   EvaluationInteractionPort,
   EvaluationModelRole,
 } from './orchestrate-llms/index.js';
+export type {
+  DynamicModelRole,
+  DynamicSelectionInteractionPort,
+} from './orchestrate-llms/index.js';

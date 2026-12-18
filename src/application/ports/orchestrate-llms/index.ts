@@ -17,3 +17,7 @@ export type {
   EvaluationInteractionPort,
   EvaluationModelRole,
 } from './evaluation-interaction.port.js';
+export type {
+  DynamicModelRole,
+  DynamicSelectionInteractionPort,
+} from './dynamic-selection-interaction.port.js';

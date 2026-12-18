@@ -59,6 +59,8 @@ export type {
   ComparisonRanking,
   ComparisonRankingEntry,
   DynamicModelSelections,
+  DynamicModelRole,
+  DynamicSelectionInteractionPort,
   EvaluationInteractionPort,
   EvaluationModelRole,
   EvaluationModelSelections,
@@ -129,6 +131,8 @@ export {
   type ComparisonUseCaseResult,
   AutomaticEvaluationUseCase,
   type EvaluationUseCaseResult,
+  DynamicModelSelectionUseCase,
+  type DynamicSelectionUseCaseResult,
 } from './use-cases/index.js';
 
 export {

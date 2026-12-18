@@ -63,4 +63,6 @@ export {
   type ComparisonUseCaseResult,
   AutomaticEvaluationUseCase,
   type EvaluationUseCaseResult,
+  DynamicModelSelectionUseCase,
+  type DynamicSelectionUseCaseResult,
 } from './orchestrate-llms/index.js';
