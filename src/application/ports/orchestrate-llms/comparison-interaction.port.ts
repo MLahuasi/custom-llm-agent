@@ -13,4 +13,13 @@ export interface ComparisonInteractionPort {
 
   /** Selects one provider and model for the announced comparison role. */
   selectModel(role: ComparisonModelRole): Promise<LlmSelection | null>;
+
+  /** Starts a labelled live response for the current comparison role. */
+  writeStreamStart(role: ComparisonModelRole): void;
+
+  /** Writes one provider response chunk without buffering it for presentation. */
+  writeStreamChunk(role: ComparisonModelRole, chunk: string): void;
+
+  /** Ends the current live response line after completion or failure. */
+  writeStreamEnd(role: ComparisonModelRole): void;
 }

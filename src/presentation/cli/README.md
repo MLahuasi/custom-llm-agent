@@ -72,9 +72,18 @@ payloads arbitrarios de excepciones.
 - Conectar la opción 10 al submenú Orchestrate LLMs mediante
   `OrchestrateLlmCliInteraction`, que adapta los tres puertos internos y reutiliza
   el selector, readline, limiter, tracker, el presentador común de Guardrails y
-  `writeLlmUsage`. Cada selección anuncia explícitamente el rol; los resultados
-  de comparación se muestran por bloques y las sesiones aceptan `/usage`,
+  `writeLlmUsage`. Cada selección anuncia explícitamente el rol; las respuestas
+  de comparación se transmiten secuencialmente y las sesiones aceptan `/usage`,
   `/exit` y `/salida`.
+- Renderizar los números de las opciones del submenú Orchestrate en verde solo
+  cuando la salida sea TTY. En la evaluación automática, presentar las respuestas
+  candidatas con la identidad `Bilbo:` (incluida la corrección única), no como
+  una respuesta genérica de `agente:`.
+- Al entrar en cada caso de Orchestrate, mostrar una cabecera con su número y
+  nombre, en amarillo solo para TTY, una descripción amigable con emoji y un
+  separador de 50 guiones bajos; cerrar la caja con borde inferior `╚═╝`.
+  Mostrar `/usage`, `/exit` y `/salida` en naranja solo para los casos que
+  implementan esos comandos; la comparación no presenta comandos de sesión.
 - Centralizar la presentación de estadísticas, catálogo de tools, historial,
   consumo global y resumen en `conversation-utils.ts`; los adaptadores de Chat y
   Agentic Loop delegan en estas funciones para las capacidades que implementan.

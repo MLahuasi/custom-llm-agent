@@ -16,6 +16,9 @@ deben ejecutarse antes de procesar una entrada con un LLM.
 - Sanitizar texto de entrada sin reemplazar el contenido legible original.
 - Detectar heurísticamente patrones de prompt injection en español, inglés,
   portugués, francés, alemán e italiano.
+- El patrón español de asignación de rol requiere una formulación de rol/instrucción
+  (por ejemplo, “actúa como si fueras otro asistente”); no bloquea usos descriptivos
+  como “actúa como una inversión”, que pueden aparecer en respuestas ordinarias.
 - Aplicar el rate limit propio de entradas seguras de Guardrails.
 - Devolver códigos y patrones estables para que los casos de uso no analicen
   mensajes libres.

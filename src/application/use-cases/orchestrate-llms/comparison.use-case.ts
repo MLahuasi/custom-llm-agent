@@ -53,7 +53,7 @@ export type ComparisonUseCaseResult =
       readonly completedCalls: readonly ComparisonCompletedCall[];
     };
 
-/** Coordinates one parallel comparison using explicitly selected role clients. */
+/** Coordinates a sequential, streamed comparison using selected role clients. */
 export class ComparisonUseCase {
   /** Creates a comparison use case with shared guardrails and client creation.
    *
@@ -65,7 +65,7 @@ export class ComparisonUseCase {
     private readonly factory: LlmClientFactory,
   ) {}
 
-  /** Configures roles, generates a shared question, compares answers, and judges them.
+  /** Generates and streams a question, each competitor answer, and the judge result.
    *
    * @param interaction Port used to select the competitor count and each model.
    * @returns Comparison result including successful calls and any partial results.
@@ -73,7 +73,7 @@ export class ComparisonUseCase {
   public async execute(
     interaction: ComparisonInteractionPort,
   ): Promise<ComparisonUseCaseResult> {
-    // Complete every interactive selection before creating clients or making calls.
+    // Request the competitor count before selecting the question generator.
     const competitorCount = await interaction.selectCompetitorCount();
     if (competitorCount === null) return { status: 'cancelled' };
     if (!Number.isInteger(competitorCount) || competitorCount < 2 || competitorCount > 5) {
@@ -82,17 +82,6 @@ export class ComparisonUseCase {
 
     const questionGenerator = await this.selectModel(interaction, 'pregunta común');
     if (questionGenerator === null) return { status: 'cancelled' };
-
-    const competitors: ComparisonCompetitor[] = [];
-    for (let index = 0; index < competitorCount; index += 1) {
-      const role: ComparisonModelRole = `competidor ${index + 1}`;
-      const selection = await this.selectModel(interaction, role);
-      if (selection === null) return { status: 'cancelled' };
-      competitors.push({ id: `competitor-${index + 1}`, selection });
-    }
-
-    const judge = await this.selectModel(interaction, 'juez de la comparación');
-    if (judge === null) return { status: 'cancelled' };
 
     const completedCalls: ComparisonCompletedCall[] = [];
     const questionPrompt = this.guardrails.checkInput(COMPARISON_QUESTION_PROMPT);
@@ -106,19 +95,23 @@ export class ComparisonUseCase {
       };
     }
 
-    // Generate one common, sanitized question before invoking any competitor.
+    // Generate and display the common question immediately after selecting its model.
     let questionResponse: LlmResponse;
     try {
-      questionResponse = await this.factory.create(questionGenerator).ask({
+      interaction.writeStreamStart('pregunta común');
+      questionResponse = await this.factory.create(questionGenerator).stream({
         prompt: questionPrompt.sanitized,
+        onChunk: (chunk) => interaction.writeStreamChunk('pregunta común', chunk),
       });
     } catch (error) {
+      interaction.writeStreamEnd('pregunta común');
       return this.failed(
         'generador de pregunta',
         getSafeErrorSummary(error).message,
         completedCalls,
       );
     }
+    interaction.writeStreamEnd('pregunta común');
     completedCalls.push({ role: 'generador de pregunta', response: questionResponse });
 
     const questionValidation = this.guardrails.checkInput(questionResponse.text);
@@ -134,12 +127,22 @@ export class ComparisonUseCase {
 
     const sanitizedQuestion = questionValidation.sanitized;
 
-    // Start every competitor request before awaiting any result to preserve parallelism.
-    const competitorResults = await Promise.all(
-      competitors.map((competitor) =>
-        this.runCompetitor(competitor, sanitizedQuestion, completedCalls),
-      ),
-    );
+    // Select and run competitors in order so each live answer is visible before continuing.
+    const competitorResults: ComparisonCompetitorResult[] = [];
+    for (let index = 0; index < competitorCount; index += 1) {
+      const role: ComparisonModelRole = `competidor ${index + 1}`;
+      const selection = await this.selectModel(interaction, role);
+      if (selection === null) return { status: 'cancelled' };
+      competitorResults.push(
+        await this.runCompetitor(
+          { id: `competitor-${index + 1}`, selection },
+          sanitizedQuestion,
+          completedCalls,
+          interaction,
+          role,
+        ),
+      );
+    }
     const successfulCompetitors = competitorResults.filter(
       (result) => result.status === 'completed',
     );
@@ -152,6 +155,9 @@ export class ComparisonUseCase {
         completedCalls,
       };
     }
+
+    const judge = await this.selectModel(interaction, 'juez de la comparación');
+    if (judge === null) return { status: 'cancelled' };
 
     const judgeInput = this.createJudgeInput(
       sanitizedQuestion,
@@ -172,11 +178,14 @@ export class ComparisonUseCase {
     // Evaluate only successful competitors and never retry malformed judge output.
     let judgeResponse: LlmResponse;
     try {
-      judgeResponse = await this.factory.create(judge).ask({
+      interaction.writeStreamStart('juez de la comparación');
+      judgeResponse = await this.factory.create(judge).stream({
         prompt: judgeValidation.sanitized,
         systemPrompt: COMPARISON_JUDGE_PROMPT,
+        onChunk: (chunk) => interaction.writeStreamChunk('juez de la comparación', chunk),
       });
     } catch (error) {
+      interaction.writeStreamEnd('juez de la comparación');
       return this.failed(
         'juez de la comparación',
         getSafeErrorSummary(error).message,
@@ -185,6 +194,7 @@ export class ComparisonUseCase {
         competitorResults,
       );
     }
+    interaction.writeStreamEnd('juez de la comparación');
     completedCalls.push({ role: 'juez de la comparación', response: judgeResponse });
 
     const ranking = parseComparisonRanking(
@@ -203,17 +213,21 @@ export class ComparisonUseCase {
     };
   }
 
-  /** Runs one competitor and retains provider failures as partial results.
+  /** Streams one competitor and retains provider failures as partial results.
    *
    * @param competitor Competitor and its stable selected identity.
    * @param question Sanitized question shared by all participants.
    * @param completedCalls Mutable collection of completed calls for this run.
+   * @param interaction Port used to stream the competitor response to the user.
+   * @param role Label used for the live response.
    * @returns Competitor response or a safe failure summary.
    */
   private async runCompetitor(
     competitor: ComparisonCompetitor,
     question: string,
     completedCalls: ComparisonCompletedCall[],
+    interaction: ComparisonInteractionPort,
+    role: ComparisonModelRole,
   ): Promise<ComparisonCompetitorResult> {
     const prompt = `${question}\n\n${COMPARISON_ANSWER_INSTRUCTION}`;
     const validation = this.guardrails.checkInput(prompt);
@@ -227,15 +241,19 @@ export class ComparisonUseCase {
     }
 
     try {
-      const response = await this.factory.create(competitor.selection).ask({
+      interaction.writeStreamStart(role);
+      const response = await this.factory.create(competitor.selection).stream({
         prompt: validation.sanitized,
+        onChunk: (chunk) => interaction.writeStreamChunk(role, chunk),
       });
+      interaction.writeStreamEnd(role);
       completedCalls.push({
         role: `competidor ${competitor.id}`,
         response,
       });
       return { status: 'completed', competitor, response };
     } catch (error) {
+      interaction.writeStreamEnd(role);
       return {
         status: 'failed',
         competitor,

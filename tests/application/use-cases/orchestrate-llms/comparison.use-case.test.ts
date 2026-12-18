@@ -3,10 +3,12 @@ import type {
   ComparisonInteractionPort,
   LlmClient,
   LlmClientFactory,
+  LlmRequest,
   LlmResponse,
 } from '../../../../src/application/index.js';
 import {
   ComparisonUseCase,
+  COMPARISON_ANSWER_INSTRUCTION,
 } from '../../../../src/application/index.js';
 import type { GuardrailsService } from '../../../../src/application/index.js';
 
@@ -39,6 +41,9 @@ function createInteraction(
   return {
     selectCompetitorCount: vi.fn().mockResolvedValue(competitorCount),
     selectModel,
+    writeStreamStart: vi.fn(),
+    writeStreamChunk: vi.fn(),
+    writeStreamEnd: vi.fn(),
   };
 }
 
@@ -53,7 +58,14 @@ function createGuardrails(
 function createClient(
   ask: LlmClient['ask'],
 ): LlmClient {
-  return { ask, stream: vi.fn() };
+  return {
+    ask,
+    stream: async (request: LlmRequest) => {
+      const response = await ask(request);
+      await request.onChunk?.(response.text);
+      return response;
+    },
+  };
 }
 
 const validRanking = JSON.stringify({
@@ -64,7 +76,13 @@ const validRanking = JSON.stringify({
 });
 
 describe('ComparisonUseCase', () => {
-  it('starts every competitor before waiting and validates the returned ranking', async () => {
+  it('requests a complete answer with an explicit target length', () => {
+    expect(COMPARISON_ANSWER_INSTRUCTION).toContain('aproximada de 150 palabras');
+    expect(COMPARISON_ANSWER_INSTRUCTION).toContain('entre 120 y 180');
+    expect(COMPARISON_ANSWER_INSTRUCTION).toContain('no superes las 200 palabras');
+  });
+
+  it('streams each stage in order and validates the returned ranking', async () => {
     const interaction = createInteraction([
       { provider: 'generator', model: 'question' },
       { provider: 'first', model: 'answer' },
@@ -81,38 +99,23 @@ describe('ComparisonUseCase', () => {
             : { provider: 'judge', model: 'ranker' };
     });
 
-    let releaseCompetitors!: () => void;
-    let notifyAllStarted!: () => void;
-    const competitorsStarted = new Promise<void>((resolve) => {
-      notifyAllStarted = resolve;
-    });
-    const competitorGate = new Promise<void>((resolve) => {
-      releaseCompetitors = resolve;
-    });
-    let startedCompetitors = 0;
+    const callOrder: string[] = [];
     const factory = {
       create: vi.fn(({ provider }: { provider: string }) =>
         createClient(async () => {
+          callOrder.push(provider);
           if (provider === 'generator') {
             return createResponse(provider, '¿Cómo priorizarías estas tareas?');
           }
           if (provider === 'judge') return createResponse(provider, validRanking);
-          startedCompetitors += 1;
-          if (startedCompetitors === 2) notifyAllStarted();
-          await competitorGate;
           return createResponse(provider, `${provider} response`);
         }),
       ),
     } as unknown as LlmClientFactory;
 
-    const execution = new ComparisonUseCase(createGuardrails(), factory).execute(
+    const result = await new ComparisonUseCase(createGuardrails(), factory).execute(
       interaction,
     );
-    await competitorsStarted;
-    expect(startedCompetitors).toBe(2);
-    releaseCompetitors();
-
-    const result = await execution;
     expect(result.status).toBe('completed');
     if (result.status !== 'completed') return;
     expect(result.ranking?.ranking).toEqual([
@@ -128,6 +131,13 @@ describe('ComparisonUseCase', () => {
       'competidor 2',
       'juez de la comparación',
     ]);
+    expect(callOrder).toEqual(['generator', 'first', 'second', 'judge']);
+    expect(interaction.writeStreamStart).toHaveBeenCalledWith('pregunta común');
+    expect(interaction.writeStreamChunk).toHaveBeenCalledWith(
+      'competidor 1',
+      'first response',
+    );
+    expect(interaction.writeStreamStart).toHaveBeenCalledWith('juez de la comparación');
   });
 
   it('classifies successful competitors when another participant fails', async () => {

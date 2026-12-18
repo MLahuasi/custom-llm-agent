@@ -284,8 +284,10 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
   related workflows discoverable together. It keeps roles independently
   selectable (including repeated provider/model choices), rather than imposing
   provider diversity; this works with the active catalog and still produces a
-  fresh client per role. The comparison permits 2–5 competitors and ranks only
-  successful results when at least two remain; invalid judge output is reported
+  fresh client per role. The comparison permits 2–5 sequential competitors and
+  streams the question, each answer and the judge response as each stage completes.
+  The judge is selected after competitor responses and runs only when at least
+  two remain; invalid judge output is reported
   without repair or retry. Evaluation preserves Bilbo's scenario and permits one
   correction without reevaluation. Dynamic routing accepts only `general`,
   `code` and `reasoning` and calls only the selected responder. These choices
@@ -297,6 +299,9 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
   initial and derived prompts, and safe error summaries. Splitting the feature
   into three menu options, forcing different providers, and adding retries,
   persistence or evaluation loops were rejected as outside the approved scope.
+  Concurrent competitor calls with buffered block presentation were superseded
+  by the stakeholder's request for incremental, role-labelled streaming so output
+  is visible during each stage rather than appearing only after the entire run.
 - OpenAI SDK instances are constructed inside infrastructure adapters or
   infrastructure factories. Entrypoints may read credentials through `envs` and
   pass configuration to a neutral infrastructure factory, but must not import

@@ -57,7 +57,6 @@ export class AutomaticEvaluationUseCase {
     }
 
     interaction.showGreeting(EVALUATION_GREETING);
-    interaction.showCommands();
 
     // Process independent questions until the user exits or closes the interface.
     while (true) {

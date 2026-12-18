@@ -41,15 +41,14 @@ Se utiliza el readline compartido por el menú principal. Entradas inválidas no
 ### Comparación de modelos
 
 1. Solicitar una cantidad de competidores entre 2 y 5.
-2. Seleccionar proveedor y modelo para el generador de preguntas, cada competidor y el juez.
+2. Seleccionar proveedor y modelo para el generador de preguntas.
 3. Anunciar antes de cada selección el rol correspondiente, por ejemplo: “Seleccionando proveedor y modelo para el juez de la comparación”.
-4. Generar una pregunta común mediante el prompt de comparación del ejemplo de referencia.
-5. Ejecutar en paralelo la misma pregunta para todos los competidores, aplicando el límite de 200 palabras.
-6. Esperar las llamadas iniciadas y mostrar las respuestas completas por bloques, en orden de selección, sin intercalar salidas concurrentes.
-7. Identificar por separado participantes exitosos y fallidos.
-8. Invocar al juez solo cuando queden al menos dos respuestas válidas.
-9. Validar que el ranking contenga exactamente una vez a cada competidor evaluado y que sus índices estén dentro del rango.
-10. Mostrar el ranking validado o un resumen de error seguro y regresar al submenú.
+4. Generar la pregunta común mediante el prompt de comparación del ejemplo de referencia y transmitirla inmediatamente como streaming, con la etiqueta `agente:` en rojo en TTY.
+5. Seleccionar cada competidor justo antes de su turno; transmitir una respuesta completa a la vez, con la etiqueta `competidor#n:`. El prompt solicita aproximadamente 150 palabras (rango de 120–180) y limita la respuesta a 200 palabras.
+6. Identificar por separado participantes exitosos y fallidos después de cada intento, sin intercalar respuestas concurrentes.
+7. Seleccionar el juez después de las respuestas de competidores e invocarlo solo cuando queden al menos dos respuestas válidas.
+8. Transmitir la respuesta del juez como streaming y validar que el ranking contenga exactamente una vez a cada competidor evaluado y que sus índices estén dentro del rango.
+9. Mostrar el ranking validado o un resumen de error seguro y regresar al submenú.
 
 Los identificadores de competidor se mantienen estables aunque alguno falle. No se inventan posiciones para competidores fallidos. Si el generador o juez falla, o si quedan menos de dos respuestas válidas, no se produce ranking.
 
@@ -100,7 +99,13 @@ Un JSON o ranking inválido del juez conserva las respuestas y métricas, pero n
 - Se conservan las políticas compartidas de limiter y tracker, sin reiniciarlas al cambiar de flujo.
 - Cada llamada completada presenta métricas mediante `writeLlmUsage`, identificando el rol asociado, incluso si falla una etapa posterior.
 - `/usage` delega la presentación en los componentes existentes de uso global.
-- La comparación presenta respuestas completas por bloques. No mezcla chunks concurrentes ni presenta candidatos de evaluación antes de que el evaluador resuelva su estado.
+- La comparación transmite pregunta, respuestas de competidores y resultado del juez secuencialmente; no mezcla chunks concurrentes ni presenta candidatos de evaluación antes de que el evaluador resuelva su estado.
+
+## Presentación de los casos
+
+- Al entrar a cada flujo se muestra un separador de 50 guiones bajos, una cabecera con su número y nombre (amarilla solo para TTY, con borde inferior cerrado) y una descripción amigable con emoji.
+- Comparación no muestra comandos de sesión porque no implementa comandos interactivos.
+- Evaluación automática y selección dinámica muestran `/usage`, `/exit` y `/salida`; sus nombres se colorean en naranja solo cuando la salida es TTY.
 
 Un rechazo de Guardrails o límite agotado detiene únicamente la parte afectada:
 
@@ -153,8 +158,8 @@ Cada directorio nuevo bajo `src/` tendrá un `index.ts` con exports explícitos.
 - [ ] Los proveedores y modelos disponibles provienen del selector y catálogo existentes.
 - [ ] Cancelar cualquier selección no produce llamadas LLM.
 - [ ] Cada rol crea un cliente independiente mediante `LlmClientFactory`.
-- [ ] Comparación admite de 2 a 5 competidores y ejecuta sus llamadas concurrentemente.
-- [ ] Las salidas de comparación se presentan por bloques y no se intercalan.
+- [ ] Comparación admite de 2 a 5 competidores y ejecuta sus llamadas secuencialmente, mostrando cada respuesta en streaming antes de seleccionar al siguiente rol.
+- [ ] La pregunta se transmite inmediatamente después de seleccionar su generador, con etiqueta `agente:`; las respuestas usan `competidor#n:` y la respuesta del juez también se transmite en streaming.
 - [ ] Fallos individuales se reportan por separado y se clasifican los exitosos cuando quedan al menos dos.
 - [ ] No se invoca al juez con menos de dos respuestas válidas.
 - [ ] Un ranking inválido no se presenta como válido ni provoca reintento.
@@ -183,7 +188,8 @@ Cada directorio nuevo bajo `src/` tendrá un `index.ts` con exports explícitos.
 - **No:** guardar selecciones entre sesiones; la selección es parte explícita de cada ejecución.
 - **Sí:** conservar Bilbo, la evaluación automática con una corrección y el router de tres categorías del ejemplo de referencia.
 - **No:** reevaluar la respuesta corregida; el ejemplo original no lo hace y la ampliación alteraría el patrón solicitado.
-- **Sí:** respuestas completas por bloques en la comparación; evita intercalar salidas concurrentes y mantiene la revisión antes de mostrar candidatos de evaluación.
+- **Sí (actualizado):** transmitir la pregunta, cada competidor y el juez en cuanto se ejecutan; la selección progresiva y el streaming hacen visible el avance y evitan que respuestas completas aparezcan juntas al final.
+- **No:** ejecutar los competidores concurrentemente y presentar sus respuestas completas tras esperar al conjunto; aunque evita intercalado, retrasa toda la información visible hasta que todas las llamadas finalicen.
 - **No:** copiar la creación de clientes, configuración, errores y uso de consola locales del ejemplo; el proyecto ya cuenta con componentes compartidos para esas responsabilidades.
 - **Sí:** usar `envs` centralizado y el módulo central de errores, preservando las políticas vigentes.
 - **Evidencia de referencia:** [ejemplo Orchestrate LLMs](https://github.com/MLahuasi/ai-agent-labs/tree/main/ai-developer/src/labs/orchestrate-llms), sus tres flujos y los componentes ya implementados en este repositorio.

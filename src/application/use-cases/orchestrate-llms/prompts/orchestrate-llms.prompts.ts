@@ -9,7 +9,9 @@ autocontenida, no requerir conocimientos externos y poder responderse en menos d
 
 /** Instruction limiting every answer produced during model comparison. */
 export const COMPARISON_ANSWER_INSTRUCTION =
-  'Responde en un máximo de 200 palabras.';
+  'Responde con una extensión aproximada de 150 palabras (entre 120 y 180). ' +
+  'Presenta una respuesta completa, desarrolla la justificación y cierra con una conclusión. ' +
+  'No termines a mitad de una idea o frase y no superes las 200 palabras.';
 
 /** Prompt requiring a complete, machine-readable comparison ranking. */
 export const COMPARISON_JUDGE_PROMPT = `

@@ -105,9 +105,9 @@ evaluación automática y selección dinámica. Cada rol selecciona un modelo y 
 un cliente independiente mediante `LlmClientFactory`; los casos reciben el
 `GuardrailsService` compartido y no contienen interacción de consola.
 
-La comparación admite de dos a cinco competidores concurrentes, presenta
-resultados por bloques y solo invoca al juez si hay al menos dos respuestas
-válidas. La evaluación conserva el escenario de Bilbo y permite como máximo una
+La comparación admite de dos a cinco competidores secuenciales y transmite la
+pregunta, cada respuesta y la respuesta del juez en streaming; solo configura e
+invoca al juez si hay al menos dos respuestas válidas. La evaluación conserva el escenario de Bilbo y permite como máximo una
 corrección no reevaluada. El router solo admite `general`, `code` y `reasoning` e
 invoca únicamente al respondedor seleccionado. Las métricas por llamada y los
 comandos interactivos delegan en los helpers CLI compartidos; no se añade

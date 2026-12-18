@@ -28,7 +28,60 @@ import type { TerminalOutput } from '../display-utils.js';
 const ANSI_RESET = '\u001B[0m';
 const ANSI_GREEN = '\u001B[32m';
 const ANSI_RED = '\u001B[31m';
-const ANSI_PURPLE = '\u001B[35m';
+const ANSI_YELLOW = '\u001B[33m';
+const ANSI_ORANGE = '\u001B[38;5;208m';
+const USE_CASE_SEPARATOR = '_'.repeat(50);
+
+/** Writes a use-case heading, friendly summary, and supported session commands.
+ *
+ * @param output Destination stream used to determine TTY capability.
+ * @param title Use-case title displayed in the heading.
+ * @param description Friendly summary shown below the heading.
+ * @param hasSessionCommands Whether the use case implements session commands.
+ */
+function writeUseCaseIntro(
+  output: TerminalOutput,
+  title: string,
+  description: string,
+  hasSessionCommands: boolean,
+): void {
+  const topBorder = `╔${'═'.repeat(title.length + 2)}╗`;
+  const bottomBorder = `╚${'═'.repeat(title.length + 2)}╝`;
+  const heading = `║ ${title} ║`;
+  const colorHeading = (line: string): string =>
+    output.isTTY ? `${ANSI_YELLOW}${line}${ANSI_RESET}` : line;
+  output.write(
+    `\n${USE_CASE_SEPARATOR}\n` +
+      `${colorHeading(topBorder)}\n` +
+      `${colorHeading(heading)}\n` +
+      `${colorHeading(bottomBorder)}\n\n`,
+  );
+  output.write(`${description}\n`);
+
+  // Show only commands handled by interactive sessions.
+  if (hasSessionCommands) {
+    const colorCommand = (command: string): string =>
+      output.isTTY ? `${ANSI_ORANGE}${command}${ANSI_RESET}` : command;
+    output.write(
+      '\nComandos:\n' +
+        `${colorCommand('/usage')}: muestra el consumo global\n` +
+        `${colorCommand('/exit')} o ${colorCommand('/salida')}: regresa al submenú.\n`,
+    );
+  }
+  output.write('\n');
+}
+
+/** Formats an Orchestrate submenu number in green only for terminal output.
+ *
+ * @param number Menu option number.
+ * @param output Destination stream used to determine TTY capability.
+ * @returns Green number for terminals, plain number for redirected output.
+ */
+function formatSubmenuNumber(number: number, output: TerminalOutput): string {
+  return output.isTTY
+    ? `${ANSI_GREEN}${number}${ANSI_RESET}`
+    : String(number);
+}
 
 /** Dependencies shared by the Orchestrate LLMs CLI interaction adapter. */
 export interface OrchestrateLlmCliInteractionDependencies {
@@ -85,6 +138,37 @@ implements
     });
   }
 
+  /** Writes the role label before its first streamed response chunk.
+   *
+   * @param role Role whose response is about to stream.
+   */
+  public writeStreamStart(role: ComparisonModelRole): void {
+    const label =
+      role === 'pregunta común'
+        ? this.colorLabel('agente:', ANSI_RED)
+        : role === 'juez de la comparación'
+          ? this.colorLabel('juez:', ANSI_RED)
+          : this.colorLabel(`competidor#${role.slice('competidor '.length)}:`, ANSI_RED);
+    this.output.write(`\n${label} `);
+  }
+
+  /** Writes a streamed response chunk directly to the configured output.
+   *
+   * @param _role Role associated with the chunk.
+   * @param chunk Incremental provider text.
+   */
+  public writeStreamChunk(_role: ComparisonModelRole, chunk: string): void {
+    this.output.write(chunk);
+  }
+
+  /** Terminates a streamed response with a line break.
+   *
+   * @param _role Role whose response finished.
+   */
+  public writeStreamEnd(_role: ComparisonModelRole): void {
+    this.output.write('\n');
+  }
+
   /** Displays the evaluation greeting supplied by the application use case.
    *
    * @param greeting Greeting text defined by the application.
@@ -130,7 +214,7 @@ implements
    */
   public writeResponse(response: LlmResponse, corrected: boolean): void {
     const suffix = corrected ? ' (corregida; no reevaluada)' : '';
-    this.output.write(`\n${this.colorLabel('agente:', ANSI_RED)}${suffix}\n`);
+    this.output.write(`\n${this.colorLabel('Bilbo:', ANSI_RED)}${suffix}\n`);
     this.output.write(`${response.text}\n`);
   }
 
@@ -194,7 +278,7 @@ implements
    * @returns Command with optional terminal color controls.
    */
   private colorCommand(command: string): string {
-    return this.colorLabel(command, ANSI_PURPLE);
+    return this.colorLabel(command, ANSI_ORANGE);
   }
 }
 
@@ -221,10 +305,10 @@ export async function runOrchestrateLlmMenu(
   while (true) {
     output.write(
       '\nOrchestrate LLMs\n' +
-        '1. Comparación de modelos\n' +
-        '2. Evaluación automática\n' +
-        '3. Selección dinámica de modelos\n' +
-        '4. Volver\n',
+        `${formatSubmenuNumber(1, output)}. Comparación de modelos\n` +
+        `${formatSubmenuNumber(2, output)}. Evaluación automática\n` +
+        `${formatSubmenuNumber(3, output)}. Selección dinámica de modelos\n` +
+        `${formatSubmenuNumber(4, output)}. Volver\n`,
     );
     let choice: string | null;
     try {
@@ -236,15 +320,33 @@ export async function runOrchestrateLlmMenu(
     if (choice === null) return true;
     if (choice.trim() === '4') return false;
     if (choice.trim() === '1') {
+      writeUseCaseIntro(
+        output,
+        '1. Comparación de modelos',
+        '🧪 Genera una pregunta común, compara las respuestas de varios modelos y pide a un juez que las ordene.',
+        false,
+      );
       const result = await dependencies.comparisonUseCase.execute(interaction);
       writeComparisonResult(result, (message) => output.write(message), interaction);
       continue;
     }
     if (choice.trim() === '2') {
+      writeUseCaseIntro(
+        output,
+        '2. Evaluación automática',
+        '🧙 Conversa con Bilbo: un evaluador revisa cada respuesta y, si hace falta, Bilbo intenta corregirla una vez.',
+        true,
+      );
       await dependencies.evaluationUseCase.execute(interaction);
       continue;
     }
     if (choice.trim() === '3') {
+      writeUseCaseIntro(
+        output,
+        '3. Selección dinámica de modelos',
+        '🧭 Un router clasifica cada consulta como general, de código o de razonamiento y la envía al modelo correspondiente.',
+        true,
+      );
       await dependencies.dynamicSelectionUseCase.execute(interaction);
       continue;
     }
@@ -276,17 +378,11 @@ function writeComparisonResult(
     write(`\nFalló la etapa ${result.stage}: ${result.errorSummary}\n`);
   }
 
-  if ('question' in result && result.question !== undefined) {
-    write(`\nPregunta común:\n${result.question}\n`);
-  }
   if ('competitors' in result) {
     for (const competitorResult of result.competitors) {
-      write(`\nCompetidor ${competitorResult.competitor.id}:\n`);
-      if (competitorResult.status === 'completed') {
-        write(`${competitorResult.response.text}\n`);
-      } else if (competitorResult.guardrail) {
+      if (competitorResult.status === 'failed' && competitorResult.guardrail) {
         interaction.writeGuardrailRejection(competitorResult.guardrail);
-      } else {
+      } else if (competitorResult.status === 'failed') {
         write(`No disponible: ${competitorResult.errorSummary}\n`);
       }
     }

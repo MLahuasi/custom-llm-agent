@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   LlmUsageLimiterService,
   LlmUsageTrackerService,
+  type LlmResponse,
   type LlmSelectorService,
 } from '../../../src/application/index.js';
 import { OrchestrateLlmCliInteraction } from '../../../src/presentation/index.js';
@@ -15,6 +16,65 @@ const emptyCatalog = {
 };
 
 describe('OrchestrateLlmCliInteraction', () => {
+  it('labels evaluated responses as Bilbo, including a correction', () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const readline = createInterface({ input, output });
+    const interaction = new OrchestrateLlmCliInteraction({
+      selector: {} as LlmSelectorService,
+      readline,
+      limiter: new LlmUsageLimiterService({
+        maxRequests: 10,
+        windowMs: 600_000,
+      }),
+      tracker: new LlmUsageTrackerService(emptyCatalog),
+      output,
+    });
+    const response = {
+      text: 'No lo sé.',
+      usage: {
+        provider: 'openai',
+        model: 'test-model',
+        providerRequests: 1,
+        inputTokens: 1,
+        outputTokens: 1,
+      },
+      toolsUsed: [],
+      toolCallCount: 0,
+    } satisfies LlmResponse;
+
+    interaction.writeResponse(response, true);
+
+    expect(output.read()?.toString()).toContain('Bilbo: (corregida; no reevaluada)');
+    readline.close();
+  });
+
+  it('labels comparison responses and writes chunks incrementally', () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const readline = createInterface({ input, output });
+    const interaction = new OrchestrateLlmCliInteraction({
+      selector: {} as LlmSelectorService,
+      readline,
+      limiter: new LlmUsageLimiterService({
+        maxRequests: 10,
+        windowMs: 600_000,
+      }),
+      tracker: new LlmUsageTrackerService(emptyCatalog),
+      output,
+    });
+
+    interaction.writeStreamStart('pregunta común');
+    interaction.writeStreamChunk('pregunta común', 'Pregunta parcial');
+    interaction.writeStreamEnd('pregunta común');
+    interaction.writeStreamStart('competidor 2');
+
+    const text = output.read()?.toString() ?? '';
+    expect(text).toContain('agente: Pregunta parcial\n');
+    expect(text).toContain('competidor#2:');
+    readline.close();
+  });
+
   it('announces each role and delegates selection to the shared selector', async () => {
     const input = new PassThrough();
     const output = new PassThrough();
