@@ -53,3 +53,14 @@ export type {
   RagIngestResult,
   RagSearchResult,
 } from './rag/index.js';
+export type {
+  AutomaticEvaluation,
+  ComparisonCompetitor,
+  ComparisonCompetitorResult,
+  ComparisonModelSelections,
+  ComparisonRanking,
+  ComparisonRankingEntry,
+  DynamicModelSelections,
+  EvaluationModelSelections,
+  OrchestratedTaskCategory,
+} from './orchestrate-llms/index.js';

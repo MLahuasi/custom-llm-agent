@@ -115,6 +115,13 @@ caso de uso decide qué clientes conservar y cuándo descartarlos.
 individual o un lote de vectores sin exponer SDKs, respuestas del proveedor ni
 métricas internas al consumidor.
 
+## Orchestrate LLMs
+
+`src/application/ports/orchestrate-llms/` define selecciones neutrales por rol,
+identificadores estables para competidores, resultados de comparación,
+evaluaciones estructuradas y las categorías admitidas por el router. El módulo no
+depende de proveedores ni contiene lógica de presentación.
+
 ## RAG
 
 `RagDocumentReader` entrega los documentos del corpus fijo y `RagIndex` abstrae

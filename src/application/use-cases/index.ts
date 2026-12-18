@@ -45,3 +45,16 @@ export {
   buildRagPrompt,
   type AgenticLoopRagResult,
 } from './agentic-loop-rag/index.js';
+export {
+  AUTOMATIC_EVALUATOR_PROMPT,
+  BILBO_CORRECTION_PROMPT,
+  BILBO_RESPONDER_PROMPT,
+  COMPARISON_ANSWER_INSTRUCTION,
+  COMPARISON_JUDGE_PROMPT,
+  COMPARISON_QUESTION_PROMPT,
+  DYNAMIC_ROUTER_PROMPT,
+  EVALUATION_GREETING,
+  parseAutomaticEvaluation,
+  parseComparisonRanking,
+  parseOrchestratedTaskCategory,
+} from './orchestrate-llms/index.js';
