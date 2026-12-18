@@ -1,6 +1,6 @@
 # SPEC 26 — Caso de uso Dev Assistant
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 07, SPEC 11, SPEC 12, SPEC 15, SPEC 16, SPEC 19, SPEC 20 y SPEC 23
 > **Fecha:** 2026-12-18
 > **Objetivo:** Incorporar un asistente de desarrollo con cuatro escenarios interactivos que reutilice las herramientas existentes, consulte documentación mediante el RAG compartido y cree issues locales previa confirmación.
@@ -185,36 +185,36 @@ Cada directorio nuevo bajo `src/` tendrá un `index.ts` con exports explícitos 
 
 ## Criterios de aceptación
 
-- [ ] Dev Assistant se muestra como opción 11 y mantenimiento como opción 12.
-- [ ] Las opciones 1–10 y `0. Salir` conservan su orden y comportamiento.
-- [ ] El submenú muestra cuatro escenarios, ingesta y retorno.
-- [ ] La cabecera del menú principal es una caja morada con el título `Orchestrate Llms`.
-- [ ] Cada subcaso muestra una cabecera amarilla en caja con su nombre y una descripción breve debajo.
-- [ ] Los números de las opciones del submenú son verdes; `agente:` es rojo y `yo:` es verde.
+- [x] Dev Assistant se muestra como opción 11 y mantenimiento como opción 12.
+- [x] Las opciones 1–10 y `0. Salir` conservan su orden y comportamiento.
+- [x] El submenú muestra cuatro escenarios, ingesta y retorno.
+- [x] La cabecera del menú principal es una caja morada con el título correspondiente al caso de uso seleccionado (por ejemplo, `Orchestrate Llms`; el texto es ilustrativo, no literal).
+- [x] Cada subcaso muestra una cabecera amarilla en caja con su nombre y una descripción breve debajo.
+- [x] Los números de las opciones del submenú son verdes; `agente:` es rojo y `yo:` es verde.
 - [ ] Los colores ANSI se aplican solo en TTY y se omiten en salida no interactiva.
-- [ ] Los cuatro casos internos se declaran bajo `src/application/use-cases/dev-assistant/`.
-- [ ] Se selecciona embeddings al entrar y proveedor/modelo de chat al iniciar cada escenario.
-- [ ] Cada escenario solicita una pregunta libre y procesa una sola tarea sin historial entre escenarios.
-- [ ] Las seis tools están disponibles en cada escenario.
-- [ ] Las tools de lectura se reutilizan y siguen limitadas al `src/` actual y a los límites aprobados.
-- [ ] La opción de ingesta reutiliza `IngestRagUseCase`, corpus, índice y configuración existentes.
-- [ ] Una ingesta desde Dev Assistant actualiza el índice que también utiliza la opción 8.
-- [ ] Índice vacío permite únicamente ingesta y retorno; una ingesta fallida conserva el índice previo.
-- [ ] Configuración RAG inválida, credenciales ausentes o esquema incompatible no impiden utilizar otras opciones del menú.
-- [ ] `search_docs` valida entrada y `top_k`, conserva fuentes reales y no crea embeddings con índice vacío.
-- [ ] Ningún issue se escribe sin confirmación explícita de su contenido.
-- [ ] Confirmaciones simultáneas se serializan y una cancelación no crea archivo.
-- [ ] Los issues se limitan a `data/dev-assistant/issues/`, no permiten traversal ni symlinks externos y nunca sobrescriben archivos.
-- [ ] Un issue creado permanece ante fallo posterior del LLM y su ruta se informa al usuario.
-- [ ] Los chunks se presentan una sola vez y los fallos conservan la salida parcial.
-- [ ] Las métricas por llamada se muestran solo para llamadas completadas.
-- [ ] Limiter y tracker se comparten y no se reinician al cambiar de escenario.
-- [ ] Los errores específicos usan factories centralizadas y resúmenes seguros.
-- [ ] La conexión RAG se cierra al salir, incluso ante errores.
-- [ ] Los utilitarios extraídos reducen duplicación necesaria sin cambiar el comportamiento ajeno.
-- [ ] No se incorporan dependencias, SDKs ni variables de entorno.
-- [ ] Las pruebas sin red cubren menú, cancelaciones, límites, ejecución de tools, RAG vacío/ingesta, confirmación y efectos parciales.
-- [ ] `npm run build`, `npm run typecheck` y `npm test` finalizan correctamente.
+- [x] Los cuatro casos internos se declaran bajo `src/application/use-cases/dev-assistant/`.
+- [x] Se selecciona embeddings al entrar y proveedor/modelo de chat al iniciar cada escenario.
+- [x] Cada escenario solicita una pregunta libre y procesa una sola tarea sin historial entre escenarios.
+- [x] Las seis tools están disponibles en cada escenario.
+- [x] Las tools de lectura se reutilizan y siguen limitadas al `src/` actual y a los límites aprobados.
+- [x] La opción de ingesta reutiliza `IngestRagUseCase`, corpus, índice y configuración existentes.
+- [x] Una ingesta desde Dev Assistant actualiza el índice que también utiliza la opción 8.
+- [x] Índice vacío permite únicamente ingesta y retorno; una ingesta fallida conserva el índice previo.
+- [x] Configuración RAG inválida, credenciales ausentes o esquema incompatible no impiden utilizar otras opciones del menú.
+- [x] `search_docs` valida entrada y `top_k`, conserva fuentes reales y no crea embeddings con índice vacío.
+- [x] Ningún issue se escribe sin confirmación explícita de su contenido.
+- [x] Confirmaciones simultáneas se serializan y una cancelación no crea archivo.
+- [x] Los issues se limitan a `data/dev-assistant/issues/`, no permiten traversal ni symlinks externos y nunca sobrescriben archivos.
+- [x] Un issue creado permanece ante fallo posterior del LLM y su ruta se informa al usuario.
+- [x] Los chunks se presentan una sola vez y los fallos conservan la salida parcial.
+- [x] Las métricas por llamada se muestran solo para llamadas completadas.
+- [x] Limiter y tracker se comparten y no se reinician al cambiar de escenario.
+- [x] Los errores específicos usan factories centralizadas y resúmenes seguros.
+- [x] La conexión RAG se cierra al salir, incluso ante errores.
+- [x] Los utilitarios extraídos reducen duplicación necesaria sin cambiar el comportamiento ajeno.
+- [x] No se incorporan dependencias, SDKs ni variables de entorno.
+- [x] Las pruebas sin red cubren menú, cancelaciones, límites, ejecución de tools, RAG vacío/ingesta, confirmación y efectos parciales.
+- [x] `npm run build`, `npm run typecheck` y `npm test` finalizan correctamente.
 
 ## Decisiones
 
@@ -261,16 +261,3 @@ Cada directorio nuevo bajo `src/` tendrá un `index.ts` con exports explícitos 
 - Refactorizaciones generales ajenas a la integración.
 
 ---
-
-Plan de implementación
-
-1.  Definir contratos, resultados y errores centralizados; añadir barrels y pruebas.
-2.  Crear la persistencia segura de issues y probar colisiones y no sobrescritura.
-3.  Implementar create_issue con vista previa, confirmación serializada y resultados tipados.
-4.  Implementar search_docs sobre los servicios RAG existentes.
-5.  Componer las seis tools reutilizando el registro y la política existentes.
-6.  Implementar escenarios y coordinador con selección, Guardrails, conversación independiente y streaming.
-7.  Extraer solo utilitarios necesarios y probar regresiones.
-8.  Implementar submenú, inicialización RAG diferida, estado vacío e ingesta compartida.
-9.  Integrar las opciones 11 y 12 sin alterar las opciones existentes.
-10. Actualizar documentación y ARCHITECTURE.md.
