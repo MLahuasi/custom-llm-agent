@@ -125,6 +125,18 @@ export {
   type AgenticLoopRagResult,
 } from './use-cases/index.js';
 export {
+  CodeExplorationUseCase,
+  DevAssistantUseCase,
+  DocumentationSearchUseCase,
+  IssueRecordingUseCase,
+  MultiToolTaskUseCase,
+  CODE_EXPLORATION_PROMPT,
+  DOCUMENTATION_SEARCH_PROMPT,
+  ISSUE_RECORDING_PROMPT,
+  MULTI_TOOL_TASK_PROMPT,
+} from './use-cases/index.js';
+export type { DevAssistantScenarioDependencies } from './use-cases/index.js';
+export {
   AUTOMATIC_EVALUATOR_PROMPT,
   BILBO_CORRECTION_PROMPT,
   BILBO_RESPONDER_PROMPT,
