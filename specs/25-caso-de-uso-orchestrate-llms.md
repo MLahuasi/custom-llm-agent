@@ -153,30 +153,50 @@ Cada directorio nuevo bajo `src/` tendrá un `index.ts` con exports explícitos.
 
 ## Criterios de aceptación
 
-- [ ] La opción 10 muestra los tres flujos y permite volver al menú principal.
-- [ ] Cada selector indica explícitamente el rol que se está configurando.
-- [ ] Los proveedores y modelos disponibles provienen del selector y catálogo existentes.
+- [x] La opción 10 muestra los tres flujos y permite volver al menú principal.
+- [x] Cada selector indica explícitamente el rol que se está configurando.
+- [x] Los proveedores y modelos disponibles provienen del selector y catálogo existentes.
 - [ ] Cancelar cualquier selección no produce llamadas LLM.
-- [ ] Cada rol crea un cliente independiente mediante `LlmClientFactory`.
-- [ ] Comparación admite de 2 a 5 competidores y ejecuta sus llamadas secuencialmente, mostrando cada respuesta en streaming antes de seleccionar al siguiente rol.
-- [ ] La pregunta se transmite inmediatamente después de seleccionar su generador, con etiqueta `agente:`; las respuestas usan `competidor#n:` y la respuesta del juez también se transmite en streaming.
-- [ ] Fallos individuales se reportan por separado y se clasifican los exitosos cuando quedan al menos dos.
-- [ ] No se invoca al juez con menos de dos respuestas válidas.
-- [ ] Un ranking inválido no se presenta como válido ni provoca reintento.
-- [ ] Evaluación conserva el comportamiento de Bilbo y realiza como máximo una corrección sin reevaluarla.
-- [ ] Una evaluación mal formada se trata como rechazo con feedback local fijo y seguro.
-- [ ] El router acepta solo `general`, `code` y `reasoning` y ejecuta exclusivamente el respondedor seleccionado.
-- [ ] Una categoría o respuesta de router inválida no produce llamada al respondedor.
-- [ ] Guardrails valida entradas y prompts derivados, y los excesos se rechazan sin truncamiento.
-- [ ] Los rechazos detienen solo la parte afectada según las reglas de esta spec.
-- [ ] Los errores usan factories centralizadas y se presentan con `getSafeErrorSummary`.
-- [ ] La configuración se obtiene exclusivamente mediante `envs`; la funcionalidad no añade variables de entorno.
-- [ ] Limiter, tracker, selector, fábrica, readline y helpers compartidos se reutilizan sin singletons ocultos.
+- [x] Cada rol crea un cliente independiente mediante `LlmClientFactory`.
+- [x] Comparación admite de 2 a 5 competidores y ejecuta sus llamadas secuencialmente, mostrando cada respuesta en streaming antes de seleccionar al siguiente rol.
+- [x] La pregunta se transmite inmediatamente después de seleccionar su generador, con etiqueta `agente:`; las respuestas usan `competidor#n:` y la respuesta del juez también se transmite en streaming.
+- [x] Fallos individuales se reportan por separado y se clasifican los exitosos cuando quedan al menos dos.
+- [x] No se invoca al juez con menos de dos respuestas válidas.
+- [x] Un ranking inválido no se presenta como válido ni provoca reintento.
+- [x] Evaluación conserva el comportamiento de Bilbo y realiza como máximo una corrección sin reevaluarla.
+- [x] Una evaluación mal formada se trata como rechazo con feedback local fijo y seguro.
+- [x] El router acepta solo `general`, `code` y `reasoning` y ejecuta exclusivamente el respondedor seleccionado.
+- [x] Una categoría o respuesta de router inválida no produce llamada al respondedor.
+- [x] Guardrails valida entradas y prompts derivados, y los excesos se rechazan sin truncamiento.
+- [x] Los rechazos detienen solo la parte afectada según las reglas de esta spec.
+- [x] Los errores usan factories centralizadas y se presentan con `getSafeErrorSummary`.
+- [x] La configuración se obtiene exclusivamente mediante `envs`; la funcionalidad no añade variables de entorno.
+- [x] Limiter, tracker, selector, fábrica, readline y helpers compartidos se reutilizan sin singletons ocultos.
 - [ ] Cada llamada completada presenta métricas por rol mediante `writeLlmUsage`.
-- [ ] `/usage`, `/exit` y `/salida` funcionan sin pasar por Guardrails ni llamar modelos.
-- [ ] No se añade historial ni persistencia, y `/clear` no se introduce.
+- [x] `/usage`, `/exit` y `/salida` funcionan sin pasar por Guardrails ni llamar modelos.
+- [x] No se añade historial ni persistencia, y `/clear` no se introduce.
 - [ ] Los demás casos de uso conservan su comportamiento funcional.
-- [ ] `npm run build`, `npm run typecheck` y `npm test` finalizan correctamente.
+- [x] `npm run build`, `npm run typecheck` y `npm test` finalizan correctamente.
+
+### Resultado de validación
+
+Validación de implementación realizada el 2026-12-18. Se marcaron como cumplidos
+los criterios comprobados mediante inspección de código, pruebas y comandos. Los
+criterios sin marcar siguen pendientes de corrección o evidencia:
+
+- **Cancelación de selección (criterio 4):** en comparación las selecciones de
+  competidor y juez son progresivas, por lo que pueden ocurrir llamadas LLM antes
+  de que se cancele un selector posterior. El resultado cancelado tampoco conserva
+  ni presenta las métricas de esas llamadas.
+- **Métricas al cancelar (criterio 20):** las métricas de llamadas completadas se
+  omiten cuando una selección posterior cancela la comparación.
+- **Comportamiento de los demás casos (criterio 23):** la suite completa pasa,
+  pero no se realizó una comparación contra una baseline que demuestre equivalencia
+  funcional.
+
+Verificaciones ejecutadas: `npm run build`, `npm run typecheck` y `npm test`;
+las tres finalizaron correctamente. Vitest reportó 66 archivos y 386 pruebas
+aprobadas. La validación no incluyó un comprobador específico de Markdown/Mermaid.
 
 ## Decisiones
 

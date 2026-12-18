@@ -7,6 +7,32 @@ se seleccionan una vez; cada turno válido se transmite y se añade al historial
 solo si termina correctamente. Los comandos no pasan por Guardrails ni se envían
 al modelo. `/clear` solo limpia la conversación; el consumo LLM global permanece.
 
+## Cómo funciona
+
+Al inicio se selecciona un modelo fijo para la sesión y se crea una conversación
+en memoria. Cada entrada que no sea comando pasa por Guardrails y, si se acepta,
+se envía al cliente en streaming junto con el historial confirmado. Los chunks se
+presentan una sola vez; solo los turnos completados entran en el historial.
+`/clear`, `/stats`, `/usage` y `/exit` se resuelven localmente y no llaman al LLM.
+
+```mermaid
+flowchart TD
+    U[Usuario] -->|selecciona proveedor y modelo| I[ChatCliInteraction]
+    I --> S[ChatUseCase]
+    S -->|crea conversación en memoria| C[ConversationService]
+    U -->|pregunta| S
+    S -->|validar entrada| G[GuardrailsService]
+    G -->|rechazo| R[Mostrar rechazo; continuar sesión]
+    G -->|entrada sanitizada| C
+    C -->|prompt + historial confirmado| L[Cliente LLM fijo]
+    L -->|chunks streaming| C
+    C -->|chunks| I
+    I -->|respuesta incremental| U
+    C -->|turno exitoso| H[Confirmar historial]
+    U -->|comando de sesión| S
+    S -->|/clear, /stats, /usage, /exit| I
+```
+
 ## Ejecución de ejemplo
 
 Cabecera: `Chat` — “Conversación técnica en memoria con respuestas en streaming y

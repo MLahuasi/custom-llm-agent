@@ -6,41 +6,113 @@ La opción `4. Streaming Response` solicita una pregunta técnica y transmite un
 respuesta incremental bajo `agente:`. No usa tools ni presupone acceso a archivos.
 El caso está orientado a mostrar la experiencia de streaming.
 
+## Cómo funciona
+
+Después de seleccionar el modelo, la pregunta se valida con Guardrails. Si pasa,
+el caso crea el cliente y realiza exactamente una llamada `stream()` con el prompt
+de documentación técnica. Cada chunk se escribe directamente conforme llega; el
+resultado final se reserva para métricas. No se envían tools ni historial.
+
+```mermaid
+flowchart TD
+    U[Usuario] -->|selecciona modelo y escribe pregunta| I[Interacción CLI]
+    I -->|pregunta| G[GuardrailsService]
+    G -->|rechazo| R[Mostrar rechazo; sin llamada LLM]
+    G -->|pregunta sanitizada| F[LlmClientFactory]
+    F --> C[Cliente LLM]
+    I -->|stream con prompt técnico| C
+    C -->|chunks incrementales| I
+    I -->|escribir cada chunk una vez| U
+    C -->|respuesta final y usage| I
+    I -->|métricas de llamada| U
+```
+
 ## Ejemplo de ejecución
 
-Cabecera: “Asistente de documentación técnica, programación y análisis de código;
-rechaza temas fuera de ese alcance. La respuesta depende del LLM y modelo
-seleccionados.” Se eligió Groq y `openai/gpt-oss-20b`.
-
-**Usuario:** ¿Cuál es la ventaja de Node.js frente a C#?
-
-**Agente:**
-
-**Ventajas de Node.js frente a C# (en contextos de desarrollo web y microservicios)**
-
-| Aspecto | Node.js | C# |
-|---|---|---|
-| **Modelo de ejecución** | Event-driven y no bloqueante, basado en una sola hebra de ejecución que gestiona muchas conexiones simultáneas con bajo coste de contexto. | Multihilo tradicional, con un modelo de bloqueo que puede requerir más recursos cuando se manejan miles de conexiones simultáneas. |
-| **Tiempo de desarrollo** | JavaScript es dinámico y muy rápido de prototipar; gran cantidad de librerías npm que facilitan la creación de servicios sin reinventar. | Requiere tipado fuerte y compilación; más código de boilerplate, aunque IDEs muy potentes ayudan a acelerar la codificación. |
-| **Escalabilidad horizontal** | Ideal para microservicios y arquitecturas basadas en contenedores (Docker/Kubernetes); la ligera huella de memoria y el modelo de I/O hacen que sea más sencillo escalar. | Escala bien verticalmente y también horizontalmente, pero en entornos de contenedores a veces la huella de memoria es mayor. |
-| **Ecosistema de paquetes** | npm (> 1 millón de paquetes) permite añadir casi cualquier funcionalidad con un simple `npm install`. | NuGet también es rico, pero el ecosistema de snippets y templates para tareas comunes suele ser menos variado que npm. |
-| **Integración con bases de datos NoSQL** | Conexiones asíncronas y drivers nativos para MongoDB, Redis, CouchDB, etc., comunes en aplicaciones de alto rendimiento. | Soporte también existe, pero los drivers suelen requerir configuración adicional y pueden no ser tan ligeros en el modelo de I/O. |
-| **Lenguaje unificado** | JavaScript/TypeScript puede usarse tanto en cliente como en servidor, facilitando la transferencia de habilidades. | C# suele asociarse al backend; Blazor permite C# en el navegador, aunque es menos común que JavaScript. |
-| **Curva de aprendizaje** | Para equipos con experiencia en front-end, la transición a back-end con Node.js suele ser más rápida. | Requiere comprensión de CLR, compilación y conceptos de tipado fuerte si el equipo es JavaScript-centric. |
-
-> **Resumen**
-> Node.js se destaca en proyectos con I/O intensivo, prototipado rápido y
-> escalabilidad horizontal ligera, especialmente si ya se usa JavaScript en el
-> front-end. C# ofrece ventajas en entornos corporativos, aplicaciones de escritorio
-> o servicios que necesitan tipado fuerte y rendimiento en CPU. La elección depende
-> de los requisitos y la experiencia del equipo.
-
 ```text
-Tokens Entrada: 243
-Tokens Salida: 737
-Proveedor: groq
-Modelo: openai/gpt-oss-20b
-Requests físicos: 1
+--------------------------------------------------
+╔══════════════════╗
+║        IA Agents         ║
+╚══════════════════╝
+Selecciona una opción: 4
+
+--------------------------------------------------
+╔════════════════════╗
+║ Streaming Response ║
+╚════════════════════╝
+
+⚡ Asistente de documentación técnica, programación y análisis de código; rechaza temas fuera de ese alcance. La respuesta depende del LLM y modelo seleccionados.
+
+Selecciona un proveedor:
+1. anthropic
+2. gemini
+3. groq
+4. ollama
+5. openai
+0. Cancelar
+
+Opción: 4
+
+Selecciona un modelo:
+1. granite3.3:2b — entrada: $0.000000/M tokens, salida: $0.000000/M tokens, tool_calling=yes
+2. hermes3:3b — entrada: $0.000000/M tokens, salida: $0.000000/M tokens, tool_calling=no
+3. llama3.2:3b — entrada: $0.000000/M tokens, salida: $0.000000/M tokens, tool_calling=yes
+4. qwen2.5-coder:3b — entrada: $0.000000/M tokens, salida: $0.000000/M tokens, tool_calling=yes
+5. qwen2.5-coder:7b — entrada: $0.000000/M tokens, salida: $0.000000/M tokens, tool_calling=yes
+6. qwen3.5 — entrada: $0.000000/M tokens, salida: $0.000000/M tokens, tool_calling=yes
+0. Cancelar
+
+Opción: 4
+
+Ingresa tu pregunta: Cual es la ventaja de usar javascript con typescript?
+
+agente:
+La ventaja de usar JavaScript con TypeScript es que TypeScript es un superset de JavaScript que añade tipos estáticos y otras características de programación moderna. Esto significa que TypeScript proporciona la flexibilidad de JavaScript con la seguridad y autodocumentación de otros lenguajes de programación como Java, C#, o Python. Además, TypeScript es un lenguaje tipado que puede ser utilizado en entornos de desarrollo que requieren una mayor seguridad y un código más robusto, como aplicaciones web grandes o aplicaciones backend con bases de datos.
+
+Aquí hay algunos puntos clave de la ventaja de usar TypeScript:
+
+1. Tipos estáticos: TypeScript proporciona tipos estáticos, lo que significa que el código se compila y verifica antes de ser ejecutado. Esto ayuda a prevenir errores de tipado y a mejorar la calidad del código.
+
+2. Autodocumentación: TypeScript puede generar documentación HTML y JavaScript, lo que facilita la comprensión del código y la colaboración entre equipos.
+
+3. Extensibilidad: TypeScript puede ser integrado con otras herramientas de desarrollo y plataformas, lo que facilita la colaboración entre desarrolladores y aumenta la productividad.
+
+4. Compatibilidad: TypeScript es compatible con JavaScript, lo que significa que puede utilizar bibliotecas y frameworks escritas en JavaScript.
+
+5. Fomenta la programación orientada a objetos: TypeScript proporciona estructuras de datos como clases e interfaces que pueden ser útiles para el desarrollo de aplicaciones.
+
+6. Linting y refactorización: TypeScript puede ser integrado con herramientas de lenguaje como ESLint y Prettier para mejorar la calidad del código y facilitar la refactorización.
+
+En resumen, TypeScript proporciona una combinación de las ventajas de JavaScript con la seguridad y autodocumentación de otros lenguajes de programación, lo que puede mejorar la calidad y la productividad del desarrollo de software.
+
+────────────────────────────────────────
+--------------------------------------------------
+🧾 Tokens Entrada: 214
+🧾 Tokens Salida: 406
+🏢 Proveedor: ollama
+🤖 Modelo: qwen2.5-coder:3b
+📡 Requests físicos: 1
+--------------------------------------------------
+
+📊 Requests
+   • Requests sesión: 3
+   • Requests últimos 10m: 3
+   • Requests disponibles: 17
+
+🧠 Consumo acumulado
+   • Tokens entrada: 765
+   • Tokens salida: 970
+   • Tokens totales: 1735
+
+💰 Costo estimado
+   • Total sesión: $0.000000 USD
+
+🤖 Consumo por modelo
+   • ollama / qwen2.5-coder:3b
+     Requests sesión: 3
+     Tokens: 765 entrada / 970 salida
+     Costo: $0.000000 USD
+--------------------------------------------------
 ```
 
 > Las comparaciones técnicas son texto generado por el modelo y pueden simplificar

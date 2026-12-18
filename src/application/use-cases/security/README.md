@@ -7,6 +7,26 @@ Prompt` y `Volver`. Permite inspeccionar sanitización de caracteres, detección
 heurística de prompt injection, entradas legítimas y rate limit. Guardrails no es
 una política de seguridad completa ni llama a un proveedor LLM.
 
+## Cómo funciona
+
+Este caso demuestra una política de protección local, previa a cualquier caso que
+procese prompts. La interacción CLI entrega el texto al servicio Guardrails; el
+servicio sanitiza entradas admitidas, detecta patrones heurísticos de inyección y
+aplica su límite de solicitudes. Este flujo de demostración no invoca un LLM.
+
+```mermaid
+flowchart TD
+    U[Usuario] -->|elige validar o ver ejemplos| CLI[CLI Guardrails]
+    CLI -->|texto de entrada| G[GuardrailsService]
+    G --> S{Validación}
+    S -->|seguro| P[Mostrar resultado y vista sanitizada]
+    S -->|inyección detectada| B[Mostrar rechazo seguro]
+    S -->|límite agotado| L[Mostrar rechazo por rate limit]
+    P --> U
+    B --> U
+    L --> U
+```
+
 ## Ejemplo: menú y validación
 
 ```text

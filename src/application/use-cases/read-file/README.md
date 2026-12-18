@@ -9,7 +9,36 @@ rojo (los colores se usan solo en TTY). La numeración es solo visual; el modelo
 recibe el contenido íntegro, `CODE_REVIEWER_PROMPT` y `maxTokens: 4096`, sin tools
 ni historial.
 
+## Cómo funciona
+
+El usuario selecciona proveedor/modelo. La aplicación lee el archivo fijo y arma
+el prompt con el contenido completo; Guardrails valida el prompt antes de crear
+el cliente. Si se acepta, el modelo recibe una única solicitud en streaming con el
+prompt de revisión de código. La CLI numera el archivo solo para mostrarlo, escribe
+los chunks conforme llegan y presenta métricas al terminar. El modelo no recibe
+acceso al sistema de archivos ni herramientas.
+
+```mermaid
+flowchart TD
+    U[Usuario] -->|selecciona proveedor y modelo| I[ReadFileCliInteraction]
+    I --> R[FixedSourceFileReader]
+    R -->|archivo fijo completo| I
+    I -->|pregunta + contenido| G[GuardrailsService]
+    G -->|rechazo o exceso; sin truncar| X[Presentar rechazo]
+    G -->|prompt validado| F[LlmClientFactory]
+    F --> C[Cliente LLM]
+    I -->|una solicitud stream + prompt de revisión| C
+    C -->|chunks de respuesta| I
+    I -->|respuesta y métricas| U
+```
+
 ## Ejecución y respuesta observada
+
+Entrada: `Analiza el siguiente archivo: data/code-review/rest-api.service.cs`.
+La CLI imprime las **354 líneas completas** del archivo fijo con números de línea;
+el contenido íntegro está disponible en
+[`data/code-review/rest-api.service.cs`](../../../../data/code-review/rest-api.service.cs).
+La salida observada de la ejecución es:
 
 **Agente:**
 
