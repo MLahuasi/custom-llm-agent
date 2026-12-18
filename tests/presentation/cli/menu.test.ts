@@ -23,7 +23,7 @@ describe('CLI menu', () => {
     vi.restoreAllMocks();
   });
 
-  it('places Guardrails first and preserves the catalog maintenance position', () => {
+  it('preserves options 1–10 and places Dev Assistant and catalog maintenance at 11 and 12', () => {
     expect(MENU_OPTIONS).toEqual([
       {
         value: '1',
@@ -85,10 +85,47 @@ describe('CLI menu', () => {
       },
       {
         value: '11',
+        label: 'Dev Assistant',
+        description: '🧰 Asistente de desarrollo con exploración de código, documentación e issues locales.',
+      },
+      {
+        value: '12',
         label: 'Mantenimiento: catálogo LLM',
         description: '📦 Previsualizar e importar el catálogo LLM desde CSV.',
       },
     ]);
+  });
+
+  it('runs Dev Assistant from option 11 with the shared menu dependencies', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const selector = {} as LlmSelectorService;
+    const limiter = new LlmUsageLimiterService({ maxRequests: 3, windowMs: 600_000 });
+    const tracker = new LlmUsageTrackerService(emptyCatalog);
+    const runDevAssistant = vi.fn().mockResolvedValue({ status: 'returned' });
+    const promise = runMenu({
+      input,
+      output,
+      selector,
+      limiter,
+      tracker,
+      runDevAssistant,
+    });
+
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('11\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.end('0\n');
+    await promise;
+
+    expect(runDevAssistant).toHaveBeenCalledTimes(1);
+    expect(runDevAssistant.mock.calls[0]?.[0]).toMatchObject({
+      selector,
+      limiter,
+      tracker,
+      output,
+    });
+    expect(runDevAssistant.mock.calls[0]?.[0].readline).toBeDefined();
   });
 
   it('navigates to a provisional option and returns with Enter', async () => {
@@ -102,7 +139,7 @@ describe('CLI menu', () => {
     const text = output.read()?.toString() ?? '';
     expect(text).toContain('\u001B[32m3\u001B[0m. System Prompt');
     expect(text).toContain('La respuesta depende del LLM y modelo seleccionados.');
-    expect(text).toContain('\u001B[36m╔');
+    expect(text).toContain('\u001B[35m╔');
     expect(text).toContain('Caso seleccionado: System Prompt');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
   });
@@ -500,8 +537,8 @@ describe('CLI menu', () => {
     expect(runAgenticLoopRag.mock.calls[0]?.[0].selectLlm).toBeDefined();
     expect(text).toContain('búsqueda semántica y respuestas con fuentes');
     expect(text).toContain('Selecciona un proveedor');
-    expect(text).toContain('\u001B[32m1\u001B[0m. anthropic');
-    expect(text).toContain('\u001B[32m2\u001B[0m. openai');
+    expect(text).toContain('1. anthropic');
+    expect(text).toContain('2. openai');
     expect(text).toContain('Fuentes: no se recuperaron fragmentos documentales.');
     expect(text).toContain('Ingesta RAG completada: 3 documentos, 7 fragmentos indexados.');
     expect(text).toContain('Requests sesión: 0');

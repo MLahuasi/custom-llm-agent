@@ -62,11 +62,17 @@ export type {
 
 export {
   CustomToolRegistryService,
+  CREATE_ISSUE_DEFINITION,
+  createIssueTool,
+  SEARCH_DOCS_DEFINITION,
+  createSearchDocsTool,
   executeRegisteredToolCalls,
 } from './tools/index.js';
 export type {
   CustomTool,
   CustomToolRegistry,
+  CreateIssueToolOptions,
+  SearchDocsToolOptions,
 } from './tools/index.js';
 
 export {

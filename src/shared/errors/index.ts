@@ -108,6 +108,14 @@ export {
 } from './rag-errors.js';
 export type { RagErrorCode } from './rag-errors.js';
 export {
+  DEV_ASSISTANT_ERROR_CODES,
+  devAssistantInvalidIssueError,
+  devAssistantIssueAlreadyExistsError,
+  devAssistantIssuePathRejectedError,
+  devAssistantIssuePersistenceFailedError,
+} from './dev-assistant-errors.js';
+export type { DevAssistantErrorCode } from './dev-assistant-errors.js';
+export {
   getSafeErrorSummary,
   type SafeErrorSummary,
 } from './safe-error-summary.js';

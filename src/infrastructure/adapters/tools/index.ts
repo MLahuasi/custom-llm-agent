@@ -5,6 +5,10 @@ export {
 export type { FileToolOptions } from './filesystem/index.js';
 export { createFileSystemToolRegistry } from './filesystem/index.js';
 export {
+  createDevAssistantToolRegistry,
+  type DevAssistantToolRegistryOptions,
+} from './dev-assistant-tool-registry.js';
+export {
   FIND_FILE_DEFINITION,
   LIST_FILES_DEFINITION,
   READ_FILE_DEFINITION,

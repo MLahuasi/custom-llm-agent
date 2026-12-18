@@ -40,6 +40,8 @@ export async function runLlmSelector(
   dependencies: LlmSelectorDependencies,
 ): Promise<LlmSelection | null> {
   const output = dependencies.output ?? process.stdout;
+  // Capture output capability before readline can adjust terminal state internally.
+  const isTTY = (output as Writable & { isTTY?: boolean }).isTTY === true;
   const ownsReadline = dependencies.readline === undefined;
   const readline =
     dependencies.readline ??
@@ -74,6 +76,7 @@ export async function runLlmSelector(
       readline,
       closedPromise,
       output,
+      isTTY,
     );
     if (provider === null || closed) {
       return null;
@@ -87,6 +90,7 @@ export async function runLlmSelector(
       readline,
       closedPromise,
       output,
+      isTTY,
     );
     if (model === null || closed) {
       return null;
@@ -107,9 +111,12 @@ export async function runLlmSelector(
 /** Prompts for one provider from the selector service.
  *
  * @param selector Service exposing enabled provider options.
+ * @param providerFilter Optional provider allowlist.
+ * @param type Catalog model type to select.
  * @param readline Readline interface used for input.
  * @param closedPromise Promise resolved when the interface closes.
  * @param output Stream receiving rendered options and messages.
+ * @param isTTY Whether ANSI styling is supported by the output.
  * @returns Selected provider, or null when cancelled or unavailable.
  */
 async function chooseProvider(
@@ -119,6 +126,7 @@ async function chooseProvider(
   readline: ReadlineInterface,
   closedPromise: Promise<void>,
   output: Writable,
+  isTTY: boolean,
 ): Promise<string | null> {
   const allowedProviders = providerFilter === undefined
     ? undefined
@@ -138,6 +146,7 @@ async function chooseProvider(
     readline,
     closedPromise,
     output,
+    isTTY,
   );
 }
 
@@ -145,9 +154,11 @@ async function chooseProvider(
  *
  * @param selector Service exposing active models for a provider.
  * @param provider Selected provider identifier.
+ * @param type Catalog model type to select.
  * @param readline Readline interface used for input.
  * @param closedPromise Promise resolved when the interface closes.
  * @param output Stream receiving rendered options and messages.
+ * @param isTTY Whether ANSI styling is supported by the output.
  * @returns Selected model, or null when cancelled or unavailable.
  */
 async function chooseModel(
@@ -157,6 +168,7 @@ async function chooseModel(
   readline: ReadlineInterface,
   closedPromise: Promise<void>,
   output: Writable,
+  isTTY: boolean,
 ): Promise<string | null> {
   const models = selector.listAvailableModelOptions(provider, type);
   if (models.length === 0) {
@@ -169,11 +181,12 @@ async function chooseModel(
       : 'Selecciona un modelo:',
     models.map((model) => ({
       value: model.model,
-      label: formatModelOption(model),
+      label: formatModelOption(model, isTTY),
     })),
     readline,
     closedPromise,
     output,
+    isTTY,
   );
 }
 
@@ -184,6 +197,7 @@ async function chooseModel(
  * @param readline Readline interface used for input.
  * @param closedPromise Promise resolved when the interface closes.
  * @param output Stream receiving rendered options and messages.
+ * @param isTTY Whether ANSI styling is supported by the output.
  * @returns Selected option, or null when cancelled or the interface closes.
  */
 async function chooseOption(
@@ -192,13 +206,18 @@ async function chooseOption(
   readline: ReadlineInterface,
   closedPromise: Promise<void>,
   output: Writable,
+  isTTY: boolean,
 ): Promise<string | null> {
   // Render the stable list on every retry so invalid input does not alter ordering.
-  output.write(`\n${ANSI_ORANGE}${title}${ANSI_RESET}\n\n`);
+  output.write(
+    `\n${color(title, ANSI_ORANGE, isTTY)}\n\n`,
+  );
   options.forEach((option, index) => {
-    output.write(`${ANSI_GREEN}${index + 1}${ANSI_RESET}. ${option.label}\n`);
+    output.write(
+      `${color(String(index + 1), ANSI_GREEN, isTTY)}. ${option.label}\n`,
+    );
   });
-  output.write(`${ANSI_GREEN}0${ANSI_RESET}. Cancelar\n\n`);
+  output.write(`${color('0', ANSI_GREEN, isTTY)}. Cancelar\n\n`);
 
   while (true) {
     const answer = await askQuestion(readline, closedPromise, 'Opción: ');
@@ -224,12 +243,25 @@ interface SelectorOption {
 /** Formats one model and its catalog prices for CLI selection.
  *
  * @param model Active chat model with catalog prices.
+ * @param isTTY Whether ANSI styling is supported by the output.
  * @returns Human-readable model label with prices and tool-calling capability.
  */
-function formatModelOption(model: LlmCatalogModel): string {
-  return `${model.model} ${ANSI_RED}—${ANSI_RESET} entrada: ${formatPrice(model.inputPricePerMillion)}, ` +
+function formatModelOption(model: LlmCatalogModel, isTTY: boolean): string {
+  return `${model.model} ${color('—', ANSI_RED, isTTY)} entrada: ${formatPrice(model.inputPricePerMillion)}, ` +
     `salida: ${formatPrice(model.outputPricePerMillion)}, ` +
     `tool_calling=${model.toolCalling ? 'yes' : 'no'}`;
+}
+
+/**
+ * Applies an ANSI color only when the configured output is a terminal.
+ *
+ * @param value Text to render.
+ * @param ansiColor Color code used for interactive output.
+ * @param isTTY Whether ANSI styling is supported by the output stream.
+ * @returns Plain or colored text.
+ */
+function color(value: string, ansiColor: string, isTTY: boolean): string {
+  return isTTY ? `${ansiColor}${value}${ANSI_RESET}` : value;
 }
 
 /** Formats a catalog price per million tokens.

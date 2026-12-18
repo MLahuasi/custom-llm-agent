@@ -17,7 +17,8 @@ payloads arbitrarios de excepciones.
   `readline/promises` compartida por el menú principal y sus submenús.
 - Mostrar el consumo de la sesión mediante `usage-utils.ts`, que recibe el
   limiter y tracker explícitamente.
-- Presentar las opciones 1–11 desde `menu.ts` con una cabecera cian, descripción
+- Presentar las opciones 1–12 desde `menu.ts` con una cabecera morada que muestra
+  el nombre de la opción activa, descripción
   y separador común antes de iniciar cada flujo.
 - Resumir en las descripciones el enfoque de los prompts especializados y advertir
   que las respuestas pueden variar según el proveedor y modelo seleccionados.
@@ -75,6 +76,17 @@ payloads arbitrarios de excepciones.
   `writeLlmUsage`. Cada selección anuncia explícitamente el rol; las respuestas
   de comparación se transmiten secuencialmente y las sesiones aceptan `/usage`,
   `/exit` y `/salida`.
+- Conectar la opción 11 a Dev Assistant mediante `runDevAssistantMenu`, sobre la
+  sesión compartida de readline, selector, salida, limiter y tracker. La
+  configuración RAG, selección de embeddings y apertura del índice se difieren
+  hasta entrar a esta opción; se reutilizan el índice y la ingesta de la opción 8.
+- La subinterfaz Dev Assistant permite cuatro escenarios, ingesta y retorno.
+  Mantiene el índice abierto durante la visita y lo cierra al salir; si el índice
+  está vacío, mantiene deshabilitados los escenarios hasta completar una ingesta.
+  La presentación usa encabezados amarillos, números verdes, `yo:` verde y
+  `agente:` rojo únicamente en TTY.
+- Mover el mantenimiento del catálogo a la opción 12, con separadores antes y
+  después de esa entrada; conservar las opciones 1–10 y la salida `0`.
 - Renderizar los números de las opciones del submenú Orchestrate en verde solo
   cuando la salida sea TTY. En la evaluación automática, presentar las respuestas
   candidatas con la identidad `Bilbo:` (incluida la corrección única), no como
@@ -101,10 +113,10 @@ payloads arbitrarios de excepciones.
 
 - No contiene reglas de negocio.
 - No accede directamente a SDKs LLM ni a bases de datos.
-- El menú conecta Chat, Agentic Loop con tools y RAG, Orchestrate LLMs, Simple
-  Call, System Prompt, Streaming Response y Read File; la opción 9 sigue siendo
-  provisional y el
-  mantenimiento del catálogo tiene una opción separada. `0`, Ctrl+C, EOF o el
+- El menú conecta Chat, Agentic Loop con tools y RAG, Orchestrate LLMs, Dev
+  Assistant, Simple Call, System Prompt, Streaming Response y Read File; la opción
+  9 sigue siendo provisional y el mantenimiento del catálogo tiene una opción
+  separada. `0`, Ctrl+C, EOF o el
   cierre de `readline` terminan la sesión limpiamente.
 - El menú limpia la salida solo después de validar una opción principal. Las
   opciones inválidas, la salida, el retorno al menú y los submenús no provocan una

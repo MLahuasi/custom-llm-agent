@@ -73,6 +73,14 @@ export {
 export { writeGuardrailRejection } from './guardrails-utils.js';
 export { writeRagIngestResult, writeRagSources } from './rag-utils.js';
 export {
+  DevAssistantCliInteraction,
+  runDevAssistantMenu,
+  type DevAssistantCliDependencies,
+  type DevAssistantCliResult,
+  type DevAssistantCliSession,
+  type DevAssistantMenuRunner,
+} from './dev-assistant.js';
+export {
   AgenticLoopCliInteraction,
   type AgenticLoopCliInteractionDependencies,
 } from './agentic-loop.js';

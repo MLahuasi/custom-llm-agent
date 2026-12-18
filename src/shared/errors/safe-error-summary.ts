@@ -9,6 +9,7 @@ import { LLM_ERROR_CODES, type LlmErrorCode } from "./llm-errors.js";
 import { CSV_ERROR_CODES } from "./csv-errors.js";
 import { SQLITE_ERROR_CODES } from "./sqlite-errors.js";
 import { RAG_ERROR_CODES } from "./rag-errors.js";
+import { DEV_ASSISTANT_ERROR_CODES } from "./dev-assistant-errors.js";
 
 /** Safe error information suitable for reuse by presentation adapters. */
 export interface SafeErrorSummary {
@@ -138,6 +139,14 @@ const SAFE_ERROR_MESSAGES: Readonly<Record<string, string>> = Object.freeze({
     "Causa: el índice RAG no es compatible con la configuración actual.",
   [RAG_ERROR_CODES.invalidEmbedding]:
     "Causa: el proveedor de embeddings devolvió un vector no válido.",
+  [DEV_ASSISTANT_ERROR_CODES.invalidIssue]:
+    "Causa: los datos del issue no cumplen los límites permitidos.",
+  [DEV_ASSISTANT_ERROR_CODES.issuePathRejected]:
+    "Causa: la ruta de persistencia del issue no está permitida.",
+  [DEV_ASSISTANT_ERROR_CODES.issueAlreadyExists]:
+    "Causa: el archivo del issue ya existe y no será sobrescrito.",
+  [DEV_ASSISTANT_ERROR_CODES.issuePersistenceFailed]:
+    "Causa: no se pudo guardar el issue local.",
 });
 
 /** Converts an unknown failure into a safe message and optional stable code.

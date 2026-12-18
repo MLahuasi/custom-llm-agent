@@ -97,6 +97,24 @@ opción 8 y se cierra al terminar la sesión. El caso no envía tools ni executo
 Consulta [`agentic-loop-rag/README.md`](agentic-loop-rag/README.md) para el flujo,
 configuración y ejemplo ilustrativo.
 
+## Dev Assistant
+
+`DevAssistantUseCase` coordina cuatro escenarios independientes conectados a la
+opción 11. Cada escenario selecciona su modelo de chat, valida una pregunta libre
+con Guardrails, crea una conversación nueva y ejecuta una sola tarea mediante el
+registro neutral de seis tools. No comparte historial entre escenarios.
+
+El CLI valida y abre el runtime RAG solo al entrar, selecciona embeddings y
+comparte `RagContextService`, `IngestRagUseCase`, índice y seguimiento de uso con
+Agentic Loop with RAG (opción 8). `search_docs` valida antes de generar embeddings;
+las cuatro tools de filesystem permanecen limitadas a `src/`. `create_issue`
+requiere confirmación explícita y delega persistencia fija a infraestructura. El
+limiter propio permite 40 llamadas por ventana para chat y embeddings RAG; los
+costos/tokens se agregan al tracker compartido. Consulta
+[`dev-assistant/README.md`](dev-assistant/README.md) para la guía y
+[`dev-assistant/examples/`](dev-assistant/examples/) para las salidas completas de
+consola y el flujo Mermaid de cada escenario.
+
 ## Orchestrate LLMs
 
 La opción 10 agrupa tres casos de uso independientes documentados en

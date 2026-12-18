@@ -67,6 +67,17 @@ export type {
   OrchestratedTaskCategory,
 } from './ports/index.js';
 export {
+  DEV_ASSISTANT_SCENARIOS,
+  type DevAssistantInteractionPort,
+  type DevAssistantIssueConfirmationResult,
+  type DevAssistantIssueDraft,
+  type DevAssistantIssuePersistencePort,
+  type DevAssistantIssueReceipt,
+  type DevAssistantIssueResult,
+  type DevAssistantScenario,
+  type DevAssistantScenarioResult,
+} from './ports/index.js';
+export {
   ImportLlmCatalogUseCase,
   type ImportLlmCatalogRequest,
   type ImportLlmCatalogResult,
@@ -114,6 +125,18 @@ export {
   type AgenticLoopRagResult,
 } from './use-cases/index.js';
 export {
+  CodeExplorationUseCase,
+  DevAssistantUseCase,
+  DocumentationSearchUseCase,
+  IssueRecordingUseCase,
+  MultiToolTaskUseCase,
+  CODE_EXPLORATION_PROMPT,
+  DOCUMENTATION_SEARCH_PROMPT,
+  ISSUE_RECORDING_PROMPT,
+  MULTI_TOOL_TASK_PROMPT,
+} from './use-cases/index.js';
+export type { DevAssistantScenarioDependencies } from './use-cases/index.js';
+export {
   AUTOMATIC_EVALUATOR_PROMPT,
   BILBO_CORRECTION_PROMPT,
   BILBO_RESPONDER_PROMPT,
@@ -156,6 +179,10 @@ export {
   validateConversationPrompt,
   validateConversationTurnOptions,
   CustomToolRegistryService,
+  CREATE_ISSUE_DEFINITION,
+  createIssueTool,
+  SEARCH_DOCS_DEFINITION,
+  createSearchDocsTool,
   executeRegisteredToolCalls,
   chunkDocuments,
   buildRagContext,
@@ -183,6 +210,8 @@ export type {
   ConversationTurnOptions,
   CustomTool,
   CustomToolRegistry,
+  CreateIssueToolOptions,
+  SearchDocsToolOptions,
   RagChunkingOptions,
   RagContextResult,
 } from './services/index.js';

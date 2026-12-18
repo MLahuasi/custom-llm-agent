@@ -76,6 +76,11 @@ export {
   ragIndexIncompatibleError,
   ragIndexUnavailableError,
   ragInvalidEmbeddingError,
+  DEV_ASSISTANT_ERROR_CODES,
+  devAssistantInvalidIssueError,
+  devAssistantIssueAlreadyExistsError,
+  devAssistantIssuePathRejectedError,
+  devAssistantIssuePersistenceFailedError,
 } from "./errors/index.js";
 export type {
   CliErrorCode,
@@ -88,6 +93,7 @@ export type {
   LlmCatalogErrorCode,
   SqliteErrorCode,
   RagErrorCode,
+  DevAssistantErrorCode,
   CustomToolErrorCode,
   SafeErrorSummary,
 } from "./errors/index.js";

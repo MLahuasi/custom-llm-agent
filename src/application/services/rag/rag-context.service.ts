@@ -46,14 +46,22 @@ export class RagContextService {
    * @param question Sanitized current question.
    * @returns Empty-index result without an embedding, or formatted retrieved context.
    */
-  public async retrieve(question: string): Promise<RagContextResult> {
+  public async retrieve(
+    question: string,
+    topK = this.topK,
+  ): Promise<RagContextResult> {
     // Avoid an embedding request when ingestion has not created usable documents.
     if (!(await this.ragIndex.hasDocuments())) {
       return { available: false, results: [], context: '' };
     }
 
-    // Reject blank questions before delegating to the provider adapter.
-    if (typeof question !== 'string' || question.trim().length === 0) {
+    // Reject invalid per-call limits and blank questions before provider calls.
+    if (
+      !Number.isSafeInteger(topK) ||
+      topK < 1 ||
+      typeof question !== 'string' ||
+      question.trim().length === 0
+    ) {
       throw embeddingInvalidInputError();
     }
 
@@ -71,7 +79,7 @@ export class RagContextService {
     }
 
     // Keep the index's nearest-first results and raw distances unchanged.
-    const results = await this.ragIndex.search(embedding, this.topK);
+    const results = await this.ragIndex.search(embedding, topK);
     return {
       available: true,
       results,

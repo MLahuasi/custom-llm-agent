@@ -20,6 +20,7 @@ export {
   RAG_SCHEMA_VERSION,
   SqliteRagIndex,
 } from './persistence/index.js';
+export { MarkdownIssuePersistenceAdapter } from './persistence/index.js';
 export {
   EXCLUDED_DIRECTORY_NAMES,
   FIND_FILE_DEFINITION,
@@ -34,5 +35,9 @@ export {
 } from './tools/index.js';
 export type { FileToolOptions } from './tools/index.js';
 export { createFileSystemToolRegistry } from './tools/index.js';
+export {
+  createDevAssistantToolRegistry,
+  type DevAssistantToolRegistryOptions,
+} from './tools/index.js';
 export { FixedSourceFileReader } from './use-case/index.js';
 export { FixedRagCorpusReader } from './rag/index.js';

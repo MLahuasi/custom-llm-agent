@@ -8,17 +8,22 @@ Este proyecto contiene el bootstrap técnico, el contrato LLM neutral y adaptado
 para Anthropic, Gemini, Groq, Ollama y OpenAI. También contiene servicios neutrales
 de Guardrails, consumo LLM, conversaciones en memoria y RAG sobre documentación
 local. El menú ofrece las opciones funcionales de Chat, Agentic Loop con tools,
-Agentic Loop with RAG, Simple Call, System Prompt, Streaming Response y Read File,
-y Orchestrate LLMs, además de la opción provisional Agentic Loop y mantenimiento
-del catálogo LLM.
+Agentic Loop with RAG, Simple Call, System Prompt, Streaming Response, Read File,
+Orchestrate LLMs y Dev Assistant, además de la opción provisional Agentic Loop y
+mantenimiento del catálogo LLM (opción 12).
 
 RAG usa un corpus Markdown fijo, modelos de embeddings OpenAI del catálogo y un
 índice local SQLite/`sqlite-vec`; el modelo de chat se selecciona por separado entre
 los proveedores configurados. `npm run ingest` usa
 `DEFAULT_RAG_EMBEDDING_MODEL` (`text-embedding-3-small`). La configuración y la
-conexión RAG se inicializan solo al seleccionar la opción 8 o ejecutar
+conexión RAG se inicializan solo al seleccionar las opciones 8 u 11, o ejecutar
 `npm run ingest`; las demás opciones no requieren configuración RAG. Chat y RAG
 reutilizan `ConversationService` sin configurar tools.
+
+Dev Assistant agrupa cuatro escenarios independientes, reutiliza las cuatro tools
+de lectura limitadas a `src/` y añade búsqueda sobre el índice RAG compartido y
+creación confirmada de issues locales en `data/dev-assistant/issues/`. Consulta la
+[guía de Dev Assistant](src/application/use-cases/dev-assistant/README.md).
 
 ### Tools: registro reutilizable de custom tools
 
@@ -271,20 +276,23 @@ La configuración de OpenCode usa `CONTEXT7_API_KEY` desde el entorno del proces
 
 ## Menú CLI
 
-`src/main.ts` carga el entorno y compone una sola instancia por ejecución de
-`GuardrailsService`, `GuardrailsUseCase`, `LlmUsageLimiterService` y
-`LlmUsageTrackerService`. También compone `LlmSelectorService`,
+`src/main.ts` carga el entorno y compone una instancia por ejecución de
+`GuardrailsService`, `GuardrailsUseCase`, el limiter LLM compartido, el limiter
+específico de Dev Assistant y `LlmUsageTrackerService`. También compone `LlmSelectorService`,
 `LlmClientFactory`, `ChatUseCase`, `SimpleCallUseCase`, `SystemPromptUseCase`,
 `StreamingResponseUseCase`, `ReadFileUseCase` y `AgenticLoopUseCase`; la fábrica
 recibe el limiter y tracker compartidos. La composición de Agentic Loop with RAG
-es diferida hasta seleccionar la opción 8, momento en que valida su configuración,
-crea el índice y el cliente de embeddings y los cierra al terminar. Los casos de
-uso reciben Guardrails y la fábrica por inyección y se entregan al menú CLI. Read
+y Dev Assistant es diferida hasta seleccionar las opciones 8 u 11, momento en que
+valida su configuración, crea el índice y el cliente de embeddings y los cierra al
+terminar. Dev Assistant tiene un presupuesto de 40 llamadas LLM en la ventana
+compartida y no consume el límite de los demás casos; el tracker de métricas sigue
+siendo común. Los casos de uso reciben Guardrails y la fábrica por inyección y se entregan al menú CLI. Read
 File recibe además el lector fijo del archivo y su límite de entrada propio de
 `16000` caracteres. Los ejemplos usan los servicios de uso LLM compartidos de la
 sesión; las demostraciones manuales de Guardrails crean servicios aislados.
 Agentic Loop with tools recibe el registro filesystem con la raíz absoluta `src/`
-y los límites documentados abajo.
+y los límites documentados abajo. Dev Assistant comparte el runtime RAG con la
+opción 8.
 
 El menú muestra estas opciones en este orden:
 
@@ -305,7 +313,9 @@ El menú muestra estas opciones en este orden:
 9. `Agentic Loop`
 10. `Orchestrate Llms` — compara modelos, evalúa automáticamente las respuestas
     de Bilbo y enruta preguntas a modelos especializados según su categoría.
-11. `Mantenimiento: catálogo LLM`
+11. `Dev Assistant` — reúne cuatro escenarios independientes con tools de lectura,
+    búsqueda documental y creación confirmada de issues locales.
+12. `Mantenimiento: catálogo LLM`
 
 El submenú de Guardrails ofrece `Ejemplos`, `Validar Prompt` y `Volver`. Simple
 Call solicita la selección y la pregunta mediante una única sesión de readline;
@@ -330,6 +340,38 @@ observados y pueden variar según proveedor y modelo.
 | `7. Agentic Loop with tools` | Agente en streaming con `/clear`, `/stats`, `/tools`, `/usage`, `/history`, `/exit` y `/salida`; las cuatro tools read-only solo acceden a `src/`. [Ver ejemplo completo](src/application/use-cases/agentic-loop/README.md). |
 | `8. Agentic Loop with RAG` | Selecciona un modelo OpenAI de embeddings para `/ingest`, luego un modelo de chat de cualquier proveedor configurado, y consulta documentación local con citas. [Ver ejemplo completo](src/application/use-cases/agentic-loop-rag/README.md). |
 | `10. Orchestrate Llms` | Submenú con tres flujos: compara de 2 a 5 competidores y los ordena con un juez; conversa con Bilbo, evalúa sus respuestas y permite una corrección; o enruta cada pregunta a un modelo `general`, `code` o `reasoning`. Evaluación y selección dinámica admiten `/usage`, `/exit` y `/salida`. [Ver descripción y ejemplos completos](src/application/use-cases/orchestrate-llms/README.md). |
+| `11. Dev Assistant` | Selecciona embeddings al entrar y permite explorar código, buscar documentación, combinar tools y proponer issues locales con confirmación. Reutiliza el índice e ingesta RAG de la opción 8 y tiene un presupuesto aislado de 40 llamadas LLM por ventana. [Ver guía completa y ejemplos por escenario](src/application/use-cases/dev-assistant/README.md). |
+
+### Ejemplos de Dev Assistant
+
+Cada escenario selecciona su propio modelo de chat. Las rutas de las tools de
+archivos son relativas a `src/`: por ejemplo, usa
+`shared/config/environment.ts`, no `src/shared/config/environment.ts`.
+
+1. **Exploración de código:** “Busca `GUARDRAIL_MAX_INPUT_LENGTH` en
+   `shared/config/environment.ts`. Indica cómo se valida, en 3 puntos.”
+2. **Búsqueda en documentación:** “Busca `RAG_TOP_K` en la documentación. Devuelve
+   su valor predeterminado y la fuente. Usa `top_k=1`.”
+3. **Tarea multi-tool:** “Revisa el flujo de ingesta RAG en el código y la
+   documentación. Señala un posible problema solo si encuentras evidencia.
+   Resume en 3 puntos.”
+4. **Registro de issues:** “Revisa cómo se valida `GUARDRAIL_MAX_INPUT_LENGTH`.
+   Si detectas un problema concreto, propón un issue breve con título y descripción.
+   No lo guardes sin mi confirmación.”
+
+Las respuestas breves no garantizan un consumo bajo: también cuentan los tokens
+de los archivos y documentos enviados como contexto y cada llamada física al
+proveedor. En una ejecución observada, la tarea multi-tool consumió 115.026 tokens
+de entrada; para reducir el uso, limita la consulta a archivos o fuentes concretos
+y evita pedir revisiones amplias. Un issue solo se persiste si se confirma en el
+prompt de confirmación de la CLI.
+
+Consulta ejemplos completos y diagramas de flujo por escenario:
+
+- [Exploración de código](src/application/use-cases/dev-assistant/examples/code-exploration.md)
+- [Búsqueda en documentación](src/application/use-cases/dev-assistant/examples/documentation-search.md)
+- [Tarea multi-tool](src/application/use-cases/dev-assistant/examples/multi-tool-task.md)
+- [Registro de issues](src/application/use-cases/dev-assistant/examples/issue-recording.md)
 
 Los casos LLM comparten selector, Guardrails y métricas de sesión. Chat, Read File
 y Agentic Loop con tools o RAG transmiten respuestas en streaming; Simple Call y

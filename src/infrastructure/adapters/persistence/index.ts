@@ -13,3 +13,4 @@ export {
   DEFAULT_LLM_CATALOG_SEED_PATH,
   SqliteLlmCatalogAdapter,
 } from "./llm-catalog/index.js";
+export { MarkdownIssuePersistenceAdapter } from './issues/index.js';
