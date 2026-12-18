@@ -18,6 +18,11 @@ sobrescribir el límite de chat por operación y `maxTokensTools` controla las
 iteraciones con function calls. El quinto argumento permite inyectar limiter y
 tracker.
 
+Composition roots that need embeddings without chat use
+`createOpenAiEmbeddingClient({ apiKey, embeddingModel, dependencies })`. This
+infrastructure factory constructs the SDK and returns only the neutral
+`EmbeddingClient` port, so application entrypoints do not import `openai`.
+
 ## Chat
 
 - `ask` y `stream` usan Responses API.

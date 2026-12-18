@@ -271,6 +271,19 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
   `node_modules`, `dist`, `build` and `coverage` are excluded.
 - The obsolete infrastructure-level tool executor was removed after all adapters migrated to the application execution policy; provider-specific barrels expose only their clients and mappers.
 - The CLI entrypoint loads the environment, composes one guardrails service, one LLM usage limiter and one LLM usage tracker per process, then injects them into the provisional menu.
+- OpenAI SDK instances are constructed inside infrastructure adapters or
+  infrastructure factories. Entrypoints may read credentials through `envs` and
+  pass configuration to a neutral infrastructure factory, but must not import
+  provider SDKs directly. `createOpenAiEmbeddingClient` applies this boundary to
+  RAG embeddings. This factory returns `EmbeddingClient` and receives the shared
+  limiter/tracker dependencies; `LlmClientFactory` remains dedicated to chat
+  selections and is not used to manufacture embedding clients. Direct SDK
+  construction in an entrypoint was rejected because it leaks a provider-specific
+  dependency outside infrastructure. The official
+  [OpenAI TypeScript quickstart](https://developers.openai.com/api/docs/quickstart)
+  documents SDK initialization but does not prescribe application layering; the
+  boundary follows this repository's provider-isolation rule and was approved by
+  the stakeholder.
 - The provisional CLI uses one shared `readline/promises` interface for the main menu and submenus. `0`, Ctrl+C, EOF and the `close` event terminate the session; usage formatting receives services explicitly to keep the policy testable and avoid hidden singletons.
 - The main menu owns the shared presentation for options 1–11: each valid choice starts with a 50-hyphen separator, a cyan title frame sized to the option name, and its Spanish description before any option-specific interaction. The selector adds exactly two blank lines between each selection title and its options.
 - `display-utils.ts` routes terminal clearing to the configured output stream and only clears the visible area when that stream is a TTY. It uses Node.js `readline.cursorTo()` and `readline.clearScreenDown()`; redirected output receives no clearing controls, scrollback is retained, and menu selection never recreates or resets the shared readline, limiter, or tracker.

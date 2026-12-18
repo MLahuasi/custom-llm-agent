@@ -69,6 +69,12 @@ payloads arbitrarios de excepciones.
 - Conectar la opción 7 a Agentic Loop con tools de solo lectura, describiendo
   visiblemente que las rutas son relativas a `src/`; reutilizar la misma sesión
   readline, selector, limiter y tracker del menú.
+- Conectar la opción 10 al submenú Orchestrate LLMs mediante
+  `OrchestrateLlmCliInteraction`, que adapta los tres puertos internos y reutiliza
+  el selector, readline, limiter, tracker, el presentador común de Guardrails y
+  `writeLlmUsage`. Cada selección anuncia explícitamente el rol; los resultados
+  de comparación se muestran por bloques y las sesiones aceptan `/usage`,
+  `/exit` y `/salida`.
 - Centralizar la presentación de estadísticas, catálogo de tools, historial,
   consumo global y resumen en `conversation-utils.ts`; los adaptadores de Chat y
   Agentic Loop delegan en estas funciones para las capacidades que implementan.
@@ -86,9 +92,9 @@ payloads arbitrarios de excepciones.
 
 - No contiene reglas de negocio.
 - No accede directamente a SDKs LLM ni a bases de datos.
-- El menú conecta Chat, Agentic Loop con tools y RAG, Simple Call, System Prompt,
-  Streaming Response y Read File; las demás opciones pendientes siguen siendo
-  provisionales y el
+- El menú conecta Chat, Agentic Loop con tools y RAG, Orchestrate LLMs, Simple
+  Call, System Prompt, Streaming Response y Read File; las demás opciones
+  pendientes siguen siendo provisionales y el
   mantenimiento del catálogo tiene una opción separada. `0`, Ctrl+C, EOF o el
   cierre de `readline` terminan la sesión limpiamente.
 - El menú limpia la salida solo después de validar una opción principal. Las

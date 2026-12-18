@@ -8,7 +8,10 @@ import type {
   AgenticLoopRagInteractionPort,
   AgenticLoopRagResult,
   AgenticLoopUseCase,
+  AutomaticEvaluationUseCase,
   ChatUseCase,
+  ComparisonUseCase,
+  DynamicModelSelectionUseCase,
   LlmSelectorService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
@@ -57,6 +60,7 @@ import {
 import { ChatCliInteraction } from './chat.js';
 import { AgenticLoopCliInteraction } from './agentic-loop.js';
 import { AgenticLoopRagCliInteraction } from './agentic-loop-rag.js';
+import { runOrchestrateLlmMenu } from './orchestrate-llms/index.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -122,7 +126,8 @@ export const MENU_OPTIONS: readonly MenuOption[] = Object.freeze([
   {
     value: '10',
     label: 'Orchestrate Llms',
-    description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
+    description:
+      '🧭 Compara modelos, evalúa respuestas automáticamente y enruta solicitudes por categoría.',
   },
   {
     value: '11',
@@ -138,6 +143,9 @@ export interface MenuDependencies {
   readonly readline?: ReadlineInterface;
   readonly guardrailsUseCase?: GuardrailsUseCase;
   readonly chatUseCase?: ChatUseCase;
+  readonly comparisonUseCase?: ComparisonUseCase;
+  readonly evaluationUseCase?: AutomaticEvaluationUseCase;
+  readonly dynamicSelectionUseCase?: DynamicModelSelectionUseCase;
   readonly agenticLoopUseCase?: AgenticLoopUseCase;
   readonly runAgenticLoopRag?: (
     interaction: AgenticLoopRagInteractionPort,
@@ -462,6 +470,43 @@ export async function runMenu(
           // Keep RAG configuration and provider failures inside the shared menu.
           handleError(error);
           output.write(`${cliOperationFailedMessage('Agentic Loop with RAG')}\n`);
+          if (error instanceof AppError) {
+            output.write(`Código: ${error.code}\n`);
+          }
+        }
+        continue;
+      }
+
+      if (selection === '10') {
+        if (
+          !dependencies.comparisonUseCase ||
+          !dependencies.evaluationUseCase ||
+          !dependencies.dynamicSelectionUseCase ||
+          !dependencies.selector ||
+          !dependencies.limiter ||
+          !dependencies.tracker
+        ) {
+          output.write(`${cliOperationUnavailableMessage('Orchestrate LLMs')}\n`);
+          continue;
+        }
+
+        try {
+          const closedBySubmenu = await runOrchestrateLlmMenu({
+            comparisonUseCase: dependencies.comparisonUseCase,
+            evaluationUseCase: dependencies.evaluationUseCase,
+            dynamicSelectionUseCase: dependencies.dynamicSelectionUseCase,
+            selector: dependencies.selector,
+            readline,
+            limiter: dependencies.limiter,
+            tracker: dependencies.tracker,
+            output,
+          });
+          if (closedBySubmenu) return;
+          printSessionUsage(dependencies, output);
+        } catch (error: unknown) {
+          // Keep orchestration setup failures within the shared interactive menu.
+          handleError(error);
+          output.write(`⚠️ ${cliOperationFailedMessage('Orchestrate LLMs')}\n`);
           if (error instanceof AppError) {
             output.write(`Código: ${error.code}\n`);
           }

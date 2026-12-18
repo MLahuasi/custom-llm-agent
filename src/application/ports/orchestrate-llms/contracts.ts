@@ -1,4 +1,5 @@
 import type { LlmResponse, LlmSelection } from '../llm/index.js';
+import type { GuardrailResult } from '../../services/index.js';
 
 /** Identifies a task category selected by the dynamic model router. */
 export type OrchestratedTaskCategory = 'general' | 'code' | 'reasoning';
@@ -58,4 +59,5 @@ export type ComparisonCompetitorResult =
       readonly status: 'failed';
       readonly competitor: ComparisonCompetitor;
       readonly errorSummary: string;
+      readonly guardrail?: GuardrailResult;
     };

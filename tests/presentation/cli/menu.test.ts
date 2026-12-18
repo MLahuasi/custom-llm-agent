@@ -80,7 +80,8 @@ describe('CLI menu', () => {
       {
         value: '10',
         label: 'Orchestrate Llms',
-        description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
+        description:
+          '🧭 Compara modelos, evalúa respuestas automáticamente y enruta solicitudes por categoría.',
       },
       {
         value: '11',
@@ -104,6 +105,44 @@ describe('CLI menu', () => {
     expect(text).toContain('\u001B[36m╔');
     expect(text).toContain('Caso seleccionado: System Prompt');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+  });
+
+  it('opens the Orchestrate LLMs sub-menu and returns to the main menu', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const selector = {
+      listAvailableProviders: () => ['openai'],
+      listAvailableModelOptions: () => [],
+    } as unknown as LlmSelectorService;
+    const useCase = { execute: vi.fn() };
+    const promise = runMenu({
+      input,
+      output,
+      selector,
+      limiter: new LlmUsageLimiterService({
+        maxRequests: 10,
+        windowMs: 600_000,
+      }),
+      tracker: new LlmUsageTrackerService(emptyCatalog),
+      comparisonUseCase: useCase as never,
+      evaluationUseCase: useCase as never,
+      dynamicSelectionUseCase: useCase as never,
+    });
+
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('10\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.write('4\n');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    input.end('0\n');
+    await promise;
+
+    const text = output.read()?.toString() ?? '';
+    expect(text).toContain('Orchestrate LLMs');
+    expect(text).toContain('1. Comparación de modelos');
+    expect(text).toContain('2. Evaluación automática');
+    expect(text).toContain('3. Selección dinámica de modelos');
+    expect(text).toContain('4. Volver');
   });
 
   it('continues after an invalid option and exits on EOF', async () => {

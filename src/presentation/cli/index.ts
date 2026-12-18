@@ -80,3 +80,9 @@ export {
   AgenticLoopRagCliInteraction,
   type AgenticLoopRagCliInteractionDependencies,
 } from './agentic-loop-rag.js';
+export {
+  OrchestrateLlmCliInteraction,
+  runOrchestrateLlmMenu,
+  type OrchestrateLlmCliInteractionDependencies,
+  type OrchestrateLlmMenuDependencies,
+} from './orchestrate-llms/index.js';

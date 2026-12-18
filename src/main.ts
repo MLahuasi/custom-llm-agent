@@ -1,4 +1,3 @@
-import OpenAI from "openai";
 import {
   AgenticLoopRagUseCase,
   type AgenticLoopRagResult,
@@ -26,7 +25,7 @@ import {
   SqliteLlmCatalogAdapter,
   createFileSystemToolRegistry,
   FixedRagCorpusReader,
-  OpenAiClient,
+  createOpenAiEmbeddingClient,
   SqliteRagIndex,
 } from "./infrastructure/index.js";
 import {
@@ -112,13 +111,11 @@ const runAgenticLoopRag = async (
       chunkSizeTolerance: envs.rag.chunkSizeTolerance,
     };
     const apiKey = envs.providers.openai.requiredApiKey;
-    const embeddingClient = new OpenAiClient(
-      new OpenAI({ apiKey }),
-      config.embeddingModel,
-      config.embeddingModel,
-      undefined,
-      { limiter, tracker },
-    );
+    const embeddingClient = createOpenAiEmbeddingClient({
+      apiKey,
+      embeddingModel: config.embeddingModel,
+      dependencies: { limiter, tracker },
+    });
     ragIndex = new SqliteRagIndex(
       resolve(projectRoot, config.databasePath),
       config.embeddingModel,

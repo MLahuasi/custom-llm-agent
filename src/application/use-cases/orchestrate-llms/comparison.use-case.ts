@@ -222,6 +222,7 @@ export class ComparisonUseCase {
         status: 'failed',
         competitor,
         errorSummary: 'La solicitud del competidor fue rechazada por Guardrails.',
+        guardrail: validation,
       };
     }
 
