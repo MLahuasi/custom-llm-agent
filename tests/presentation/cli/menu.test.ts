@@ -500,8 +500,8 @@ describe('CLI menu', () => {
     expect(runAgenticLoopRag.mock.calls[0]?.[0].selectLlm).toBeDefined();
     expect(text).toContain('búsqueda semántica y respuestas con fuentes');
     expect(text).toContain('Selecciona un proveedor');
-    expect(text).toContain('\u001B[32m1\u001B[0m. anthropic');
-    expect(text).toContain('\u001B[32m2\u001B[0m. openai');
+    expect(text).toContain('1. anthropic');
+    expect(text).toContain('2. openai');
     expect(text).toContain('Fuentes: no se recuperaron fragmentos documentales.');
     expect(text).toContain('Ingesta RAG completada: 3 documentos, 7 fragmentos indexados.');
     expect(text).toContain('Requests sesión: 0');

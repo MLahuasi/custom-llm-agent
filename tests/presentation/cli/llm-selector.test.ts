@@ -80,7 +80,7 @@ describe('CLI LLM selector', () => {
 
   it('returns the selected provider and model in order', async () => {
     const input = new PassThrough();
-    const output = new PassThrough();
+    const output = Object.assign(new PassThrough(), { isTTY: true });
     const promise = runLlmSelector({
       selector: createSelector() as never,
       input,
@@ -111,7 +111,7 @@ describe('CLI LLM selector', () => {
 
   it('restricts provider options when an allowlist is configured', async () => {
     const input = new PassThrough();
-    const output = new PassThrough();
+    const output = Object.assign(new PassThrough(), { isTTY: true });
     const promise = runLlmSelector({
       selector: createSelector() as never,
       input,
@@ -160,6 +160,7 @@ describe('CLI LLM selector', () => {
     expect(rendered).toContain('text-embedding-3-small');
     expect(rendered).toContain('text-embedding-3-large');
     expect(rendered).not.toContain('gpt-mini');
+    expect(rendered).not.toContain('\u001B[');
   });
 
   it('returns null when the user cancels', async () => {

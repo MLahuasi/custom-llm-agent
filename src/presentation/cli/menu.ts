@@ -61,6 +61,7 @@ import { ChatCliInteraction } from './chat.js';
 import { AgenticLoopCliInteraction } from './agentic-loop.js';
 import { AgenticLoopRagCliInteraction } from './agentic-loop-rag.js';
 import { runOrchestrateLlmMenu } from './orchestrate-llms/index.js';
+import type { DevAssistantMenuRunner } from './dev-assistant.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -150,6 +151,7 @@ export interface MenuDependencies {
   readonly runAgenticLoopRag?: (
     interaction: AgenticLoopRagInteractionPort,
   ) => Promise<AgenticLoopRagResult>;
+  readonly runDevAssistant?: DevAssistantMenuRunner;
   readonly simpleCallUseCase?: SimpleCallUseCase;
   readonly systemPromptUseCase?: SystemPromptUseCase;
   readonly streamingResponseUseCase?: StreamingResponseUseCase;

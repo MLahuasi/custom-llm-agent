@@ -82,6 +82,14 @@ export {
   type AgenticLoopRagCliInteractionDependencies,
 } from './cli/index.js';
 export {
+  DevAssistantCliInteraction,
+  runDevAssistantMenu,
+  type DevAssistantCliDependencies,
+  type DevAssistantCliResult,
+  type DevAssistantCliSession,
+  type DevAssistantMenuRunner,
+} from './cli/index.js';
+export {
   OrchestrateLlmCliInteraction,
   runOrchestrateLlmMenu,
   type OrchestrateLlmCliInteractionDependencies,
