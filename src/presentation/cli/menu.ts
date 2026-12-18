@@ -132,6 +132,11 @@ export const MENU_OPTIONS: readonly MenuOption[] = Object.freeze([
   },
   {
     value: '11',
+    label: 'Dev Assistant',
+    description: '🧰 Asistente de desarrollo con exploración de código, documentación e issues locales.',
+  },
+  {
+    value: '12',
     label: 'Mantenimiento: catálogo LLM',
     description: '📦 Previsualizar e importar el catálogo LLM desde CSV.',
   },
@@ -234,6 +239,40 @@ export async function runMenu(
       );
 
       if (selection === '11') {
+        if (
+          !dependencies.runDevAssistant ||
+          !dependencies.selector ||
+          !dependencies.limiter ||
+          !dependencies.tracker
+        ) {
+          output.write(`${cliOperationUnavailableMessage('Dev Assistant')}\n`);
+          continue;
+        }
+
+        try {
+          const result = await dependencies.runDevAssistant({
+            selector: dependencies.selector,
+            readline,
+            limiter: dependencies.limiter,
+            tracker: dependencies.tracker,
+            output,
+          });
+          if (result.status === 'closed') {
+            return;
+          }
+          printSessionUsage(dependencies, output);
+        } catch (error: unknown) {
+          // Keep deferred RAG setup and scenario failures inside the shared menu.
+          handleError(error);
+          output.write(`${cliOperationFailedMessage('Dev Assistant')}\n`);
+          if (error instanceof AppError) {
+            output.write(`Código: ${error.code}\n`);
+          }
+        }
+        continue;
+      }
+
+      if (selection === '12') {
         if (!dependencies.catalogMaintenance) {
           output.write(`${cliOperationUnavailableMessage('El mantenimiento del catálogo')}\n`);
           continue;
@@ -596,6 +635,9 @@ function writeMainMenu(output: Writable): void {
   output.write('\u001B[36m╚══════════════════════════╝\u001B[0m\n');
   output.write('\n\u001B[38;5;208mSeleccione un caso de uso:\u001B[0m\n\n');
   for (const option of MENU_OPTIONS) {
+    if (option.value === '12') {
+      output.write('\u001B[90m────────────────────────────────────────\u001B[0m\n');
+    }
     output.write(`\u001B[32m${option.value}\u001B[0m. ${option.label}\n`);
   }
   output.write('\u001B[90m────────────────────────────────────────\u001B[0m\n');
