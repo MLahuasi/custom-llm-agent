@@ -13,3 +13,7 @@ export type {
   ComparisonInteractionPort,
   ComparisonModelRole,
 } from './comparison-interaction.port.js';
+export type {
+  EvaluationInteractionPort,
+  EvaluationModelRole,
+} from './evaluation-interaction.port.js';

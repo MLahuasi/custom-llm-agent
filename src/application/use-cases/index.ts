@@ -54,10 +54,13 @@ export {
   COMPARISON_QUESTION_PROMPT,
   DYNAMIC_ROUTER_PROMPT,
   EVALUATION_GREETING,
+  INVALID_EVALUATION_FEEDBACK,
   parseAutomaticEvaluation,
   parseComparisonRanking,
   parseOrchestratedTaskCategory,
   ComparisonUseCase,
   type ComparisonCompletedCall,
   type ComparisonUseCaseResult,
+  AutomaticEvaluationUseCase,
+  type EvaluationUseCaseResult,
 } from './orchestrate-llms/index.js';

@@ -57,6 +57,10 @@ El campo is_acceptable debe ser booleano y feedback debe ser una cadena.
 No incluyas texto adicional ni Markdown.
 `.trim();
 
+/** Fixed feedback used when the evaluator response cannot be parsed. */
+export const INVALID_EVALUATION_FEEDBACK =
+  'La evaluación no devolvió el formato esperado; revisa la respuesta y respeta las instrucciones y la información de referencia.';
+
 /** Prompt used for Bilbo's single correction after an evaluation rejection. */
 export const BILBO_CORRECTION_PROMPT = `
 Revisa tu respuesta anterior usando el feedback del evaluador y responde de nuevo

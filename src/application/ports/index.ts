@@ -68,3 +68,7 @@ export type {
   ComparisonInteractionPort,
   ComparisonModelRole,
 } from './orchestrate-llms/index.js';
+export type {
+  EvaluationInteractionPort,
+  EvaluationModelRole,
+} from './orchestrate-llms/index.js';
