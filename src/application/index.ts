@@ -49,6 +49,19 @@ export type {
   RagIngestResult,
   RagSearchResult,
 } from './ports/index.js';
+export type {
+  AutomaticEvaluation,
+  ComparisonCompetitor,
+  ComparisonCompetitorResult,
+  ComparisonInteractionPort,
+  ComparisonModelRole,
+  ComparisonModelSelections,
+  ComparisonRanking,
+  ComparisonRankingEntry,
+  DynamicModelSelections,
+  EvaluationModelSelections,
+  OrchestratedTaskCategory,
+} from './ports/index.js';
 export {
   ImportLlmCatalogUseCase,
   type ImportLlmCatalogRequest,
@@ -95,6 +108,22 @@ export {
   RAG_SYSTEM_PROMPT,
   buildRagPrompt,
   type AgenticLoopRagResult,
+} from './use-cases/index.js';
+export {
+  AUTOMATIC_EVALUATOR_PROMPT,
+  BILBO_CORRECTION_PROMPT,
+  BILBO_RESPONDER_PROMPT,
+  COMPARISON_ANSWER_INSTRUCTION,
+  COMPARISON_JUDGE_PROMPT,
+  COMPARISON_QUESTION_PROMPT,
+  DYNAMIC_ROUTER_PROMPT,
+  EVALUATION_GREETING,
+  parseAutomaticEvaluation,
+  parseComparisonRanking,
+  parseOrchestratedTaskCategory,
+  ComparisonUseCase,
+  type ComparisonCompletedCall,
+  type ComparisonUseCaseResult,
 } from './use-cases/index.js';
 
 export {

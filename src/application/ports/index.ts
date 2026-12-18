@@ -64,3 +64,7 @@ export type {
   EvaluationModelSelections,
   OrchestratedTaskCategory,
 } from './orchestrate-llms/index.js';
+export type {
+  ComparisonInteractionPort,
+  ComparisonModelRole,
+} from './orchestrate-llms/index.js';

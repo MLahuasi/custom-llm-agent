@@ -1,0 +1,16 @@
+import type { LlmSelection } from '../llm/index.js';
+
+/** Roles that can be configured before a comparison starts. */
+export type ComparisonModelRole =
+  | 'pregunta común'
+  | `competidor ${number}`
+  | 'juez de la comparación';
+
+/** Provides the inputs and model selections needed by the comparison use case. */
+export interface ComparisonInteractionPort {
+  /** Requests a competitor count from the supported range. */
+  selectCompetitorCount(): Promise<number | null>;
+
+  /** Selects one provider and model for the announced comparison role. */
+  selectModel(role: ComparisonModelRole): Promise<LlmSelection | null>;
+}

@@ -57,4 +57,7 @@ export {
   parseAutomaticEvaluation,
   parseComparisonRanking,
   parseOrchestratedTaskCategory,
+  ComparisonUseCase,
+  type ComparisonCompletedCall,
+  type ComparisonUseCaseResult,
 } from './orchestrate-llms/index.js';

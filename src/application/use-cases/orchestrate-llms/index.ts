@@ -13,3 +13,8 @@ export {
   parseComparisonRanking,
   parseOrchestratedTaskCategory,
 } from './response-validators.js';
+export {
+  ComparisonUseCase,
+  type ComparisonCompletedCall,
+  type ComparisonUseCaseResult,
+} from './comparison.use-case.js';
