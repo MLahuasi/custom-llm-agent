@@ -139,7 +139,7 @@ describe('CLI menu', () => {
     const text = output.read()?.toString() ?? '';
     expect(text).toContain('\u001B[32m3\u001B[0m. System Prompt');
     expect(text).toContain('La respuesta depende del LLM y modelo seleccionados.');
-    expect(text).toContain('\u001B[36m╔');
+    expect(text).toContain('\u001B[35m╔');
     expect(text).toContain('Caso seleccionado: System Prompt');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
   });

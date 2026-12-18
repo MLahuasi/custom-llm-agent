@@ -11,7 +11,7 @@ export type DisplayWrite = (message: string) => void;
 export type TerminalOutput = Writable & { readonly isTTY?: boolean };
 
 const ANSI_RESET = '\u001B[0m';
-const ANSI_CYAN = '\u001B[36m';
+const ANSI_PURPLE = '\u001B[35m';
 
 /** Clears the visible terminal area without changing its scrollback history.
  *
@@ -27,7 +27,7 @@ export function clearTerminal(output: TerminalOutput): void {
   clearScreenDown(output);
 }
 
-/** Writes a centered cyan heading, separator, and its description.
+/** Writes a centered purple use-case heading, separator, and its description.
  *
  * @param title Heading text displayed inside the border.
  * @param description Short explanation shown below the heading.
@@ -44,7 +44,7 @@ export function writeCliHeader(
 
   // Keep the heading's three-line frame sized to its displayed title.
   write(`${'-'.repeat(50)}\n`);
-  write(`${ANSI_CYAN}╔${border}╗\n`);
+  write(`${ANSI_PURPLE}╔${border}╗\n`);
   write(`║${heading}║\n`);
   write(`╚${border}╝${ANSI_RESET}\n\n\n`);
   write(`${description}\n`);

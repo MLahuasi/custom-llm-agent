@@ -38,7 +38,7 @@ describe('CLI display utilities', () => {
     expect(redirected.text()).toBe('');
   });
 
-  it('writes a 50-character separator and a centered cyan header', () => {
+  it('writes a 50-character separator and a centered purple use-case header', () => {
     const lines: string[] = [];
 
     writeCliHeader('Simple Call', 'Descripción breve.', (line) => {
@@ -46,7 +46,7 @@ describe('CLI display utilities', () => {
     });
 
     expect(lines[0]).toBe(`${'-'.repeat(50)}\n`);
-    expect(lines.join('')).toContain('\u001B[36m╔═════════════╗');
+    expect(lines.join('')).toContain('\u001B[35m╔═════════════╗');
     expect(lines.join('')).toContain('║ Simple Call ║');
     expect(lines.join('')).toContain(`╚═════════════╝\u001B[0m\n\n\nDescripción breve.\n`);
   });
