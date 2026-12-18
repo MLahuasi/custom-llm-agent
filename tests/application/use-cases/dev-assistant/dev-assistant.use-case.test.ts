@@ -29,7 +29,7 @@ function createInteraction(overrides: {
     writeChunk: vi.fn(),
     writeNotice: vi.fn(),
     writeGuardrailRejection: vi.fn(),
-    confirmIssue: vi.fn(async () => ({ status: 'cancelled' })),
+    confirmIssue: vi.fn(async () => ({ status: 'cancelled' as const })),
     writeIssueCreated: vi.fn(),
     writeToolsUsed: vi.fn(),
     writeStats: vi.fn(),
