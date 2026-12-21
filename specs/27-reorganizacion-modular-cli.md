@@ -120,28 +120,28 @@ Cada paso debe dejar el sistema compilable y funcional, con las pruebas correspo
 
 ## Criterios de aceptación
 
-- [ ] `menu.ts` no contiene la ejecución específica de las opciones.
-- [ ] Cada opción tiene una función independiente en `items/<caso>/item.ts`.
-- [ ] Las funciones se invocan explícitamente desde `menu.ts`, sin registro de manejadores.
-- [ ] Las interacciones y submenús están agrupados por caso de uso.
-- [ ] Los componentes compartidos indicados residen en `utils/` y sus consumidores los reutilizan.
-- [ ] No quedan definiciones duplicadas de colores ni generadores equivalentes de cabeceras.
-- [ ] Las opciones 1–12 y `0` conservan numeración, orden y textos.
-- [ ] La opción 9 continúa provisional.
-- [ ] Los selectores conservan proveedores, modelos, filtros, precios y cancelaciones.
-- [ ] La salida TTY conserva los estilos existentes.
-- [ ] La salida no TTY no contiene secuencias ANSI ni controles de limpieza.
-- [ ] No se añaden limpiezas al volver, cancelar, introducir opciones inválidas o navegar por submenús.
-- [ ] Se mantiene un único readline compartido durante la sesión del menú.
-- [ ] `0`, Ctrl+C, EOF y cierre de interfaz terminan limpiamente.
-- [ ] El streaming emite cada chunk una vez y conserva la salida parcial ante errores.
-- [ ] Se mantienen comandos, historial confirmado, rechazos y presentación de métricas.
-- [ ] Limiter y tracker conservan sus instancias y estado entre opciones, incluida la política específica de Dev Assistant.
-- [ ] La inicialización diferida y el cierre de recursos RAG mantienen su comportamiento.
-- [ ] Se conservan los símbolos públicos, sin archivos puente en las ubicaciones antiguas.
-- [ ] Todos los directorios de producción tienen barrels explícitos y los imports respetan las fronteras de capa.
-- [ ] Las pruebas sin red cubren navegación, cancelaciones, errores, cierre y presentación TTY/no TTY.
-- [ ] `npm run build`, `npm run typecheck` y `npm test` finalizan correctamente.
+- [x] `menu.ts` no contiene la ejecución específica de las opciones.
+- [x] Cada opción tiene una función independiente en `items/<caso>/item.ts`.
+- [x] Las funciones se invocan explícitamente desde `menu.ts`, sin registro de manejadores.
+- [x] Las interacciones y submenús están agrupados por caso de uso.
+- [x] Los componentes compartidos indicados residen en `utils/` y sus consumidores los reutilizan.
+- [x] No quedan definiciones duplicadas de colores ni generadores equivalentes de cabeceras.
+- [x] Las opciones 1–12 y `0` conservan numeración, orden y textos.
+- [x] La opción 9 continúa provisional.
+- [x] Los selectores conservan proveedores, modelos, filtros, precios y cancelaciones.
+- [x] La salida TTY conserva los estilos existentes.
+- [x] La salida no TTY no contiene secuencias ANSI ni controles de limpieza.
+- [x] No se añaden limpiezas al volver, cancelar, introducir opciones inválidas o navegar por submenús.
+- [x] Se mantiene un único readline compartido durante la sesión del menú.
+- [x] `0`, Ctrl+C, EOF y cierre de interfaz terminan limpiamente.
+- [x] El streaming emite cada chunk una vez y conserva la salida parcial ante errores.
+- [x] Se mantienen comandos, historial confirmado, rechazos y presentación de métricas.
+- [x] Limiter y tracker conservan sus instancias y estado entre opciones, incluida la política específica de Dev Assistant.
+- [x] La inicialización diferida y el cierre de recursos RAG mantienen su comportamiento.
+- [x] Se conservan los símbolos públicos, sin archivos puente en las ubicaciones antiguas.
+- [x] Todos los directorios de producción tienen barrels explícitos y los imports respetan las fronteras de capa.
+- [x] Las pruebas sin red cubren navegación, cancelaciones, errores, cierre y presentación TTY/no TTY.
+- [x] `npm run build`, `npm run typecheck` y `npm test` finalizan correctamente.
 
 ## Decisiones
 
@@ -172,15 +172,3 @@ Cada paso debe dejar el sistema compilable y funcional, con las pruebas correspo
 - Refactorizaciones ajenas a la reorganización aprobada.
 
 ---
-
-Plan:
-
-1. Añadir pruebas de caracterización.
-2. Trasladar helpers a utils/.
-3. Centralizar colores y cabeceras; aplicar ANSI solo en TTY.
-4. Extraer operaciones repetidas de entrada.
-5. Extraer opciones 1–5.
-6. Extraer Chat, Agentic Loop, RAG y la opción 9 provisional.
-7. Extraer Orchestrate LLMs, Dev Assistant y mantenimiento.
-8. Retirar rutas antiguas y actualizar barrels.
-9. Actualizar documentación y referencias afectadas.
