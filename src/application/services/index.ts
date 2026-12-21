@@ -62,6 +62,7 @@ export type {
 
 export {
   CustomToolRegistryService,
+  RegistryToolExecutor,
   createToolBinding,
   CREATE_ISSUE_DEFINITION,
   createIssueTool,

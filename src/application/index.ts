@@ -179,6 +179,7 @@ export {
   validateConversationPrompt,
   validateConversationTurnOptions,
   CustomToolRegistryService,
+  RegistryToolExecutor,
   createToolBinding,
   CREATE_ISSUE_DEFINITION,
   createIssueTool,

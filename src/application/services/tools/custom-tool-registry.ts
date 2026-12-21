@@ -5,11 +5,11 @@ import type {
 } from "../../ports/index.js";
 import { executeToolCalls } from "../llm/index.js";
 import {
-  CUSTOM_TOOL_ERROR_CODES,
   customToolDuplicateNameError,
   customToolInvalidConfigurationError,
 } from "../../../shared/index.js";
 import type { CustomTool, CustomToolRegistry } from "./contracts.js";
+import { RegistryToolExecutor } from "./registry-tool-executor.js";
 
 /** Immutable registry that composes neutral definitions with custom handlers. */
 export class CustomToolRegistryService implements CustomToolRegistry {
@@ -42,45 +42,6 @@ export class CustomToolRegistryService implements CustomToolRegistry {
   }
 }
 
-/** Executes one registered tool and reuses the shared multi-call policy. */
-class RegistryToolExecutor implements LlmToolExecutor {
-  private readonly handlers: ReadonlyMap<string, CustomTool>;
-
-  /**
-   * Creates an executor over an immutable handler map.
-   *
-   * @param handlers Registered handlers keyed by neutral tool name.
-   */
-  public constructor(handlers: ReadonlyMap<string, CustomTool>) {
-    this.handlers = handlers;
-  }
-
-  /**
-   * Delegates one call to its registered handler.
-   *
-   * @param call Provider-neutral tool call.
-   * @returns Handler output or a safe serialized error.
-   */
-  public async execute(call: LlmToolCall): Promise<unknown> {
-    // Validate the runtime shape because provider payloads are untrusted.
-    if (!isToolCall(call) || !isArgumentsObject(call.arguments)) {
-      return serializeRegistryFailure(CUSTOM_TOOL_ERROR_CODES.invalidCall);
-    }
-
-    const tool = this.handlers.get(call.name);
-    if (tool === undefined) {
-      return serializeRegistryFailure(CUSTOM_TOOL_ERROR_CODES.unknownTool);
-    }
-
-    // Let the registered handler produce its neutral, model-facing result.
-    try {
-      return await tool.execute(call);
-    } catch {
-      return serializeRegistryFailure(CUSTOM_TOOL_ERROR_CODES.executionFailed);
-    }
-  }
-}
-
 /** Checks that a value has the custom-tool shape required by composition. */
 function isCustomTool(value: unknown): value is CustomTool {
   if (!isRecord(value) || !isRecord(value.definition)) {
@@ -93,31 +54,6 @@ function isCustomTool(value: unknown): value is CustomTool {
 }
 
 /**
- * Checks that tool arguments are a non-array object.
- *
- * @param value Candidate arguments.
- * @returns Whether the value is a JSON object shape.
- */
-function isArgumentsObject(value: unknown): value is Record<string, unknown> {
-  return isRecord(value);
-}
-
-/**
- * Checks that a runtime value has the neutral tool-call shape.
- *
- * @param value Candidate provider payload.
- * @returns Whether the value can be used as a neutral tool call.
- */
-function isToolCall(value: unknown): value is LlmToolCall {
-  return (
-    isRecord(value) &&
-    typeof value.id === "string" &&
-    typeof value.name === "string" &&
-    "arguments" in value
-  );
-}
-
-/**
  * Checks that a value is a non-array object.
  *
  * @param value Candidate value.
@@ -125,16 +61,6 @@ function isToolCall(value: unknown): value is LlmToolCall {
  */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/**
- * Serializes a registry error without exposing internal execution details.
- *
- * @param code Safe registry error code.
- * @returns Serialized model-facing error.
- */
-function serializeRegistryFailure(code: string): string {
-  return JSON.stringify({ success: false, error: { code } });
 }
 
 /**
