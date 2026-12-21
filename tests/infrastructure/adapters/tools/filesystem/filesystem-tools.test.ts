@@ -86,11 +86,19 @@ describe('filesystem custom tools', () => {
     expect(SEARCH_FILE_CONTENT_DEFINITION.inputSchema).toMatchObject({
       required: ['searchText'],
       additionalProperties: false,
+      properties: {
+        path: {
+          description: expect.stringContaining('do not prefix with src'),
+        },
+      },
     });
-    expect(SEARCH_FILE_CONTENT_DEFINITION.inputSchema.properties.path.description)
-      .toContain('do not prefix with src');
-    expect(READ_FILE_DEFINITION.inputSchema.properties.file_path.description)
-      .toContain('do not prefix with src/');
+    expect(READ_FILE_DEFINITION.inputSchema).toMatchObject({
+      properties: {
+        file_path: {
+          description: expect.stringContaining('do not prefix with src/'),
+        },
+      },
+    });
   });
 
   it('lists visible files and filters by extension', async () => {
