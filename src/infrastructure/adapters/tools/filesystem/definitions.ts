@@ -12,8 +12,9 @@ import type {
   ListFilesResult,
   ReadFileArguments,
   ReadFileResult,
+  SearchFileContentArguments,
+  SearchFileContentResult,
 } from "./contracts.js";
-import { FileSystemToolActions } from "./filesystem-tool-actions.js";
 
 /** Neutral definition for the visible-file listing tool. */
 export const LIST_FILES_DEFINITION: LlmToolDefinition = Object.freeze({
@@ -122,12 +123,43 @@ export function createReadFileTool(
  * @returns A neutral custom tool for searching file contents.
  */
 export function createSearchFileContentTool(
-  actions: FileSystemToolActions,
+  action: ToolAction<SearchFileContentArguments, SearchFileContentResult>,
 ): CustomTool {
-  return {
+  return bindTool({
     definition: SEARCH_FILE_CONTENT_DEFINITION,
-    execute: (call) => actions.searchFileContent(call),
-  };
+    action,
+    parse(value) {
+      if (
+        !isRecord(value) ||
+        Object.keys(value).some((key) => !["searchText", "path"].includes(key))
+      ) {
+        return null;
+      }
+      const searchText = value.searchText;
+      const path = value.path;
+      if (
+        typeof searchText !== "string" ||
+        searchText.length === 0 ||
+        (path !== undefined && typeof path !== "string")
+      ) {
+        return null;
+      }
+      return {
+        searchText,
+        ...(path === undefined ? {} : { path }),
+      };
+    },
+    serialize(result) {
+      return JSON.stringify(result);
+    },
+    invalidArguments() {
+      return JSON.stringify({
+        success: false,
+        operation: "search_file_content",
+        error: { code: CUSTOM_TOOL_ERROR_CODES.invalidArguments },
+      });
+    },
+  });
 }
 
 /**

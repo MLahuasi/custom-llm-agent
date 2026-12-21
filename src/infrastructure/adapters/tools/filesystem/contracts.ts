@@ -75,3 +75,41 @@ export type ReadFileResult =
       readonly operation: 'read_file';
       readonly error: { readonly code: string };
     };
+
+/** Parsed content-search query and optional root-relative path. */
+export interface SearchFileContentArguments {
+  /** Non-empty text to locate in visible files. */
+  readonly searchText: string;
+  /** Optional file or directory path relative to the configured root. */
+  readonly path?: string;
+}
+
+/** One matching line with its bounded surrounding context. */
+export interface SearchFileContentMatch {
+  /** Root-relative path of the matching file. */
+  readonly filePath: string;
+  /** One-based line number containing the match. */
+  readonly line: number;
+  /** Complete matching line. */
+  readonly text: string;
+  /** Bounded lines immediately before and after the match. */
+  readonly context: {
+    readonly before: string[];
+    readonly after: string[];
+  };
+}
+
+/** Typed result returned by search_file_content before serialization. */
+export type SearchFileContentResult =
+  | {
+      readonly success: true;
+      readonly operation: 'search_file_content';
+      readonly searchText: string;
+      readonly matches: SearchFileContentMatch[];
+      readonly truncated: boolean;
+    }
+  | {
+      readonly success: false;
+      readonly operation: 'search_file_content';
+      readonly error: { readonly code: string };
+    };

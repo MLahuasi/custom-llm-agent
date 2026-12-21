@@ -5,6 +5,7 @@ import { FileSystemToolActions } from './filesystem-tool-actions.js';
 import { FindFileAction } from './find-file.action.js';
 import { ListFilesAction } from './list-files.action.js';
 import { ReadFileAction } from './read-file.action.js';
+import { SearchFileContentAction } from './search-file-content.action.js';
 import {
   createFindFileTool,
   createListFilesTool,
@@ -27,7 +28,9 @@ export function createFileSystemToolRegistry(
     createListFilesTool(new ListFilesAction(actions.context)),
     createFindFileTool(new FindFileAction(actions.context)),
     createReadFileTool(new ReadFileAction(actions.context)),
-    createSearchFileContentTool(actions),
+    createSearchFileContentTool(
+      new SearchFileContentAction(actions.context),
+    ),
   ];
 
   // Delegate registration, duplicate validation and execution to application.
