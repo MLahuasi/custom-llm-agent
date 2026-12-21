@@ -2,6 +2,7 @@ import type { CustomToolRegistry } from '../../../../application/index.js';
 import { CustomToolRegistryService as RegistryService } from '../../../../application/index.js';
 import type { FileToolOptions } from './contracts.js';
 import { FileSystemToolActions } from './filesystem-tool-actions.js';
+import { FindFileAction } from './find-file.action.js';
 import { ListFilesAction } from './list-files.action.js';
 import {
   createFindFileTool,
@@ -23,7 +24,7 @@ export function createFileSystemToolRegistry(
   const actions = new FileSystemToolActions(options);
   const tools = [
     createListFilesTool(new ListFilesAction(actions.context)),
-    createFindFileTool(actions),
+    createFindFileTool(new FindFileAction(actions.context)),
     createReadFileTool(actions),
     createSearchFileContentTool(actions),
   ];

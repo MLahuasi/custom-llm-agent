@@ -26,6 +26,7 @@ export {
   FIND_FILE_DEFINITION,
   FileSystemToolActions,
   FileSystemToolContext,
+  FindFileAction,
   ListFilesAction,
   LIST_FILES_DEFINITION,
   READ_FILE_DEFINITION,
@@ -37,6 +38,8 @@ export {
 } from './tools/index.js';
 export type {
   FileToolOptions,
+  FindFileArguments,
+  FindFileResult,
   ListFilesArguments,
   ListFilesResult,
 } from './tools/index.js';

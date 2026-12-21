@@ -2,10 +2,13 @@ export {
   EXCLUDED_DIRECTORY_NAMES,
   FileSystemToolActions,
   FileSystemToolContext,
+  FindFileAction,
   ListFilesAction,
 } from './filesystem/index.js';
 export type {
   FileToolOptions,
+  FindFileArguments,
+  FindFileResult,
   ListFilesArguments,
   ListFilesResult,
 } from './filesystem/index.js';

@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   FIND_FILE_DEFINITION,
+  FindFileAction,
   FileSystemToolActions,
   LIST_FILES_DEFINITION,
   ListFilesAction,
@@ -58,6 +59,11 @@ function parseResult(value: unknown): Record<string, any> {
     throw new TypeError('Expected a serialized filesystem result.');
   }
   return JSON.parse(value) as Record<string, any>;
+}
+
+/** Creates the composed find_file adapter over shared filesystem context. */
+function findFileTool(actions: FileSystemToolActions) {
+  return createFindFileTool(new FindFileAction(actions.context));
 }
 
 afterEach(async () => {
@@ -130,7 +136,11 @@ describe('filesystem custom tools', () => {
       contextLines: 1,
     });
 
-    const result = parseResult(await actions.findFile(toolCall('find_file', { file_name: 'target.txt' })));
+    const result = parseResult(
+      await findFileTool(actions).execute(
+        toolCall('find_file', { file_name: 'target.txt' }),
+      ),
+    );
     expect(result).toMatchObject({ success: true, files: ['nested/target.txt'] });
   });
 
@@ -209,7 +219,7 @@ describe('filesystem custom tools', () => {
       ),
     );
     const invalid = parseResult(
-      await actions.findFile(
+      await findFileTool(actions).execute(
         toolCall('find_file', { file_name: '../alpha.txt' }),
       ),
     );
@@ -242,7 +252,11 @@ describe('filesystem custom tools', () => {
         toolCall('list_files', { path: 42 }),
       ),
     );
-    const find = parseResult(await actions.findFile(toolCall('find_file', { file_name: '' })));
+    const find = parseResult(
+      await findFileTool(actions).execute(
+        toolCall('find_file', { file_name: '' }),
+      ),
+    );
     const read = parseResult(await actions.readFile(toolCall('read_file', { file_path: '../missing' })));
     const search = parseResult(await actions.searchFileContent(toolCall('search_file_content', { searchText: '' })));
 
@@ -293,10 +307,12 @@ describe('filesystem custom tools', () => {
       createListFilesTool(new ListFilesAction(actions.context)).execute(
         toolCall('list_files', { path: outsidePath }),
       ),
-      actions.findFile(toolCall('find_file', {
-        file_name: 'secret.txt',
-        path: outsidePath,
-      })),
+      findFileTool(actions).execute(
+        toolCall('find_file', {
+          file_name: 'secret.txt',
+          path: outsidePath,
+        }),
+      ),
       actions.readFile(toolCall('read_file', {
         file_path: `${outsidePath}/secret.txt`,
       })),
@@ -336,10 +352,12 @@ describe('filesystem custom tools', () => {
       createListFilesTool(new ListFilesAction(actions.context)).execute(
         toolCall('list_files', { path: 'external-link' }),
       ),
-      actions.findFile(toolCall('find_file', {
-        file_name: 'secret.txt',
-        path: 'external-link',
-      })),
+      findFileTool(actions).execute(
+        toolCall('find_file', {
+          file_name: 'secret.txt',
+          path: 'external-link',
+        }),
+      ),
       actions.readFile(toolCall('read_file', {
         file_path: 'external-link/secret.txt',
       })),
@@ -378,12 +396,16 @@ describe('filesystem custom tools', () => {
     const generated = parseResult(await actions.searchFileContent(
       toolCall('search_file_content', { searchText: 'needle', path: 'dist' }),
     ));
-    const build = parseResult(await actions.findFile(
-      toolCall('find_file', { file_name: 'output.js', path: 'build' }),
-    ));
-    const coverage = parseResult(await actions.findFile(
-      toolCall('find_file', { file_name: 'report.txt', path: 'coverage' }),
-    ));
+    const build = parseResult(
+      await findFileTool(actions).execute(
+        toolCall('find_file', { file_name: 'output.js', path: 'build' }),
+      ),
+    );
+    const coverage = parseResult(
+      await findFileTool(actions).execute(
+        toolCall('find_file', { file_name: 'report.txt', path: 'coverage' }),
+      ),
+    );
 
     expect(hidden.success).toBe(false);
     expect(dependency.success).toBe(false);
@@ -409,7 +431,13 @@ describe('filesystem custom tools', () => {
         ),
       ).success,
     ).toBe(true);
-    expect(parseResult(await createFindFileTool(actions).execute(toolCall('find_file', { file_name: 'visible.ts' }))).success).toBe(true);
+    expect(
+      parseResult(
+        await findFileTool(actions).execute(
+          toolCall('find_file', { file_name: 'visible.ts' }),
+        ),
+      ).success,
+    ).toBe(true);
     expect(parseResult(await createReadFileTool(actions).execute(toolCall('read_file', { file_path: 'visible.ts' }))).success).toBe(true);
     expect(parseResult(await createSearchFileContentTool(actions).execute(toolCall('search_file_content', { searchText: 'needle' }))).success).toBe(true);
   });

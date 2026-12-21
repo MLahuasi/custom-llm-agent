@@ -33,3 +33,25 @@ export type ListFilesResult =
       readonly operation: 'list_files';
       readonly error: { readonly code: string };
     };
+
+/** Parsed exact-name search arguments accepted by find_file. */
+export interface FindFileArguments {
+  /** Exact basename to match. */
+  readonly fileName: string;
+  /** Optional starting directory relative to the configured root. */
+  readonly path?: string;
+}
+
+/** Typed result returned by find_file before model-facing serialization. */
+export type FindFileResult =
+  | {
+      readonly success: true;
+      readonly operation: 'find_file';
+      readonly files: string[];
+      readonly truncated: boolean;
+    }
+  | {
+      readonly success: false;
+      readonly operation: 'find_file';
+      readonly error: { readonly code: string };
+    };

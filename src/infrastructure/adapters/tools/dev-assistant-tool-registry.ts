@@ -12,6 +12,7 @@ import {
 import type { FileToolOptions } from './filesystem/index.js';
 import {
   FileSystemToolActions,
+  FindFileAction,
   ListFilesAction,
 } from './filesystem/index.js';
 import {
@@ -45,7 +46,7 @@ export function createDevAssistantToolRegistry(
   const actions = new FileSystemToolActions(options.filesystem);
   const tools: CustomTool[] = [
     createListFilesTool(new ListFilesAction(actions.context)),
-    createFindFileTool(actions),
+    createFindFileTool(new FindFileAction(actions.context)),
     createReadFileTool(actions),
     createSearchFileContentTool(actions),
     createSearchDocsTool({

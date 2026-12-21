@@ -5,7 +5,12 @@ import type {
 } from "../../../../application/index.js";
 import { createToolBinding as bindTool } from "../../../../application/index.js";
 import { CUSTOM_TOOL_ERROR_CODES, isRecord } from "../../../../shared/index.js";
-import type { ListFilesArguments, ListFilesResult } from "./contracts.js";
+import type {
+  FindFileArguments,
+  FindFileResult,
+  ListFilesArguments,
+  ListFilesResult,
+} from "./contracts.js";
 import { FileSystemToolActions } from "./filesystem-tool-actions.js";
 
 /** Neutral definition for the visible-file listing tool. */
@@ -105,11 +110,46 @@ export function createSearchFileContentTool(
  * @param actions Filesystem actions bounded by the composed project root.
  * @returns A neutral custom tool for finding files.
  */
-export function createFindFileTool(actions: FileSystemToolActions): CustomTool {
-  return {
+export function createFindFileTool(
+  action: ToolAction<FindFileArguments, FindFileResult>,
+): CustomTool {
+  return bindTool({
     definition: FIND_FILE_DEFINITION,
-    execute: (call) => actions.findFile(call),
-  };
+    action,
+    parse(value) {
+      if (
+        !isRecord(value) ||
+        Object.keys(value).some((key) => !["file_name", "path"].includes(key))
+      ) {
+        return null;
+      }
+      const fileName = value.file_name;
+      const path = value.path;
+      if (
+        typeof fileName !== "string" ||
+        fileName.trim().length === 0 ||
+        fileName.includes("/") ||
+        fileName.includes("\\") ||
+        (path !== undefined && typeof path !== "string")
+      ) {
+        return null;
+      }
+      return {
+        fileName,
+        ...(path === undefined ? {} : { path }),
+      };
+    },
+    serialize(result) {
+      return JSON.stringify(result);
+    },
+    invalidArguments() {
+      return JSON.stringify({
+        success: false,
+        operation: "find_file",
+        error: { code: CUSTOM_TOOL_ERROR_CODES.invalidArguments },
+      });
+    },
+  });
 }
 
 /**

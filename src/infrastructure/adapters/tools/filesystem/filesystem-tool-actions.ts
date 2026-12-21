@@ -35,95 +35,6 @@ export class FileSystemToolActions {
   }
 
   /**
-   * Finds visible files by exact basename under a safe directory.
-   *
-   * @param call Provider-neutral invocation containing file_name and optional path.
-   * @returns JSON result safe to send back to an LLM.
-   */
-  public async findFile(call: LlmToolCall): Promise<string> {
-    // Validate untrusted arguments before resolving or traversing any path.
-    const argumentsResult = parseFindFileArguments(call?.arguments);
-    if (!argumentsResult.success) {
-      return serializeFailure(
-        "find_file",
-        CUSTOM_TOOL_ERROR_CODES.invalidArguments,
-      );
-    }
-
-    try {
-      // Resolve and validate the starting directory before traversal.
-      const startingDirectory = await this.context.resolveSafePath(
-        argumentsResult.path ?? ".",
-      );
-      if (!(await stat(startingDirectory)).isDirectory()) {
-        return serializeFailure(
-          "find_file",
-          CUSTOM_TOOL_ERROR_CODES.invalidArguments,
-        );
-      }
-
-      // Traverse breadth-first while retaining canonical directories to avoid
-      // repeated work and cycles through internal symlinks.
-      const pendingDirectories = [startingDirectory];
-      const visitedDirectories = new Set<string>();
-      const files: string[] = [];
-      while (
-        pendingDirectories.length > 0 &&
-        files.length < this.context.options.maxFileResults
-      ) {
-        // Read one safe directory and validate every child before using it.
-        const directory = pendingDirectories.shift() as string;
-        if (visitedDirectories.has(directory)) {
-          continue;
-        }
-        visitedDirectories.add(directory);
-        const entries = await readdir(directory, { withFileTypes: true });
-        for (const entry of entries.sort((left, right) =>
-          left.name.localeCompare(right.name),
-        )) {
-          if (this.context.isExcludedEntry(entry.name)) {
-            continue;
-          }
-
-          const entryPath = resolve(directory, entry.name);
-          let safeEntry: string;
-          try {
-            safeEntry = await this.context.resolveSafePath(entryPath);
-          } catch {
-            continue;
-          }
-
-          // Resolve metadata only after the child has passed the root check.
-          const entryStats = await stat(safeEntry);
-          if (entryStats.isDirectory()) {
-            pendingDirectories.push(safeEntry);
-          } else if (
-            entryStats.isFile() &&
-            entry.name === argumentsResult.fileName
-          ) {
-            files.push(await this.context.toPublicPath(safeEntry));
-            if (files.length >= this.context.options.maxFileResults) {
-              break;
-            }
-          }
-        }
-      }
-
-      return JSON.stringify({
-        success: true,
-        operation: "find_file",
-        files,
-        truncated: files.length >= this.context.options.maxFileResults,
-      });
-    } catch {
-      return serializeFailure(
-        "find_file",
-        CUSTOM_TOOL_ERROR_CODES.executionFailed,
-      );
-    }
-  }
-
-  /**
    * Reads one safe UTF-8 file after checking its size and file type.
    *
    * @param call Provider-neutral invocation containing file_path.
@@ -253,35 +164,6 @@ export class FileSystemToolActions {
     }
   }
 
-}
-
-/**
- * Validates find_file arguments without touching the filesystem.
- *
- * @param argumentsValue Untrusted tool arguments.
- * @returns Parsed arguments or a validation failure.
- */
-function parseFindFileArguments(
-  argumentsValue: unknown,
-): { success: true; fileName: string; path?: string } | { success: false } {
-  if (
-    !isRecord(argumentsValue) ||
-    !hasOnlyKeys(argumentsValue, ["file_name", "path"])
-  ) {
-    return { success: false };
-  }
-  const fileName = argumentsValue.file_name;
-  const pathValue = argumentsValue.path;
-  if (
-    typeof fileName !== "string" ||
-    fileName.trim().length === 0 ||
-    fileName.includes("/") ||
-    fileName.includes("\\") ||
-    (pathValue !== undefined && typeof pathValue !== "string")
-  ) {
-    return { success: false };
-  }
-  return { success: true, fileName, path: pathValue as string | undefined };
 }
 
 /** A bounded model-facing content match. */
