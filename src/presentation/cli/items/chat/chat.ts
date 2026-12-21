@@ -1,4 +1,4 @@
-import { CLI_COLORS, colorize, readlineQuestionOrNull } from './utils/index.js';
+import { CLI_COLORS, colorize, readlineQuestionOrNull } from '../../utils/index.js';
 import type {
   ChatInteractionPort,
   ConversationStats,
@@ -6,18 +6,18 @@ import type {
   LlmSelectorService,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
-} from '../../application/index.js';
+} from '../../../../application/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
-import { runLlmSelector } from './utils/index.js';
+import { runLlmSelector } from '../../utils/index.js';
 import {
   writeStats as writeConversationStats,
   writeSummary as writeConversationSummary,
   writeUsage as writeGlobalUsage,
-} from './utils/index.js';
-import type { GuardrailResult } from '../../application/index.js';
-import { writeGuardrailRejection as writeGuardrailRejectionBlock } from './utils/index.js';
-import type { TerminalOutput } from './utils/index.js';
+} from '../../utils/index.js';
+import type { GuardrailResult } from '../../../../application/index.js';
+import { writeGuardrailRejection as writeGuardrailRejectionBlock } from '../../utils/index.js';
+import type { TerminalOutput } from '../../utils/index.js';
 
 
 /** Dependencies required by the Chat CLI interaction adapter. */

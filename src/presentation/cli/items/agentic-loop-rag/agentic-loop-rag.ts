@@ -1,33 +1,37 @@
-import { CLI_COLORS, colorize, readlineQuestionOrNull } from './utils/index.js';
+import { CLI_COLORS, colorize, readlineQuestionOrNull } from '../../utils/index.js';
 import type {
-  AgenticLoopInteractionPort,
+  AgenticLoopRagInteractionPort,
   ConversationStats,
   GuardrailResult,
   LlmMessage,
   LlmSelection,
   LlmSelectorService,
-  LlmToolDefinition,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
-} from '../../application/index.js';
+  RagIngestResult,
+  RagSearchResult,
+} from '../../../../application/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
-import { runLlmSelector } from './utils/index.js';
+import { runLlmSelector } from '../../utils/index.js';
 import {
   writeHistory as writeConversationHistory,
   writeStats as writeConversationStats,
   writeSummary as writeConversationSummary,
-  writeTools as writeToolCatalog,
   writeUsage as writeGlobalUsage,
-} from './utils/index.js';
+} from '../../utils/index.js';
 import {
   writeGuardrailRejection as writeGuardrailRejectionBlock,
-} from './utils/index.js';
-import type { TerminalOutput } from './utils/index.js';
+} from '../../utils/index.js';
+import {
+  writeRagIngestResult as writeIngestSummary,
+  writeRagSources as writeSourcesSummary,
+} from '../../utils/index.js';
+import type { TerminalOutput } from '../../utils/index.js';
 
 
-/** Dependencies required by the Agentic Loop CLI interaction adapter. */
-export interface AgenticLoopCliInteractionDependencies {
+/** Dependencies required by the Agentic Loop RAG CLI interaction adapter. */
+export interface AgenticLoopRagCliInteractionDependencies {
   readonly selector: LlmSelectorService;
   readonly readline: ReadlineInterface;
   readonly limiter: LlmUsageLimiterService;
@@ -35,23 +39,25 @@ export interface AgenticLoopCliInteractionDependencies {
   readonly output?: Writable;
 }
 
-/** Adapts the shared CLI session to the Agentic Loop interaction port. */
-export class AgenticLoopCliInteraction implements AgenticLoopInteractionPort {
+/** Adapts the shared CLI session to the Agentic Loop RAG interaction port. */
+export class AgenticLoopRagCliInteraction
+implements AgenticLoopRagInteractionPort {
   private readonly output: TerminalOutput;
 
-  /** Creates an adapter using the menu's shared services and readline.
+  /**
+   * Creates an adapter using the menu's shared services and readline interface.
    *
-   * @param dependencies Selector, usage services, and shared CLI I/O.
+   * @param dependencies Selector, usage services and shared CLI I/O.
    */
   public constructor(
-    private readonly dependencies: AgenticLoopCliInteractionDependencies,
+    private readonly dependencies: AgenticLoopRagCliInteractionDependencies,
   ) {
     this.output = (dependencies.output ?? process.stdout) as TerminalOutput;
   }
 
-  /** Runs the reusable provider and model selector.
+  /** Runs the shared selector over all enabled chat providers.
    *
-   * @returns Selected LLM or null when the interaction is cancelled.
+   * @returns Selected chat model or null when the interaction is cancelled.
    */
   public async selectLlm(): Promise<LlmSelection | null> {
     return runLlmSelector({
@@ -61,43 +67,66 @@ export class AgenticLoopCliInteraction implements AgenticLoopInteractionPort {
     });
   }
 
-  /** Reads one raw input line through the shared menu readline interface.
+  /** Runs the shared selector restricted to OpenAI embedding models.
    *
-   * @returns Input line or null when readline is closed or fails.
+   * @returns Selected OpenAI embedding model or null when the interaction is cancelled.
    */
-  public async readInput(): Promise<string | null> {
-    const prompt = `${this.colorLabel('yo:', CLI_COLORS.green)} `;
-
-    return readlineQuestionOrNull(this.dependencies.readline, prompt);
+  public async selectEmbeddingModel(): Promise<LlmSelection | null> {
+    return runLlmSelector({
+      selector: this.dependencies.selector,
+      readline: this.dependencies.readline,
+      output: this.output,
+      providerFilter: ['openai'],
+      type: 'embedding',
+    });
   }
 
-  /** Announces the commands available during the agent session. */
+  /** Reads one raw input line through the menu's shared readline interface.
+   *
+   * @returns Input line or null when readline closes or fails.
+   */
+  public async readInput(): Promise<string | null> {
+    return readlineQuestionOrNull(
+      this.dependencies.readline,
+      `${this.colorLabel('yo:', CLI_COLORS.green)} `,
+    );
+  }
+
+  /** Announces the commands available during the RAG session. */
   public showCommands(): void {
     this.output.write(
       '\nComandos:\n\n' +
-        `${this.colorCommand('/clear')}: limpia la conversación\n` +
+        `${this.colorCommand('/ingest')}: reconstruye el índice documental\n` +
+        `${this.colorCommand('/clear')}: limpia la conversación local\n` +
         `${this.colorCommand('/stats')}: muestra sus estadísticas\n` +
-        `${this.colorCommand('/tools')}: muestra las herramientas disponibles\n` +
         `${this.colorCommand('/usage')}: muestra el consumo global\n` +
         `${this.colorCommand('/history')}: muestra el historial confirmado\n` +
         `${this.colorCommand('/exit')}: regresa al menú ('/salida' también).\n\n`,
     );
   }
 
-  /** Displays the compact command reminder between completed agent turns. */
+  /** Displays the compact command reminder after a completed RAG answer. */
   public showTurnCommands(): void {
-    const commands = ['/clear', '/stats', '/tools', '/usage', '/history', '/exit']
+    const commands = ['/ingest', '/clear', '/stats', '/usage', '/history', '/exit']
       .map((command) => this.colorLabel(command, CLI_COLORS.green))
       .join('  ');
     this.output.write(`\n\nComandos: ${commands}\n\n`);
   }
 
-  /** Starts presenting a response before streamed chunks arrive.
+  /** Starts presenting the assistant response before streaming begins.
    *
    * @param _question Sanitized question; the adapter does not repeat its contents.
    */
   public beginResponse(_question: string): void {
     this.output.write(`${this.colorLabel('agente:', CLI_COLORS.red)} `);
+  }
+
+  /** Presents unique filenames and sections used for the current answer.
+   *
+   * @param results Retrieved chunks in nearest-first order.
+   */
+  public writeSources(results: readonly RagSearchResult[]): void {
+    writeSourcesSummary(results, (message) => this.output.write(message));
   }
 
   /** Writes one streamed response chunk directly to the configured output.
@@ -118,7 +147,7 @@ export class AgenticLoopCliInteraction implements AgenticLoopInteractionPort {
 
   /** Presents the common safe rejection details for a blocked prompt.
    *
-   * @param guardrail Rejected prompt details from the shared Guardrails service.
+   * @param guardrail Rejected prompt details from shared Guardrails.
    */
   public writeGuardrailRejection(guardrail: GuardrailResult): void {
     writeGuardrailRejectionBlock(guardrail, (message) =>
@@ -127,7 +156,15 @@ export class AgenticLoopCliInteraction implements AgenticLoopInteractionPort {
     );
   }
 
-  /** Displays statistics local to the current in-memory conversation.
+  /** Presents aggregate counts after successful full-corpus ingestion.
+   *
+   * @param result Document and chunk counts from the ingestion use case.
+   */
+  public writeIngestResult(result: RagIngestResult): void {
+    writeIngestSummary(result, (message) => this.output.write(message));
+  }
+
+  /** Displays statistics local to the current conversation.
    *
    * @param stats Defensive statistics view from the conversation service.
    */
@@ -135,15 +172,7 @@ export class AgenticLoopCliInteraction implements AgenticLoopInteractionPort {
     writeConversationStats(stats, (message) => this.output.write(message));
   }
 
-  /** Displays the registered tool names and descriptions.
-   *
-   * @param definitions Tool definitions exposed to the LLM.
-   */
-  public writeTools(definitions: readonly LlmToolDefinition[]): void {
-    writeToolCatalog(definitions, (message) => this.output.write(message));
-  }
-
-  /** Displays full confirmed user and assistant messages in chronological order.
+  /** Displays confirmed user and assistant messages in chronological order.
    *
    * @param history Defensive view of completed conversation messages.
    */
@@ -165,9 +194,9 @@ export class AgenticLoopCliInteraction implements AgenticLoopInteractionPort {
     );
   }
 
-  /** Displays the local turn and token totals when the agent session exits.
+  /** Displays local turn and token totals when the RAG session exits.
    *
-   * @param stats Final statistics for this agent session.
+   * @param stats Final statistics for this conversation.
    */
   public writeSummary(stats: ConversationStats): void {
     writeConversationSummary(stats, (message) => this.output.write(message));

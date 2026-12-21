@@ -48,10 +48,11 @@ import {
   runSystemPromptItem,
   runStreamingResponseItem,
   runReadFileItem,
+  runChatItem,
+  runAgenticLoopToolsItem,
+  runAgenticLoopRagItem,
+  runAgenticLoopItem,
 } from './items/index.js';
-import { ChatCliInteraction } from './chat.js';
-import { AgenticLoopCliInteraction } from './agentic-loop.js';
-import { AgenticLoopRagCliInteraction } from './agentic-loop-rag.js';
 import { runOrchestrateLlmMenu } from './orchestrate-llms/index.js';
 import type { DevAssistantMenuRunner } from './dev-assistant.js';
 
@@ -336,111 +337,61 @@ export async function runMenu(
       }
 
       if (selection === '6') {
-        if (
-          !dependencies.chatUseCase ||
-          !dependencies.selector ||
-          !dependencies.limiter ||
-          !dependencies.tracker
-        ) {
-          output.write(`${cliOperationUnavailableMessage('Chat')}\n`);
-          continue;
-        }
-
-        try {
-          const interaction = new ChatCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            limiter: dependencies.limiter,
-            tracker: dependencies.tracker,
-            output,
-          });
-          const result = await dependencies.chatUseCase.execute(interaction);
-          if (result.status === 'closed') {
-            return;
-          }
-          printSessionUsage(dependencies, output);
-        } catch (error: unknown) {
-          // Keep client construction and other session setup failures in the menu.
-          handleError(error);
-          output.write(`⚠️ ${cliOperationFailedMessage('Chat')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+        const closed = await runChatItem({
+          useCase: dependencies.chatUseCase,
+          selector: dependencies.selector,
+          readline,
+          limiter: dependencies.limiter,
+          tracker: dependencies.tracker,
+          output,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
+        if (closed) return;
         continue;
       }
 
       if (selection === '7') {
-        if (
-          !dependencies.agenticLoopUseCase ||
-          !dependencies.selector ||
-          !dependencies.limiter ||
-          !dependencies.tracker
-        ) {
-          output.write(`${cliOperationUnavailableMessage('Agentic Loop with tools')}\n`);
-          continue;
-        }
-
-        try {
-          const interaction = new AgenticLoopCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            limiter: dependencies.limiter,
-            tracker: dependencies.tracker,
-            output,
-          });
-          const result = await dependencies.agenticLoopUseCase.execute(interaction);
-          if (result.status === 'closed') {
-            return;
-          }
-          if (result.status === 'exited') {
-            printSessionUsage(dependencies, output);
-          }
-        } catch (error: unknown) {
-          // Keep session setup failures within the shared interactive menu.
-          handleError(error);
-          output.write(`${cliOperationFailedMessage('Agentic Loop with tools')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+        const closed = await runAgenticLoopToolsItem({
+          useCase: dependencies.agenticLoopUseCase,
+          selector: dependencies.selector,
+          readline,
+          limiter: dependencies.limiter,
+          tracker: dependencies.tracker,
+          output,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
+        if (closed) return;
         continue;
       }
 
       if (selection === '8') {
-        if (
-          !dependencies.runAgenticLoopRag ||
-          !dependencies.selector ||
-          !dependencies.limiter ||
-          !dependencies.tracker
-        ) {
-          output.write(`${cliOperationUnavailableMessage('Agentic Loop with RAG')}\n`);
-          continue;
-        }
+        const closed = await runAgenticLoopRagItem({
+          run: dependencies.runAgenticLoopRag,
+          selector: dependencies.selector,
+          readline,
+          limiter: dependencies.limiter,
+          tracker: dependencies.tracker,
+          output,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
+        if (closed) return;
+        continue;
+      }
 
-        try {
-          const interaction = new AgenticLoopRagCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            limiter: dependencies.limiter,
-            tracker: dependencies.tracker,
-            output,
-          });
-          const result = await dependencies.runAgenticLoopRag(interaction);
-          if (result.status === 'closed') {
-            return;
-          }
-          if (result.status === 'exited') {
-            printSessionUsage(dependencies, output);
-          }
-        } catch (error: unknown) {
-          // Keep RAG configuration and provider failures inside the shared menu.
-          handleError(error);
-          output.write(`${cliOperationFailedMessage('Agentic Loop with RAG')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+      if (selection === '9') {
+        const closed = await runAgenticLoopItem({
+          label: option.label,
+          askToReturn: () =>
+            readlineQuestion(
+              readline,
+              closeWatcher.closedPromise,
+              'Presiona Enter para regresar al menú principal.',
+            ),
+          isClosed: closeWatcher.isClosed,
+          write: (message) => output.write(message),
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
+        if (closed) return;
         continue;
       }
 

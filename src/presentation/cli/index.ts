@@ -76,7 +76,7 @@ export type {
 export {
   ChatCliInteraction,
   type ChatCliInteractionDependencies,
-} from './chat.js';
+} from './items/chat/index.js';
 export {
   writeHistory,
   writeStats,
@@ -97,11 +97,23 @@ export {
 export {
   AgenticLoopCliInteraction,
   type AgenticLoopCliInteractionDependencies,
-} from './agentic-loop.js';
+} from './items/agentic-loop-tools/index.js';
 export {
   AgenticLoopRagCliInteraction,
   type AgenticLoopRagCliInteractionDependencies,
-} from './agentic-loop-rag.js';
+} from './items/agentic-loop-rag/index.js';
+export {
+  runChatItem,
+  runAgenticLoopToolsItem,
+  runAgenticLoopRagItem,
+  runAgenticLoopItem,
+} from './items/index.js';
+export type {
+  ChatItemDependencies,
+  AgenticLoopToolsItemDependencies,
+  AgenticLoopRagItemDependencies,
+  AgenticLoopItemDependencies,
+} from './items/index.js';
 export {
   OrchestrateLlmCliInteraction,
   runOrchestrateLlmMenu,
