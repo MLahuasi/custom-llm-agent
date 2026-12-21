@@ -27,92 +27,88 @@ creación confirmada de issues locales en `data/dev-assistant/issues/`. Consulta
 
 ### Tools: registro reutilizable de custom tools
 
-La aplicación incluye un registro neutral y tipado para custom tools en
-`src/application/services/tools/`. El registro expone definiciones
-`LlmToolDefinition` y un executor compatible con la política común de
-`llm/execution`; no contiene acceso al sistema de archivos ni tipos de SDK.
+Las tools disponibles para un LLM y las capacidades internas que ejecutan sus
+acciones son conceptos distintos. La capa de aplicación organiza el mecanismo
+neutral en `actions/`, `definitions/` y `executor/` bajo
+`src/application/services/tools/`. Las definiciones describen el contrato del
+modelo; los bindings validan argumentos e inyectan una acción tipada; el executor
+solo despacha a handlers registrados y delega la política multi-call en
+`executeToolCalls()`.
 
-La composición de infraestructura en
-`src/infrastructure/adapters/tools/filesystem/` proporciona exactamente cuatro
-tools read-only, conectadas únicamente a la opción 7 Agentic Loop:
+En infraestructura, `src/infrastructure/adapters/tools/` conserva la misma
+separación:
+
+- `actions/filesystem/` implementa las cuatro operaciones filesystem y comparte
+  el contexto seguro.
+- `definitions/filesystem/` contiene sus esquemas y bindings.
+- `executor/` mantiene como módulos hermanos `createFileSystemToolRegistry()`
+  y `createDevAssistantToolRegistry()`.
+
+`src/infrastructure/adapters/filesystem/` conserva la comprobación interna de
+contención de rutas. No es un catálogo LLM ni se registra automáticamente.
+Tampoco son tools LLM el contexto filesystem, los servicios RAG ni los puertos
+de persistencia; son capacidades que una acción puede reutilizar.
+
+El catálogo de filesystem expone exactamente cuatro tools read-only, conectadas
+únicamente a la opción 7 Agentic Loop:
 
 - `list_files(path?, extension?)` — lista archivos visibles con filtro opcional.
 - `find_file(file_name, path?)` — busca un nombre exacto.
 - `read_file(file_path)` — lee un archivo UTF-8 dentro de la raíz configurada.
 - `search_file_content(searchText, path?)` — busca texto con línea y contexto limitado.
 
-La composición recibe `projectRoot`, `maxFileSize`, `maxSearchResults`,
-`maxFileResults` y `contextLines`. Todas las rutas se resuelven con `realpath`,
-se rechazan los escapes mediante `..` o symlinks externos y se excluyen entradas
-ocultas, `node_modules`, `dist`, `build` y `coverage`. Los resultados son strings
-JSON seguros; no se implementan tools de escritura, comandos, red o base de datos.
-Agentic Loop limita la raíz al directorio `src/` de esta aplicación, resuelto desde
-el módulo ESM de entrada y no desde `process.cwd()`. Usa un máximo de 1 MiB por
-archivo, 100 coincidencias, 1000 entradas y 2 líneas de contexto. Chat no recibe
-tools.
-`createFileSystemToolRegistry(options)` compone las cuatro factories con una
-misma instancia de `FileSystemToolActions` y las registra mediante
-`CustomToolRegistryService`.
+`createDevAssistantToolRegistry()` compone esas cuatro con `search_docs` y
+`create_issue`, formando exactamente seis tools para los escenarios de Dev
+Assistant. `SearchDocsAction` consume los servicios RAG compartidos;
+`CreateIssueAction` recibe los puertos de interacción y persistencia y mantiene
+la confirmación serializada. Cada consumidor recibe únicamente el catálogo
+seleccionado para su caso de uso; Chat no recibe tools.
 
-#### Diagrama de composición y ejecución
+La composición de filesystem recibe `projectRoot`, `maxFileSize`,
+`maxSearchResults`, `maxFileResults` y `contextLines`. Todas las rutas se
+resuelven con `realpath`, se rechazan los escapes mediante `..` o symlinks
+externos y se excluyen entradas ocultas, `node_modules`, `dist`, `build` y
+`coverage`. Agentic Loop limita la raíz al directorio `src/` de esta aplicación,
+resuelto desde el módulo ESM de entrada y no desde `process.cwd()`. Usa un máximo
+de 1 MiB por archivo, 100 coincidencias, 1000 entradas y 2 líneas de contexto.
 
-El registro pertenece a la capa de aplicación. Las definiciones y factories de
-filesystem se componen en infraestructura, mientras que las llamadas múltiples
-reutilizan la política neutral existente:
+#### Separación de responsabilidades
+
+Los compositores de ambos catálogos son hermanos en infraestructura. El executor
+genérico pertenece a aplicación, y las capacidades internas siguen en sus
+adaptadores:
 
 ```mermaid
 flowchart LR
-    subgraph Application["Aplicación: contratos y política neutral"]
-        Definition["LlmToolDefinition"]
-        Call["LlmToolCall"]
-        Registry["CustomToolRegistryService"]
-        Executor["RegistryToolExecutor<br/>(LlmToolExecutor)"]
+    subgraph Application["Aplicación"]
+        Actions["actions/<br/>SearchDocsAction<br/>CreateIssueAction"]
+        Definitions["definitions/<br/>esquemas + bindings"]
+        Generic["executor/<br/>registro + dispatch neutral"]
         Policy["executeToolCalls()"]
-        Registered["CustomTool<br/>definition + execute()"]
     end
 
-    subgraph Infrastructure["Infraestructura: acciones filesystem"]
-        Composer["createFileSystemToolRegistry(options)"]
-        Actions["FileSystemToolActions<br/>root + límites"]
-        ListFactory["createListFilesTool()"]
-        FindFactory["createFindFileTool()"]
-        ReadFactory["createReadFileTool()"]
-        SearchFactory["createSearchFileContentTool()"]
+    subgraph Infrastructure["Infraestructura: tools LLM"]
+        FileActions["actions/filesystem/<br/>4 acciones"]
+        FileDefinitions["definitions/filesystem/<br/>4 esquemas + bindings"]
+        Catalogs["executor/<br/>filesystem registry<br/>Dev Assistant registry"]
+        Internal["adapters/filesystem/<br/>contención de rutas"]
     end
 
-    Agent["Agentic Loop"] -->|tools| Definition
-    LLM -->|tool calls| Call
-    Definition --> Registry
-    Composer -->|crea una instancia| Actions
-    Composer -->|compone| ListFactory
-    Composer -->|compone| FindFactory
-    Composer -->|compone| ReadFactory
-    Composer -->|compone| SearchFactory
-    Composer -->|entrega tools| Registry
-    Actions --> ListFactory
-    Actions --> FindFactory
-    Actions --> ReadFactory
-    Actions --> SearchFactory
-    ListFactory --> Registered
-    FindFactory --> Registered
-    ReadFactory --> Registered
-    SearchFactory --> Registered
-    Registered --> Registry
-    Registry -->|definitions congeladas| Definition
-    Registry --> Executor
-    Executor -->|handler por nombre| Registered
-    Executor -->|una llamada| Actions
-    Call --> Policy
-    Registry -->|executor + definitions| Policy
-    Policy -->|resultados seguros en orden original| LLM
+    Catalogs --> FileActions
+    Catalogs --> FileDefinitions
+    Catalogs --> Actions
+    Catalogs --> Definitions
+    FileActions --> Internal
+    FileDefinitions --> Generic
+    Definitions --> Generic
+    Generic --> Policy
+    UseCase["Caso de uso"] -->|catálogo explícito| Catalogs
 ```
 
-`CustomToolRegistryService` valida nombres únicos y congela las definiciones.
-`createFileSystemToolRegistry(options)` es el punto de composición: comparte una
-instancia de `FileSystemToolActions` entre las cuatro factories y construye el
-registro neutral. `RegistryToolExecutor` delega una llamada al handler registrado; la política
-`executeToolCalls()` conserva la validación común, deduplicación, paralelismo y
-serialización segura.
+El registry valida nombres únicos y congela definiciones. El executor no
+selecciona por lógica específica de negocio. La acción filesystem nunca recibe
+`LlmToolCall`; el binding es la frontera que valida la llamada y adapta el
+resultado JSON.
 
 ## Requisitos
 

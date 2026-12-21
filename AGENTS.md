@@ -168,11 +168,32 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
   views, context estimation uses `Math.ceil(characters / 4)`, and the module does
   not provide persistence, automatic trimming, model switching, Chat-specific
   command handling, or Agentic Loop integration.
-- Custom tools remain split by layer: contracts, registry and neutral execution
-  composition belong under `src/application/services/tools/`; filesystem access
-  belongs under `src/infrastructure/adapters/tools/filesystem/`. Keep definitions
-  provider-neutral and reuse `executeToolCalls()` instead of creating a second
-  multi-call policy.
+- LLM-facing tools use the same responsibility structure in application and
+  infrastructure: `actions/`, `definitions/` and `executor/`.
+  `src/application/services/tools/actions/` contains typed application actions;
+  `definitions/` contains neutral schemas and bindings; `executor/` contains the
+  generic `ToolBinding`, registry and dispatch policy. Bindings receive a typed
+  action through injection and must not construct concrete action classes.
+- Infrastructure filesystem tool actions and definitions live under
+  `src/infrastructure/adapters/tools/actions/filesystem/` and
+  `src/infrastructure/adapters/tools/definitions/filesystem/`. The sibling
+  catalog factories `createFileSystemToolRegistry()` and
+  `createDevAssistantToolRegistry()` live under
+  `src/infrastructure/adapters/tools/executor/`.
+- Distinguish a tool registered for an LLM from an internal capability that a
+  tool action may reuse. Filesystem containment in
+  `src/infrastructure/adapters/filesystem/`, `FileSystemToolContext`, RAG
+  services and persistence ports are not automatically exposed in a tool
+  catalog. Keep filesystem access in infrastructure and application free of
+  infrastructure imports.
+- Keep explicit barrels at every directory under `src/`; route cross-module
+  imports through the destination module barrel and preserve `.js` NodeNext
+  specifiers. Definitions must not import concrete action implementations, and
+  the generic executor must not depend on tool names or categories.
+- Keep the generic executor on `executeToolCalls()` rather than creating a
+  second multi-call policy. Preserve explicit catalog composition: Agentic Loop
+  receives exactly the four filesystem tools; Dev Assistant receives exactly
+  those four plus `search_docs` and `create_issue`.
 - The filesystem catalog is limited to `list_files`, `find_file`, `read_file` and
   `search_file_content`. Require an injected project root and positive safety
   limits, canonicalize existing paths with `realpath`, reject traversal and

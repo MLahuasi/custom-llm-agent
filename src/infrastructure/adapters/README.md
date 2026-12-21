@@ -12,8 +12,10 @@ Esta carpeta contiene implementaciones de puertos para sistemas externos.
   búsqueda y ciclo de vida del índice RAG.
 - [`persistence/issues/`](persistence/README.md#issues-de-dev-assistant):
   persistencia local exclusiva y acotada para issues de Dev Assistant.
-- [`tools/filesystem/`](tools/filesystem/): acciones de custom tools de archivos,
-  acotadas por una raíz y límites inyectados.
+- [`tools/README.md`](tools/README.md): estructura de acciones, definiciones,
+  bindings y compositores de catálogos LLM.
+- [`tools/actions/filesystem/README.md`](tools/actions/filesystem/README.md):
+  acciones de filesystem acotadas por una raíz y límites inyectados.
 - [`rag/`](rag/): lectura del corpus Markdown fijo con contención de symlinks.
 - [`use-case/readfile/`](use-case/readfile/): lector UTF-8 del asset de código
   fijo que consume el caso de uso Read File.
@@ -38,10 +40,13 @@ devolver una colección parcial.
 
 ## Custom tools de filesystem
 
-`tools/filesystem/` implementa las acciones read-only que consume el registro
-neutral de aplicación. La composición valida una raíz de proyecto y estos
-límites positivos: tamaño máximo de archivo, máximo de resultados de búsqueda,
-máximo de archivos recorridos y líneas de contexto.
+`tools/actions/filesystem/` implementa las acciones read-only que consumen los
+bindings de `tools/definitions/filesystem/`. Los catálogos se componen en
+`tools/executor/`: `createFileSystemToolRegistry()` ofrece las cuatro tools
+filesystem y `createDevAssistantToolRegistry()` las compone con `search_docs` y
+`create_issue`. La composición valida una raíz de proyecto y estos límites
+positivos: tamaño máximo de archivo, máximo de resultados de búsqueda, máximo de
+archivos recorridos y líneas de contexto.
 
 El adaptador resuelve la raíz y cada recurso con `realpath`, comprueba que el
 resultado permanezca dentro de la raíz y omite entradas ocultas, `node_modules`,
