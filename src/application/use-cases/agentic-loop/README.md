@@ -155,16 +155,16 @@ Comandos: /clear  /stats  /tools  /usage  /history  /exit
 yo: busca los archivos que contengan la palabra ANSI_RESET
 agente: La palabra `ANSI_RESET` aparece en estos archivos:
 
-- `presentation/cli/agentic-loop.ts`
-- `presentation/cli/chat.ts`
-- `presentation/cli/conversation-utils.ts`
-- `presentation/cli/display-utils.ts`
-- `presentation/cli/llm-selector.ts`
-- `presentation/cli/read-file.ts`
-- `presentation/cli/simple-call.ts`
-- `presentation/cli/streaming-response.ts`
-- `presentation/cli/system-prompt.ts`
-- `presentation/cli/usage-utils.ts`
+- `presentation/cli/items/agentic-loop-tools/agentic-loop.ts`
+- `presentation/cli/items/chat/chat.ts`
+- `presentation/cli/utils/conversation-utils.ts`
+- `presentation/cli/utils/display-utils.ts`
+- `presentation/cli/utils/llm-selector.ts`
+- `presentation/cli/items/read-file/read-file.ts`
+- `presentation/cli/items/simple-call/simple-call.ts`
+- `presentation/cli/items/streaming-response/streaming-response.ts`
+- `presentation/cli/items/system-prompt/system-prompt.ts`
+- `presentation/cli/utils/usage-utils.ts`
 
 Comandos: /clear  /stats  /tools  /usage  /history  /exit
 
@@ -242,7 +242,7 @@ yo:
 busca los archivos que contengan la palabra ANSI_RESET
 
 agente:
-La palabra `ANSI_RESET` aparece en estos archivos: - `presentation/cli/agentic-loop.ts` - `presentation/cli/chat.ts` - `presentation/cli/conversation-utils.ts` - `presentation/cli/display-utils.ts` - `presentation/cli/llm-selector.ts` - `presentation/cli/read-file.ts` - `presentation/cli/simple-call.ts` - `presentation/cli/streaming-response.ts` - `presentation/cli/system-prompt.ts` - `presentation/cli/usage-utils.ts`
+La palabra `ANSI_RESET` aparece en estos archivos: - `presentation/cli/items/agentic-loop-tools/agentic-loop.ts` - `presentation/cli/items/chat/chat.ts` - `presentation/cli/utils/conversation-utils.ts` - `presentation/cli/utils/display-utils.ts` - `presentation/cli/utils/llm-selector.ts` - `presentation/cli/items/read-file/read-file.ts` - `presentation/cli/items/simple-call/simple-call.ts` - `presentation/cli/items/streaming-response/streaming-response.ts` - `presentation/cli/items/system-prompt/system-prompt.ts` - `presentation/cli/utils/usage-utils.ts`
 
 yo: /exit
 

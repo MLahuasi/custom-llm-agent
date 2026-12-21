@@ -81,18 +81,19 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - The LLM catalog source of truth is the versioned CSV under `data/`; SQLite is a local query/import projection configured by `LLM_CATALOG_DB_PATH`.
 - Catalog imports must validate the complete snapshot before writing and apply all changes in one SQLite transaction; omitted models are deactivated, never physically deleted.
 - `src/application/services/llm/execution` owns provider-neutral execution policy; see `src/application/services/README.md` for its detailed behavior.
-- `src/presentation/cli/menu.ts` owns the interactive menu and uses one shared `readline/promises` interface for Chat and the other options. It must close cleanly on `0`, Ctrl+C, EOF, and interface closure.
-- `src/presentation/cli/usage-utils.ts` receives limiter and tracker services explicitly; it must not create hidden singletons.
-- Keep the common presentation for menu options 1–11 coordinated by `menu.ts`. Use `display-utils.ts` for TTY-only visible-area clearing and heading rendering; do not clear on invalid input, exit, return, or submenus, and do not reset shared session services.
-- Use `writeLlmUsage(usage, write)` from `usage-utils.ts` for the per-call metrics block in all LLM CLI cases, including each successful Chat turn. Do not duplicate its fields/separators or mix session totals into it; show it only after a successful completion.
+- `src/presentation/cli/menu.ts` owns the interactive menu, shared `readline/promises` session and common heading. It calls `items/<case>/item.ts` functions explicitly; each item receives shared dependencies and never closes the borrowed readline interface. The menu must close cleanly on `0`, Ctrl+C, EOF, and interface closure.
+- Group each CLI option's runner, adapters, and case-specific presentation in `src/presentation/cli/items/<case>/`; maintain its explicit `index.ts` barrel and the parent `items/index.ts`, `cli/index.ts`, and `presentation/index.ts` barrels as applicable. Do not add a handler registry or preserve flat-path bridge files.
+- `src/presentation/cli/utils/usage-utils.ts` receives limiter and tracker services explicitly; it must not create hidden singletons.
+- Keep common menu navigation, terminal clearing, and heading rendering coordinated by `menu.ts` and `utils/display-utils.ts`. Do not clear on invalid input, exit, return, or submenus, and do not reset shared session services.
+- Use `writeLlmUsage(usage, write)` from `utils/usage-utils.ts` for the per-call metrics block in all LLM CLI cases, including each successful Chat turn. Do not duplicate its fields/separators or mix session totals into it; show it only after a successful completion.
 - Use the shared `writeStats`, `writeTools`, `writeHistory`, `writeUsage`, and
-  `writeSummary` functions from `src/presentation/cli/conversation-utils.ts` for
+  `writeSummary` functions from `src/presentation/cli/utils/conversation-utils.ts` for
   conversational CLI presentation. Chat and Agentic Loop delegate to the helpers
   for the capabilities they expose; `/tools` displays only registered tool names
   and descriptions, not parameter schemas. Do not duplicate helper formatting in
   adapters.
 - Use `writeGuardrailRejection(guardrail, write)` from
-  `src/presentation/cli/guardrails-utils.ts` for rejected prompts in Simple Call,
+  `src/presentation/cli/utils/guardrails-utils.ts` for rejected prompts in Simple Call,
   System Prompt, Streaming Response, Read File, Chat and Agentic Loop. Keep the
   no-LLM notice, optional policy metadata and safe previews consistent; do not
   format these rejections independently in each case.
