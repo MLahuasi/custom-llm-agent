@@ -7,6 +7,7 @@ import type {
   DevAssistantIssuePersistencePort,
   DevAssistantIssueReceipt,
 } from '../../../../application/index.js';
+import { isValidIssueDraft } from '../../../../application/index.js';
 import {
   AppError,
   devAssistantInvalidIssueError,
@@ -140,26 +141,7 @@ implements DevAssistantIssuePersistencePort {
  * @returns Nothing when all issue fields satisfy the contract.
  */
 function validateIssue(issue: DevAssistantIssueDraft): void {
-  if (
-    typeof issue !== 'object' ||
-    issue === null ||
-    typeof issue.title !== 'string' ||
-    issue.title.trim().length === 0 ||
-    issue.title.length > 200 ||
-    typeof issue.description !== 'string' ||
-    issue.description.trim().length === 0 ||
-    issue.description.length > 8000 ||
-    !['low', 'medium', 'high'].includes(issue.priority) ||
-    (issue.labels !== undefined &&
-      (!Array.isArray(issue.labels) ||
-        issue.labels.length > 10 ||
-        issue.labels.some(
-          (label) =>
-            typeof label !== 'string' ||
-            label.trim().length === 0 ||
-            label.length > 50,
-        )))
-  ) {
+  if (!isValidIssueDraft(issue)) {
     throw devAssistantInvalidIssueError();
   }
 }

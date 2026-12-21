@@ -11,6 +11,7 @@ import {
   getSafeErrorSummary,
   handleError,
 } from '../../../shared/index.js';
+import { isValidIssueDraft } from './issues/index.js';
 
 /** Neutral schema exposed to a model for proposing a local issue. */
 export const CREATE_ISSUE_DEFINITION: LlmToolDefinition = Object.freeze({
@@ -131,38 +132,13 @@ function parseIssueDraft(
     return null;
   }
 
-  const { title, description } = value;
-  const labels = value.labels;
-  const priority =
-    value.priority === undefined ? 'medium' : value.priority;
-
-  if (
-    typeof title !== 'string' ||
-    title.trim().length === 0 ||
-    title.length > 200 ||
-    typeof description !== 'string' ||
-    description.trim().length === 0 ||
-    description.length > 8000 ||
-    (labels !== undefined &&
-      (!Array.isArray(labels) ||
-        labels.length > 10 ||
-        labels.some(
-          (label) =>
-            typeof label !== 'string' ||
-            label.trim().length === 0 ||
-            label.length > 50,
-        ))) ||
-    (priority !== 'low' && priority !== 'medium' && priority !== 'high')
-  ) {
-    return null;
-  }
-
-  return {
-    title,
-    description,
-    ...(labels === undefined ? {} : { labels: labels as string[] }),
-    priority,
+  const issue = {
+    title: value.title,
+    description: value.description,
+    ...(value.labels === undefined ? {} : { labels: value.labels }),
+    priority: value.priority === undefined ? 'medium' : value.priority,
   };
+  return isValidIssueDraft(issue) ? issue : null;
 }
 
 /**

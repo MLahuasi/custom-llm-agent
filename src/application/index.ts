@@ -181,6 +181,7 @@ export {
   CustomToolRegistryService,
   RegistryToolExecutor,
   createToolBinding,
+  isValidIssueDraft,
   CREATE_ISSUE_DEFINITION,
   createIssueTool,
   SEARCH_DOCS_DEFINITION,
