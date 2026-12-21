@@ -1,4 +1,4 @@
-import { CLI_COLORS, colorize, readlineQuestionOrNull } from './utils/index.js';
+import { CLI_COLORS, colorize, readlineQuestionOrNull } from '../../utils/index.js';
 import type {
   ConversationStats,
   DevAssistantInteractionPort,
@@ -13,19 +13,19 @@ import type {
   LlmUsageLimiterService,
   LlmUsageTrackerService,
   RagIndex,
-} from '../../application/index.js';
+} from '../../../../application/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
-import { handleError, getSafeErrorSummary } from '../../shared/index.js';
-import { runLlmSelector } from './utils/index.js';
+import { handleError, getSafeErrorSummary } from '../../../../shared/index.js';
+import { runLlmSelector } from '../../utils/index.js';
 import {
   writeStats as writeConversationStats,
   writeUsage as writeGlobalUsage,
-} from './utils/index.js';
-import { writeGuardrailRejection as writeGuardrailRejectionBlock } from './utils/index.js';
-import { writeLlmUsage as writeCallUsage } from './utils/index.js';
-import { writeRagIngestResult } from './utils/index.js';
-import type { TerminalOutput } from './utils/index.js';
+} from '../../utils/index.js';
+import { writeGuardrailRejection as writeGuardrailRejectionBlock } from '../../utils/index.js';
+import { writeLlmUsage as writeCallUsage } from '../../utils/index.js';
+import { writeRagIngestResult } from '../../utils/index.js';
+import type { TerminalOutput } from '../../utils/index.js';
 
 
 const SCENARIO_PRESENTATION: Readonly<

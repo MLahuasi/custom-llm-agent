@@ -2,7 +2,7 @@ import {
   CLI_COLORS,
   colorize,
   readlineQuestionOrNull,
-} from '../utils/index.js';
+} from '../../utils/index.js';
 import type {
   AutomaticEvaluationUseCase,
   ComparisonInteractionPort,
@@ -20,15 +20,15 @@ import type {
   LlmUsageLimiterService,
   LlmUsageTrackerService,
   GuardrailResult,
-} from '../../../application/index.js';
+} from '../../../../application/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
-import { cliInvalidOptionMessage } from '../../../shared/index.js';
-import { runLlmSelector } from '../utils/index.js';
-import { writeGuardrailRejection } from '../utils/index.js';
-import { writeUsage as writeGlobalUsage } from '../utils/index.js';
-import { writeLlmUsage } from '../utils/index.js';
-import type { TerminalOutput } from '../utils/index.js';
+import { cliInvalidOptionMessage } from '../../../../shared/index.js';
+import { runLlmSelector } from '../../utils/index.js';
+import { writeGuardrailRejection } from '../../utils/index.js';
+import { writeUsage as writeGlobalUsage } from '../../utils/index.js';
+import { writeLlmUsage } from '../../utils/index.js';
+import type { TerminalOutput } from '../../utils/index.js';
 
 const USE_CASE_SEPARATOR = '_'.repeat(50);
 

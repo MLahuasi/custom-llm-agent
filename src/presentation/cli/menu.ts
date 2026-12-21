@@ -21,15 +21,8 @@ import type {
   SystemPromptUseCase,
 } from '../../application/index.js';
 import {
-  runLlmCatalogMaintenance,
-  type LlmCatalogMaintenanceDependencies,
-} from './llm-catalog.js';
-import {
-  AppError,
-  handleError,
   cliInvalidOptionMessage,
   cliMenuReadFailedMessage,
-  cliOperationFailedMessage,
   cliOperationUnavailableMessage,
 } from '../../shared/index.js';
 import {
@@ -52,9 +45,12 @@ import {
   runAgenticLoopToolsItem,
   runAgenticLoopRagItem,
   runAgenticLoopItem,
+  runOrchestrateLlmItem,
+  runDevAssistantItem,
+  runLlmCatalogItem,
 } from './items/index.js';
-import { runOrchestrateLlmMenu } from './orchestrate-llms/index.js';
-import type { DevAssistantMenuRunner } from './dev-assistant.js';
+import type { DevAssistantMenuRunner } from './items/dev-assistant/index.js';
+import type { LlmCatalogMaintenanceDependencies } from './items/llm-catalog/index.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -217,51 +213,26 @@ export async function runMenu(
       );
 
       if (selection === '11') {
-        if (
-          !dependencies.runDevAssistant ||
-          !dependencies.selector ||
-          !dependencies.limiter ||
-          !dependencies.tracker
-        ) {
-          output.write(`${cliOperationUnavailableMessage('Dev Assistant')}\n`);
-          continue;
-        }
-
-        try {
-          const result = await dependencies.runDevAssistant({
-            selector: dependencies.selector,
-            readline,
-            limiter: dependencies.limiter,
-            tracker: dependencies.tracker,
-            output,
-          });
-          if (result.status === 'closed') {
-            return;
-          }
-          printSessionUsage(dependencies, output);
-        } catch (error: unknown) {
-          // Keep deferred RAG setup and scenario failures inside the shared menu.
-          handleError(error);
-          output.write(`${cliOperationFailedMessage('Dev Assistant')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+        const result = await runDevAssistantItem({
+          run: dependencies.runDevAssistant,
+          selector: dependencies.selector,
+          readline,
+          limiter: dependencies.limiter,
+          tracker: dependencies.tracker,
+          output,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
+        if (result?.status === 'closed') return;
         continue;
       }
 
       if (selection === '12') {
-        if (!dependencies.catalogMaintenance) {
-          output.write(`${cliOperationUnavailableMessage('El mantenimiento del catálogo')}\n`);
-          continue;
-        }
-
-        await runLlmCatalogMaintenance(
-          dependencies.catalogMaintenance,
-          (prompt) => readlineQuestion(readline, closeWatcher.closedPromise, prompt),
-          (message) => output.write(message),
-        );
-        printSessionUsage(dependencies, output);
+        await runLlmCatalogItem({
+          maintenance: dependencies.catalogMaintenance,
+          ask: (prompt) => readlineQuestion(readline, closeWatcher.closedPromise, prompt),
+          write: (message) => output.write(message),
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
         continue;
       }
 
@@ -396,39 +367,18 @@ export async function runMenu(
       }
 
       if (selection === '10') {
-        if (
-          !dependencies.comparisonUseCase ||
-          !dependencies.evaluationUseCase ||
-          !dependencies.dynamicSelectionUseCase ||
-          !dependencies.selector ||
-          !dependencies.limiter ||
-          !dependencies.tracker
-        ) {
-          output.write(`${cliOperationUnavailableMessage('Orchestrate LLMs')}\n`);
-          continue;
-        }
-
-        try {
-          const closedBySubmenu = await runOrchestrateLlmMenu({
-            comparisonUseCase: dependencies.comparisonUseCase,
-            evaluationUseCase: dependencies.evaluationUseCase,
-            dynamicSelectionUseCase: dependencies.dynamicSelectionUseCase,
-            selector: dependencies.selector,
-            readline,
-            limiter: dependencies.limiter,
-            tracker: dependencies.tracker,
-            output,
-          });
-          if (closedBySubmenu) return;
-          printSessionUsage(dependencies, output);
-        } catch (error: unknown) {
-          // Keep orchestration setup failures within the shared interactive menu.
-          handleError(error);
-          output.write(`⚠️ ${cliOperationFailedMessage('Orchestrate LLMs')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+        const closed = await runOrchestrateLlmItem({
+          comparisonUseCase: dependencies.comparisonUseCase,
+          evaluationUseCase: dependencies.evaluationUseCase,
+          dynamicSelectionUseCase: dependencies.dynamicSelectionUseCase,
+          selector: dependencies.selector,
+          readline,
+          limiter: dependencies.limiter,
+          tracker: dependencies.tracker,
+          output,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
+        if (closed) return;
         continue;
       }
 

@@ -2,12 +2,12 @@ import type {
   ImportLlmCatalogUseCase,
   LlmCatalogImportPlan,
   LlmCatalogSnapshotEntry,
-} from "../../application/index.js";
+} from "../../../../application/index.js";
 import {
   llmCatalogImportFailedMessage,
   llmCatalogPreviewRejectedMessage,
   llmCatalogSourceRejectedMessage,
-} from "../../shared/index.js";
+} from "../../../../shared/index.js";
 
 /** Default editable path shown by the catalog maintenance prompt. */
 export const DEFAULT_LLM_CATALOG_CSV_PATH = "data/llm-model-catalog.csv";

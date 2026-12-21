@@ -15,12 +15,12 @@ export type {
 export {
   DEFAULT_LLM_CATALOG_CSV_PATH,
   runLlmCatalogMaintenance,
-} from './llm-catalog.js';
+} from './items/llm-catalog/index.js';
 export type {
   CatalogQuestion,
   LlmCatalogMaintenanceDependencies,
   LoadedLlmCatalogSnapshot,
-} from './llm-catalog.js';
+} from './items/llm-catalog/index.js';
 export { MENU_OPTIONS, runMenu } from './menu.js';
 export type { MenuDependencies, MenuOption } from './menu.js';
 export { runGuardrailsMenu } from './items/guardrails/index.js';
@@ -93,7 +93,7 @@ export {
   type DevAssistantCliResult,
   type DevAssistantCliSession,
   type DevAssistantMenuRunner,
-} from './dev-assistant.js';
+} from './items/dev-assistant/index.js';
 export {
   AgenticLoopCliInteraction,
   type AgenticLoopCliInteractionDependencies,
@@ -119,4 +119,14 @@ export {
   runOrchestrateLlmMenu,
   type OrchestrateLlmCliInteractionDependencies,
   type OrchestrateLlmMenuDependencies,
-} from './orchestrate-llms/index.js';
+} from './items/orchestrate-llms/index.js';
+export {
+  runOrchestrateLlmItem,
+  runDevAssistantItem,
+  runLlmCatalogItem,
+} from './items/index.js';
+export type {
+  OrchestrateLlmItemDependencies,
+  DevAssistantItemDependencies,
+  LlmCatalogItemDependencies,
+} from './items/index.js';
