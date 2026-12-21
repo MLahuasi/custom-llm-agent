@@ -36,6 +36,8 @@ import {
   clearTerminal,
   CLI_COLORS,
   colorize,
+  readlineQuestion,
+  watchReadlineClose,
   writeCliHeader,
   type TerminalOutput,
 } from './utils/index.js';
@@ -182,23 +184,7 @@ export async function runMenu(
     input: dependencies.input ?? process.stdin,
     output,
   });
-  let closed = false;
-  let resolveClosed: (() => void) | undefined;
-  const closedPromise = new Promise<void>((resolve) => {
-    resolveClosed = resolve;
-  });
-
-  const handleClose = (): void => {
-    closed = true;
-    resolveClosed?.();
-  };
-  const handleSigint = (): void => {
-    // Closing the interface resolves any pending question without leaving stdin active.
-    readline.close();
-  };
-
-  readline.once('close', handleClose);
-  readline.on('SIGINT', handleSigint);
+  const closeWatcher = watchReadlineClose(readline);
 
   try {
     // Keep the main menu and every provisional sub-menu on the same interface.
@@ -207,9 +193,9 @@ export async function runMenu(
       let selection: string | null;
 
       try {
-        selection = await askQuestion(
+        selection = await readlineQuestion(
           readline,
-          closedPromise,
+          closeWatcher.closedPromise,
           'Selecciona una opción: ',
         );
       } catch {
@@ -218,7 +204,7 @@ export async function runMenu(
         continue;
       }
 
-      if (selection === null || closed) {
+      if (selection === null || closeWatcher.isClosed()) {
         return;
       }
 
@@ -283,7 +269,7 @@ export async function runMenu(
 
         await runLlmCatalogMaintenance(
           dependencies.catalogMaintenance,
-          (prompt) => askQuestion(readline, closedPromise, prompt),
+          (prompt) => readlineQuestion(readline, closeWatcher.closedPromise, prompt),
           (message) => output.write(message),
         );
         printSessionUsage(dependencies, output);
@@ -298,7 +284,7 @@ export async function runMenu(
 
         await runGuardrailsMenu({
           useCase: dependencies.guardrailsUseCase,
-          ask: (prompt) => askQuestion(readline, closedPromise, prompt),
+          ask: (prompt) => readlineQuestion(readline, closeWatcher.closedPromise, prompt),
           write: (message) => output.write(message),
           isTTY: (output as TerminalOutput).isTTY === true,
         });
@@ -571,13 +557,13 @@ export async function runMenu(
       output.write(`\nCaso seleccionado: ${option.label}\n`);
 
       try {
-        const returnToMenu = await askQuestion(
+        const returnToMenu = await readlineQuestion(
           readline,
-          closedPromise,
+          closeWatcher.closedPromise,
           'Presiona Enter para regresar al menú principal.',
         );
 
-        if (returnToMenu === null || closed) {
+        if (returnToMenu === null || closeWatcher.isClosed()) {
           return;
         }
 
@@ -588,7 +574,7 @@ export async function runMenu(
       }
     }
   } finally {
-    readline.removeListener('SIGINT', handleSigint);
+    closeWatcher.dispose();
     readline.close();
   }
 }
@@ -615,30 +601,6 @@ function printSessionUsage(
     (line) => output.write(`${line}\n`),
     (output as TerminalOutput).isTTY === true,
   );
-}
-
-/** Reads one answer while also observing interface closure.
- *
- * @param readline Shared readline interface used by the menu.
- * @param closedPromise Promise resolved when readline closes.
- * @param prompt Text displayed before waiting for input.
- * @returns The answer, or null when the interface closed before an answer arrived.
- */
-async function askQuestion(
-  readline: ReadlineInterface,
-  closedPromise: Promise<void>,
-  prompt: string,
-): Promise<string | null> {
-  return Promise.race([
-    readline.question(prompt),
-    closedPromise.then(
-      () =>
-        new Promise<null>((resolve) => {
-          // Let a line already received resolve before treating EOF as the answer.
-          setImmediate(() => resolve(null));
-        }),
-    ),
-  ]);
 }
 
 /** Writes the complete main menu to the configured output stream.

@@ -9,7 +9,12 @@ import {
   getSafeErrorSummary,
   LLM_ERROR_CODES,
 } from "../../shared/index.js";
-import { CLI_COLORS, colorize, runLlmSelector } from "./utils/index.js";
+import {
+  CLI_COLORS,
+  colorize,
+  readlineQuestionOrNull,
+  runLlmSelector,
+} from "./utils/index.js";
 import { writeLlmUsage } from "./utils/index.js";
 import { writeGuardrailRejection } from "./utils/index.js";
 import type { Interface as ReadlineInterface } from "node:readline/promises";
@@ -56,20 +61,17 @@ export class StreamingResponseCliInteraction implements StreamingResponseInterac
     let firstPrompt = true;
 
     while (true) {
-      let question: string;
-
-      try {
-        question = await this.dependencies.readline.question(
-          `${firstPrompt ? "\n" : ""}${this.colorLabel(
-            "Ingresa tu pregunta:",
-            CLI_COLORS.green,
-          )} `,
-        );
-        firstPrompt = false;
-      } catch {
-        // Readline closure and input failures return control to the menu safely.
+      const question = await readlineQuestionOrNull(
+        this.dependencies.readline,
+        `${firstPrompt ? "\n" : ""}${this.colorLabel(
+          "Ingresa tu pregunta:",
+          CLI_COLORS.green,
+        )} `,
+      );
+      if (question === null) {
         return null;
       }
+      firstPrompt = false;
 
       const trimmedQuestion = question.trim();
       if (trimmedQuestion.length > 0) {

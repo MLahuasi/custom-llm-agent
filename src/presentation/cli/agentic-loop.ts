@@ -1,4 +1,4 @@
-import { CLI_COLORS, colorize } from './utils/index.js';
+import { CLI_COLORS, colorize, readlineQuestionOrNull } from './utils/index.js';
 import type {
   AgenticLoopInteractionPort,
   ConversationStats,
@@ -68,12 +68,7 @@ export class AgenticLoopCliInteraction implements AgenticLoopInteractionPort {
   public async readInput(): Promise<string | null> {
     const prompt = `${this.colorLabel('yo:', CLI_COLORS.green)} `;
 
-    try {
-      return await this.dependencies.readline.question(prompt);
-    } catch {
-      // Readline closure and input failures end the session cleanly.
-      return null;
-    }
+    return readlineQuestionOrNull(this.dependencies.readline, prompt);
   }
 
   /** Announces the commands available during the agent session. */

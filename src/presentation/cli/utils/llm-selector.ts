@@ -15,6 +15,7 @@ import {
   selectionUnavailableError,
 } from '../../../shared/index.js';
 import { CLI_COLORS, colorize } from './colors.js';
+import { readlineQuestion, watchReadlineClose } from './input-utils.js';
 
 /** Dependencies used to render one independent LLM selection flow. */
 export interface LlmSelectorDependencies {
@@ -46,23 +47,7 @@ export async function runLlmSelector(
       input: dependencies.input ?? process.stdin,
       output,
     });
-  let closed = false;
-  let resolveClosed: (() => void) | undefined;
-  const closedPromise = new Promise<void>((resolve) => {
-    resolveClosed = resolve;
-  });
-
-  const handleClose = (): void => {
-    closed = true;
-    resolveClosed?.();
-  };
-  const handleSigint = (): void => {
-    // Closing readline turns Ctrl+C into the same cancellation result as EOF.
-    readline.close();
-  };
-
-  readline.once('close', handleClose);
-  readline.on('SIGINT', handleSigint);
+  const closeWatcher = watchReadlineClose(readline);
 
   try {
     // Ask for a provider first so the model list can be narrowed deterministically.
@@ -71,11 +56,11 @@ export async function runLlmSelector(
       dependencies.providerFilter,
       dependencies.type,
       readline,
-      closedPromise,
+      closeWatcher.closedPromise,
       output,
       isTTY,
     );
-    if (provider === null || closed) {
+    if (provider === null || closeWatcher.isClosed()) {
       return null;
     }
 
@@ -85,18 +70,17 @@ export async function runLlmSelector(
       provider,
       dependencies.type,
       readline,
-      closedPromise,
+      closeWatcher.closedPromise,
       output,
       isTTY,
     );
-    if (model === null || closed) {
+    if (model === null || closeWatcher.isClosed()) {
       return null;
     }
 
     return { provider, model };
   } finally {
-    readline.removeListener('SIGINT', handleSigint);
-    readline.removeListener('close', handleClose);
+    closeWatcher.dispose();
 
     // Leave an injected interface under the caller's lifecycle control.
     if (ownsReadline) {
@@ -279,16 +263,7 @@ async function askQuestion(
   prompt: string,
 ): Promise<string | null> {
   try {
-    const answer = await Promise.race([
-      readline.question(prompt),
-      closedPromise.then(
-        () =>
-          new Promise<null>((resolve) => {
-            // Let a line already received resolve before treating EOF as cancellation.
-            setImmediate(() => resolve(null));
-          }),
-      ),
-    ]);
+    const answer = await readlineQuestion(readline, closedPromise, prompt);
 
     return answer === null ? null : answer.trim();
   } catch {

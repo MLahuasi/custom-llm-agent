@@ -3,7 +3,12 @@ import type {
   SimpleCallResult,
   SimpleCallInteractionPort,
 } from '../../application/index.js';
-import { CLI_COLORS, colorize, runLlmSelector } from './utils/index.js';
+import {
+  CLI_COLORS,
+  colorize,
+  readlineQuestionOrNull,
+  runLlmSelector,
+} from './utils/index.js';
 import { writeLlmUsage } from './utils/index.js';
 import { writeGuardrailRejection } from './utils/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
@@ -54,21 +59,15 @@ export class SimpleCallCliInteraction implements SimpleCallInteractionPort {
     let firstPrompt = true;
 
     while (true) {
-      let question: string;
-
-      try {
-        const prompt = this.colorLabel(
-          'Ingresa tu pregunta:',
-          CLI_COLORS.green,
-        );
-        question = await this.dependencies.readline.question(
-          `${firstPrompt ? '\n' : ''}${prompt} `,
-        );
-        firstPrompt = false;
-      } catch {
-        // Readline closure and input failures return control to the menu safely.
+      const prompt = this.colorLabel('Ingresa tu pregunta:', CLI_COLORS.green);
+      const question = await readlineQuestionOrNull(
+        this.dependencies.readline,
+        `${firstPrompt ? '\n' : ''}${prompt} `,
+      );
+      if (question === null) {
         return null;
       }
+      firstPrompt = false;
 
       const trimmedQuestion = question.trim();
       if (trimmedQuestion.length > 0) {

@@ -1,4 +1,4 @@
-import { CLI_COLORS, colorize } from './utils/index.js';
+import { CLI_COLORS, colorize, readlineQuestionOrNull } from './utils/index.js';
 import type {
   AgenticLoopRagInteractionPort,
   ConversationStats,
@@ -86,14 +86,10 @@ implements AgenticLoopRagInteractionPort {
    * @returns Input line or null when readline closes or fails.
    */
   public async readInput(): Promise<string | null> {
-    try {
-      return await this.dependencies.readline.question(
-        `${this.colorLabel('yo:', CLI_COLORS.green)} `,
-      );
-    } catch {
-      // Readline closure and input failures end the session cleanly.
-      return null;
-    }
+    return readlineQuestionOrNull(
+      this.dependencies.readline,
+      `${this.colorLabel('yo:', CLI_COLORS.green)} `,
+    );
   }
 
   /** Announces the commands available during the RAG session. */

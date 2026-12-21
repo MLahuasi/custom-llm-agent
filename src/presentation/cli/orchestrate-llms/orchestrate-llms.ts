@@ -1,4 +1,8 @@
-import { CLI_COLORS, colorize } from '../utils/index.js';
+import {
+  CLI_COLORS,
+  colorize,
+  readlineQuestionOrNull,
+} from '../utils/index.js';
 import type {
   AutomaticEvaluationUseCase,
   ComparisonInteractionPort,
@@ -254,11 +258,7 @@ implements
 
   /** Reads a line and treats readline closure as a cancelled interaction. */
   private async readLine(prompt: string): Promise<string | null> {
-    try {
-      return await this.dependencies.readline.question(prompt);
-    } catch {
-      return null;
-    }
+    return readlineQuestionOrNull(this.dependencies.readline, prompt);
   }
 
   /** Adds terminal coloring only when the output is a TTY.
@@ -309,12 +309,10 @@ export async function runOrchestrateLlmMenu(
         `${formatSubmenuNumber(3, output)}. Selección dinámica de modelos\n` +
         `${formatSubmenuNumber(4, output)}. Volver\n`,
     );
-    let choice: string | null;
-    try {
-      choice = await dependencies.readline.question('Selecciona una opción: ');
-    } catch {
-      return true;
-    }
+    const choice = await readlineQuestionOrNull(
+      dependencies.readline,
+      'Selecciona una opción: ',
+    );
 
     if (choice === null) return true;
     if (choice.trim() === '4') return false;

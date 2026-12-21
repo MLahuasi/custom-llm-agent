@@ -1,4 +1,4 @@
-import { CLI_COLORS, colorize } from './utils/index.js';
+import { CLI_COLORS, colorize, readlineQuestionOrNull } from './utils/index.js';
 import type {
   ConversationStats,
   DevAssistantInteractionPort,
@@ -221,14 +221,10 @@ export class DevAssistantCliInteraction implements DevAssistantInteractionPort {
    * @returns Input question or null when readline closes.
    */
   public async askQuestion(): Promise<string | null> {
-    try {
-      const question = await this.dependencies.readline.question(
-        `${this.colorLabel('yo:', CLI_COLORS.green)} `,
-      );
-      return question;
-    } catch {
-      return null;
-    }
+    return readlineQuestionOrNull(
+      this.dependencies.readline,
+      `${this.colorLabel('yo:', CLI_COLORS.green)} `,
+    );
   }
 
   /** Presents a yellow framed heading and description for one scenario.
@@ -293,18 +289,17 @@ export class DevAssistantCliInteraction implements DevAssistantInteractionPort {
       `Etiquetas: ${issue.labels?.join(', ') ?? 'ninguna'}\n`,
     );
     this.output.write(`Prioridad: ${issue.priority}\n`);
-    try {
-      const answer = (
-        await this.dependencies.readline.question('¿Confirmas su creación? [s/N]: ')
-      )
-        .trim()
-        .toLocaleLowerCase();
-      return answer === 's' || answer === 'si' || answer === 'sí'
-        ? { status: 'confirmed' }
-        : { status: 'cancelled' };
-    } catch {
+    const answer = await readlineQuestionOrNull(
+      this.dependencies.readline,
+      '¿Confirmas su creación? [s/N]: ',
+    );
+    if (answer === null) {
       return { status: 'cancelled' };
     }
+    const normalizedAnswer = answer.trim().toLocaleLowerCase();
+    return normalizedAnswer === 's' || normalizedAnswer === 'si' || normalizedAnswer === 'sí'
+      ? { status: 'confirmed' }
+      : { status: 'cancelled' };
   }
 
   /** Announces the relative path of a persisted issue.
@@ -413,12 +408,14 @@ async function readMenuChoice(
     ? new Set(['1', '2', '3', '4', '5', '6'])
     : new Set(['5', '6']);
   while (true) {
-    let answer: string;
-    try {
-      answer = (await readline.question('Selecciona una opción: ')).trim();
-    } catch {
+    const rawAnswer = await readlineQuestionOrNull(
+      readline,
+      'Selecciona una opción: ',
+    );
+    if (rawAnswer === null) {
       return null;
     }
+    const answer = rawAnswer.trim();
     if (allowed.has(answer)) {
       return answer;
     }

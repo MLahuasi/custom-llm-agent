@@ -3,6 +3,12 @@ export {
   writeCliHeader,
 } from './display-utils.js';
 export { CLI_COLORS, colorize } from './colors.js';
+export {
+  readlineQuestion,
+  readlineQuestionOrNull,
+  watchReadlineClose,
+} from './input-utils.js';
+export type { ReadlineCloseWatcher } from './input-utils.js';
 export type {
   DisplayWrite,
   TerminalOutput,
