@@ -23,12 +23,12 @@ export type {
 } from './llm-catalog.js';
 export { MENU_OPTIONS, runMenu } from './menu.js';
 export type { MenuDependencies, MenuOption } from './menu.js';
-export { runGuardrailsMenu } from './guardrails.js';
+export { runGuardrailsMenu } from './items/guardrails/index.js';
 export type {
   GuardrailsMenuDependencies,
   GuardrailsQuestion,
   GuardrailsWrite,
-} from './guardrails.js';
+} from './items/guardrails/index.js';
 export { runLlmSelector } from './utils/index.js';
 export type { LlmSelectorDependencies } from './utils/index.js';
 export {
@@ -36,29 +36,43 @@ export {
   writeSimpleCallResult,
   type SimpleCallCliInteractionDependencies,
   type SimpleCallWrite,
-} from './simple-call.js';
+} from './items/simple-call/index.js';
 export {
   SystemPromptCliInteraction,
   writeSystemPromptResult,
-} from './system-prompt.js';
+} from './items/system-prompt/index.js';
 export type {
   SystemPromptCliInteractionDependencies,
   SystemPromptWrite,
-} from './system-prompt.js';
+} from './items/system-prompt/index.js';
 export {
   StreamingResponseCliInteraction,
   writeStreamingResponseError,
   writeStreamingResponseResult,
   type StreamingResponseCliInteractionDependencies,
   type StreamingResponseWrite,
-} from './streaming-response.js';
+} from './items/streaming-response/index.js';
 export {
   ReadFileCliInteraction,
   writeReadFileError,
   writeReadFileResult,
   type ReadFileCliInteractionDependencies,
   type ReadFileWrite,
-} from './read-file.js';
+} from './items/read-file/index.js';
+export {
+  runGuardrailsItem,
+  runSimpleCallItem,
+  runSystemPromptItem,
+  runStreamingResponseItem,
+  runReadFileItem,
+} from './items/index.js';
+export type {
+  GuardrailsItemDependencies,
+  SimpleCallItemDependencies,
+  SystemPromptItemDependencies,
+  StreamingResponseItemDependencies,
+  ReadFileItemDependencies,
+} from './items/index.js';
 export {
   ChatCliInteraction,
   type ChatCliInteractionDependencies,

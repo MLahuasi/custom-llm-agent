@@ -3,10 +3,10 @@ import type {
   LlmSelectorService,
   SystemPromptResult,
   SystemPromptInteractionPort,
-} from '../../application/index.js';
-import { CLI_COLORS, colorize, runLlmSelector } from './utils/index.js';
-import { writeLlmUsage } from './utils/index.js';
-import { writeGuardrailRejection } from './utils/index.js';
+} from '../../../../application/index.js';
+import { CLI_COLORS, colorize, runLlmSelector } from '../../utils/index.js';
+import { writeLlmUsage } from '../../utils/index.js';
+import { writeGuardrailRejection } from '../../utils/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
 

@@ -4,13 +4,13 @@ import {
   type GuardrailsExampleCase,
   type GuardrailsExampleReport,
   type GuardrailsUseCase,
-} from "../../application/index.js";
+} from "../../../../application/index.js";
 import {
   cliInvalidOptionMessage,
   cliMenuReadFailedMessage,
   cliOperationFailedMessage,
-} from "../../shared/index.js";
-import { CLI_COLORS, colorize } from "./utils/index.js";
+} from "../../../../shared/index.js";
+import { CLI_COLORS, colorize } from "../../utils/index.js";
 
 /** Reads one answer from the shared menu readline interface. */
 export type GuardrailsQuestion = (prompt: string) => Promise<string | null>;

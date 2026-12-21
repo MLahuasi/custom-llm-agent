@@ -4,14 +4,14 @@ import type {
   ReadFileInteractionPort,
   ReadFileResult,
   SourceFile,
-} from '../../application/index.js';
-import { getSafeErrorSummary } from '../../shared/index.js';
+} from '../../../../application/index.js';
+import { getSafeErrorSummary } from '../../../../shared/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
-import { CLI_COLORS, colorize, runLlmSelector } from './utils/index.js';
-import { writeLlmUsage } from './utils/index.js';
-import { writeGuardrailRejection } from './utils/index.js';
-import type { TerminalOutput } from './utils/index.js';
+import { CLI_COLORS, colorize, runLlmSelector } from '../../utils/index.js';
+import { writeLlmUsage } from '../../utils/index.js';
+import { writeGuardrailRejection } from '../../utils/index.js';
+import type { TerminalOutput } from '../../utils/index.js';
 
 /** Dependencies required by the Read File CLI interaction adapter. */
 export interface ReadFileCliInteractionDependencies {

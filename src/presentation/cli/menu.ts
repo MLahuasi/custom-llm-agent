@@ -42,25 +42,13 @@ import {
   type TerminalOutput,
 } from './utils/index.js';
 import { printLlmUsage } from './utils/index.js';
-import { runGuardrailsMenu } from './guardrails.js';
 import {
-  SimpleCallCliInteraction,
-  writeSimpleCallResult,
-} from './simple-call.js';
-import {
-  SystemPromptCliInteraction,
-  writeSystemPromptResult,
-} from './system-prompt.js';
-import {
-  StreamingResponseCliInteraction,
-  writeStreamingResponseError,
-  writeStreamingResponseResult,
-} from './streaming-response.js';
-import {
-  ReadFileCliInteraction,
-  writeReadFileError,
-  writeReadFileResult,
-} from './read-file.js';
+  runGuardrailsItem,
+  runSimpleCallItem,
+  runSystemPromptItem,
+  runStreamingResponseItem,
+  runReadFileItem,
+} from './items/index.js';
 import { ChatCliInteraction } from './chat.js';
 import { AgenticLoopCliInteraction } from './agentic-loop.js';
 import { AgenticLoopRagCliInteraction } from './agentic-loop-rag.js';
@@ -277,48 +265,25 @@ export async function runMenu(
       }
 
       if (selection === '1') {
-        if (!dependencies.guardrailsUseCase) {
-          output.write('Los Guardrails no están disponibles.\n');
-          continue;
-        }
-
-        await runGuardrailsMenu({
+        await runGuardrailsItem({
           useCase: dependencies.guardrailsUseCase,
           ask: (prompt) => readlineQuestion(readline, closeWatcher.closedPromise, prompt),
           write: (message) => output.write(message),
           isTTY: (output as TerminalOutput).isTTY === true,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
         });
-        printSessionUsage(dependencies, output);
         continue;
       }
 
       if (selection === '2') {
-        if (!dependencies.simpleCallUseCase || !dependencies.selector) {
-          output.write(`${cliOperationUnavailableMessage('Simple Call')}\n`);
-          continue;
-        }
-
-        try {
-          const interaction = new SimpleCallCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            output,
-          });
-          const result = await dependencies.simpleCallUseCase.execute(interaction);
-          writeSimpleCallResult(
-            result,
-            (message) => output.write(message),
-            (output as TerminalOutput).isTTY === true,
-          );
-          printSessionUsage(dependencies, output);
-        } catch (error: unknown) {
-          // Keep provider and factory failures inside the interactive menu.
-          handleError(error);
-          output.write(`⚠️ ${cliOperationFailedMessage('Simple Call')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+        await runSimpleCallItem({
+          useCase: dependencies.simpleCallUseCase,
+          selector: dependencies.selector,
+          readline,
+          output,
+          isTTY: (output as TerminalOutput).isTTY === true,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
         continue;
       }
 
@@ -327,29 +292,14 @@ export async function runMenu(
         dependencies.systemPromptUseCase &&
         dependencies.selector
       ) {
-        try {
-          const interaction = new SystemPromptCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            output,
-          });
-          const result = await dependencies.systemPromptUseCase.execute(
-            interaction,
-          );
-          writeSystemPromptResult(
-            result,
-            (message) => output.write(message),
-            (output as TerminalOutput).isTTY === true,
-          );
-          printSessionUsage(dependencies, output);
-        } catch (error: unknown) {
-          // Keep provider and factory failures inside the interactive menu.
-          handleError(error);
-          output.write(`⚠️ ${cliOperationFailedMessage('System Prompt')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+        await runSystemPromptItem({
+          useCase: dependencies.systemPromptUseCase,
+          selector: dependencies.selector,
+          readline,
+          output,
+          isTTY: (output as TerminalOutput).isTTY === true,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
         continue;
       }
 
@@ -358,26 +308,14 @@ export async function runMenu(
         dependencies.streamingResponseUseCase &&
         dependencies.selector
       ) {
-        try {
-          const interaction = new StreamingResponseCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            output,
-          });
-          const result = await dependencies.streamingResponseUseCase.execute(
-            interaction,
-          );
-          writeStreamingResponseResult(
-            result,
-            (message) => output.write(message),
-            (output as TerminalOutput).isTTY === true,
-          );
-          printSessionUsage(dependencies, output);
-        } catch (error) {
-          // Keep partial streamed output and return safely to the main menu.
-          handleError(error);
-          writeStreamingResponseError((message) => output.write(message), error);
-        }
+        await runStreamingResponseItem({
+          useCase: dependencies.streamingResponseUseCase,
+          selector: dependencies.selector,
+          readline,
+          output,
+          isTTY: (output as TerminalOutput).isTTY === true,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
         continue;
       }
 
@@ -386,24 +324,14 @@ export async function runMenu(
         dependencies.readFileUseCase &&
         dependencies.selector
       ) {
-        try {
-          const interaction = new ReadFileCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            output,
-          });
-          const result = await dependencies.readFileUseCase.execute(interaction);
-          writeReadFileResult(
-            result,
-            (message) => output.write(message),
-            (output as TerminalOutput).isTTY === true,
-          );
-          printSessionUsage(dependencies, output);
-        } catch (error: unknown) {
-          // Keep file and provider failures inside the shared interactive menu.
-          handleError(error);
-          writeReadFileError((message) => output.write(message), error);
-        }
+        await runReadFileItem({
+          useCase: dependencies.readFileUseCase,
+          selector: dependencies.selector,
+          readline,
+          output,
+          isTTY: (output as TerminalOutput).isTTY === true,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
         continue;
       }
 
