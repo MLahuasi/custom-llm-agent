@@ -89,30 +89,30 @@ Una funcionalidad reutilizable no queda expuesta al modelo salvo que se declare 
 ```text
 src/application/services/tools/
 ├── index.ts
-├── contracts.ts
-├── tool-binding.ts
-├── custom-tool-registry.ts
-├── registry-tool-executor.ts
-├── documentation/
-│   ├── index.ts
+├── actions/
+│   ├── contracts.ts
+│   ├── issue-validation.ts
+│   ├── search-docs.action.ts
+│   └── create-issue.action.ts
+├── definitions/
 │   ├── contracts.ts
 │   ├── search-docs.definition.ts
-│   ├── search-docs.action.ts
-│   └── search-docs.binding.ts
-└── issues/
-    ├── index.ts
+│   ├── search-docs.binding.ts
+│   ├── create-issue.definition.ts
+│   └── create-issue.binding.ts
+└── executor/
     ├── contracts.ts
-    ├── issue-validation.ts
-    ├── create-issue.definition.ts
-    ├── create-issue.action.ts
-    └── create-issue.binding.ts
+    ├── tool-binding.ts
+    ├── custom-tool-registry.ts
+    └── registry-tool-executor.ts
 ```
 
-La estructura se mantiene plana. No se crean subdirectorios `actions/`, `definitions/`, `bindings/`, `registry/` o `executor/`.
+La estructura sigue la separación `actions/`, `definitions/` y `executor/` de la referencia [ai-agent-labs Dev Assistant tools](https://github.com/MLahuasi/ai-agent-labs/tree/main/ai-developer/src/labs/agent/dev-assistant/tools), adaptada a las fronteras de capas de este repositorio. No se crean carpetas paralelas `bindings/` o `registry/`: los bindings pertenecen a `definitions/` y los compositores/registros a `executor/`.
 
-- Los archivos directamente bajo `tools/` contienen el mecanismo genérico.
-- `documentation/` contiene la tool `search_docs` sobre los servicios RAG existentes.
-- `issues/` contiene la tool `create_issue` sobre los puertos existentes.
+- `actions/` contiene operaciones tipadas invocables por una tool LLM; no contiene esquemas ni conoce `LlmToolCall`.
+- `definitions/` contiene esquemas neutrales y bindings que validan argumentos y adaptan resultados. Las definiciones no importan acciones concretas.
+- `executor/` contiene contratos genéricos, binding genérico, registro, dispatch y composición. El executor no conoce nombres ni categorías concretas.
+- `search_docs` consume los servicios RAG existentes; `create_issue` consume los puertos existentes.
 - Los contratos existentes se reutilizan antes de introducir tipos equivalentes.
 
 ### Infraestructura
@@ -121,55 +121,63 @@ La estructura se mantiene plana. No se crean subdirectorios `actions/`, `definit
 src/infrastructure/adapters/tools/
 ├── index.ts
 ├── README.md
-├── dev-assistant-tool-registry.ts
-└── filesystem/
-    ├── index.ts
-    ├── README.md
-    ├── contracts.ts
-    ├── definitions.ts
+├── actions/
+│   └── filesystem/
+│       ├── contracts.ts
+│       ├── filesystem-tool-context.ts
+│       ├── list-files.action.ts
+│       ├── find-file.action.ts
+│       ├── read-file.action.ts
+│       └── search-file-content.action.ts
+├── definitions/
+│   └── filesystem/
+│       ├── definitions.ts
+│       └── bindings.ts
+└── executor/
     ├── filesystem-tool-registry.ts
-    ├── filesystem-tool-context.ts
-    ├── list-files.action.ts
-    ├── find-file.action.ts
-    ├── read-file.action.ts
-    └── search-file-content.action.ts
+    └── dev-assistant-tool-registry.ts
 ```
 
-- `definitions.ts` contiene únicamente los cuatro esquemas de filesystem.
-- Cada archivo `.action.ts` contiene una acción independiente.
-- `filesystem-tool-context.ts` comparte configuración, seguridad y recorrido necesarios, sin concentrar las acciones.
-- `filesystem-tool-registry.ts` compone las cuatro tools de filesystem.
-- `dev-assistant-tool-registry.ts` compone las cuatro tools de filesystem y las dos tools de aplicación.
-- No se introducen subdirectorios `actions/`, `definitions/`, `bindings/` o `support/` en infraestructura.
+La infraestructura sigue la misma organización por responsabilidad que la referencia, sin trasladar a infraestructura el executor neutral de aplicación:
+
+- `actions/filesystem/` contiene acciones de filesystem porque acceden a disco y dependen de capacidades de infraestructura.
+- `definitions/filesystem/` contiene los cuatro esquemas LLM y sus bindings de frontera. No contiene servicios internos del filesystem.
+- `executor/` contiene las dos factories de catálogo como módulos hermanos: `createFileSystemToolRegistry()` y `createDevAssistantToolRegistry()`.
+- `src/infrastructure/adapters/filesystem/` conserva funcionalidades internas reutilizables —por ejemplo, `isPathContained`— que no son tools LLM y no forman parte de ningún catálogo por sí mismas.
+- `filesystem-tool-context.ts` comparte configuración, seguridad y recorrido de las acciones; no registra herramientas ni conoce llamadas del modelo.
+
+### Distinción de conceptos y fronteras
+
+| Concepto             | Responsabilidad                                                                                                               | Ejemplos de esta spec                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Caso de uso          | Orquesta una interacción de aplicación y decide cuándo habilitar un catálogo.                                                 | Agentic Loop; Dev Assistant.                                |
+| Tool expuesta al LLM | Capacidad con nombre, descripción, esquema y handler registrada explícitamente para un modelo.                                | `list_files`, `search_docs`, `create_issue`.                |
+| Definición y binding | Describe y valida el contrato externo; convierte argumentos/resultados entre la frontera LLM y la acción tipada.              | Definición y binding de `search_docs`.                      |
+| Acción               | Operación tipada que puede invocar el binding; no conoce JSON ni `LlmToolCall`.                                               | `SearchDocsAction`, `ReadFileAction`.                       |
+| Capacidad interna    | Servicio, puerto o adaptador que una acción reutiliza; no se registra automáticamente ante el modelo.                         | `RagContextService`, `isPathContained`, persistencia local. |
+| Executor             | Mecanismo neutral que despacha llamadas a bindings ya registrados; no resuelve nombres mediante lógica específica de negocio. | `RegistryToolExecutor`.                                     |
+
+Los catálogos se componen por consumidor explícitamente. Los compositores de filesystem y Dev Assistant quedan al mismo nivel dentro de `infrastructure/adapters/tools/executor/`; no son casos de uso ni sustituyen la orquestación de `application/use-cases/`. Las pruebas reflejan las capas y ubicaciones de producción bajo `tests/application/...` y `tests/infrastructure/...`; su carpeta `tools/` agrupa pruebas y nunca constituye una implementación de herramientas.
 
 ### Duplicidades reutilizables
 
 - `src/shared/utils/is-record.ts` centraliza la comprobación de objeto no nulo y no array.
 - `src/infrastructure/adapters/filesystem/path-containment.ts` centraliza únicamente la comprobación de pertenencia a una raíz.
-- `src/application/services/tools/issues/issue-validation.ts` centraliza las reglas de campos normalizados de issues.
+- `actions/issue-validation.ts` conserva las reglas compartidas de issues y se aplica en ambas fronteras.
 
 Cada consumidor conserva sus validaciones de frontera, errores, canonicalización y políticas particulares.
 
 ## Plan de implementación
 
-1. Añadir pruebas de caracterización sin red para esquemas, argumentos, resultados, errores, límites, confirmaciones y catálogos.
-2. Incorporar `ToolAction` y la composición genérica, probándolos con una acción ficticia.
-3. Separar registro y executor sin cambiar la política compartida `executeToolCalls()`.
-4. Extraer la comprobación de objetos y migrar solo los consumidores relacionados.
-5. Extraer la comprobación de contención y migrar filesystem, lector RAG y persistencia de issues conservando sus políticas.
-6. Extraer las reglas compartidas de issues y mantener la validación en ambas fronteras.
-7. Separar el contexto seguro de filesystem de las cuatro acciones y caracterizar diferencias de orden, truncamiento y errores.
-8. Migrar `list_files` a definición, acción y adaptación independientes.
-9. Migrar `find_file` al mismo patrón.
-10. Migrar `read_file` al mismo patrón.
-11. Migrar `search_file_content` al mismo patrón.
-12. Migrar `search_docs` dentro de `documentation/`, conservando Guardrails y recuperación RAG.
-13. Migrar `create_issue` dentro de `issues/`, conservando confirmación explícita y serializada.
-14. Completar las factories de filesystem y Dev Assistant, manteniendo cuatro y seis tools respectivamente.
-15. Retirar `FileSystemToolActions` y componentes sustituidos después de migrar sus consumidores, sin fachadas ni archivos puente.
-16. Actualizar barrels, imports, pruebas, READMEs y referencias en `ARCHITECTURE.md` y `AGENTS.md`.
+Los pasos 1–15 se consideran completados bajo la estructura anterior, pero la finalización global queda pendiente porque la disposición resultante contradice el requisito de estructura de referencia. Los pasos siguientes corrigen esa divergencia; no autorizan cambios de comportamiento:
 
-Cada paso debe dejar el sistema funcional y compilable, con sus pruebas correspondientes.
+16. Reorganizar los archivos de producción en `actions/`, `definitions/` y `executor/`, tanto en aplicación como en infraestructura, respetando la tabla de conceptos y los árboles anteriores. Mantener `src/infrastructure/adapters/filesystem/` para capacidades internas y no registrar esas capacidades automáticamente como tools LLM.
+17. Mover las dos factories de catálogo a módulos hermanos en `infrastructure/adapters/tools/executor/`; verificar que filesystem conserva exactamente cuatro tools y Dev Assistant exactamente seis, y que cada caso de uso recibe solo el contrato de catálogo que necesita.
+18. Migrar imports, barrels explícitos y pruebas a las nuevas rutas. Añadir o ajustar pruebas que demuestren la separación entre definición, binding, acción, executor y capacidad interna, además de preservar comportamiento, seguridad, confirmación serializada y catálogos.
+19. Actualizar los README de tools, `ARCHITECTURE.md` y `AGENTS.md`: retirar la prohibición anterior de `actions/`, `definitions/` y `executor/`, documentar la estructura adoptada y explicar con ejemplos la diferencia entre tool LLM y capacidad interna. Registrar en `ARCHITECTURE.md` la referencia, alternativas consideradas, decisión y rationale.
+20. Ejecutar la verificación completa (`npm run build`, `npm run typecheck`, `npm test` y `git diff --check`), revisar referencias antiguas y confirmar que no quedan archivos puente ni documentación contradictoria.
+
+Cada paso debe dejar el sistema funcional y compilable, con sus pruebas correspondientes. Después de cada paso se revisa el diff antes de continuar.
 
 ## Criterios de aceptación
 
@@ -180,6 +188,9 @@ Cada paso debe dejar el sistema funcional y compilable, con sus pruebas correspo
 - [ ] Añadir o sustituir una acción compatible no requiere modificar el executor.
 - [ ] El mecanismo genérico se puede probar sin inicializar la aplicación.
 - [ ] La estructura de aplicación e infraestructura coincide con la organización aprobada.
+- [ ] La estructura de producción sigue `actions/`, `definitions/` y `executor/` de la referencia adaptada.
+- [ ] Las factories de los catálogos quedan en módulos hermanos y los casos de uso permanecen en su capa.
+- [ ] Las capacidades internas (filesystem, RAG y persistencia) se distinguen de las tools registradas ante un LLM.
 - [ ] Las funcionalidades internas se pueden reutilizar sin registrarse como tools LLM.
 - [ ] Aplicación no importa infraestructura.
 - [ ] Agentic Loop conserva las cuatro tools de filesystem y Dev Assistant conserva sus seis tools.
@@ -198,17 +209,17 @@ Cada paso debe dejar el sistema funcional y compilable, con sus pruebas correspo
 
 - **Sí:** una clase por acción con una interfaz común.
 - **Sí:** composición y registro explícitos de las tools enviadas a los LLM.
-- **Sí:** estructura plana por categoría en aplicación e infraestructura.
+- **Sí:** estructura `actions/`, `definitions/` y `executor/`, alineada con la referencia Dev Assistant y adaptada a las fronteras de capas locales.
 - **Sí:** distinguir tools LLM de funcionalidades internas reutilizables.
 - **Sí:** mantener `create_issue` dentro de la categoría de tools `issues`.
 - **Sí:** extraer únicamente duplicidades verificadas.
 - **No:** un executor con `switch` sobre nombres de tools.
 - **No:** una clase central que concentre todas las acciones.
-- **No:** carpetas por cada responsabilidad cuando bastan archivos.
+- **No:** mezclar capacidades internas con catálogos LLM ni ubicar compositores de catálogos en niveles distintos.
 - **No:** contratos duplicados si ya existen equivalentes.
 - **No:** diseñar o publicar el futuro paquete npm dentro de esta spec.
 - **No:** añadir mailer, cierre o actualización de issues.
-- **Evidencia:** estructura actual, reglas de arquitectura del repositorio, specs relacionadas y referencia `ai-agent-labs` inspeccionada en el commit `6007fec6f03a884ec122b6fac5e7573d3a2c72df`.
+- **Evidencia:** estructura actual, reglas de arquitectura del repositorio, specs relacionadas y referencia [ai-agent-labs Dev Assistant tools](https://github.com/MLahuasi/ai-agent-labs/tree/main/ai-developer/src/labs/agent/dev-assistant/tools), cuya estructura observada contiene `actions/`, `definitions/` y `executor/`.
 - **Evidencia de TypeScript:** la documentación oficial consultada mediante Context7 describe las interfaces como contratos estáticos estructurales; por tanto, se mantienen validaciones en runtime para datos externos.
 
 ## Riesgos
@@ -250,4 +261,8 @@ Plan de implementación
 13. Migrar create_issue.
 14. Completar factories y catálogos.
 15. Retirar componentes sustituidos.
-16. Actualizar barrels, pruebas y documentación.
+16. Reorganizar la estructura de producción sin cambiar comportamiento.
+17. Colocar las factories de catálogo al mismo nivel y verificar los catálogos de cuatro y seis tools.
+18. Migrar imports, barrels y pruebas, comprobando las fronteras entre definición, binding, acción, executor y capacidad interna.
+19. Actualizar READMEs, ARCHITECTURE.md y AGENTS.md para documentar la decisión y eliminar reglas contradictorias.
+20. Ejecutar la verificación completa y buscar referencias o documentación obsoletas.
