@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url';
 import {
   FIND_FILE_DEFINITION,
   FindFileAction,
-  FileSystemToolContext,
   LIST_FILES_DEFINITION,
   ListFilesAction,
   READ_FILE_DEFINITION,
@@ -24,7 +23,9 @@ import {
   createListFilesTool,
   createReadFileTool,
   createSearchFileContentTool,
-} from '../../../../../src/infrastructure/index.js';
+} from '../../../../../src/infrastructure/adapters/tools/index.js';
+import * as toolAdapterExports from '../../../../../src/infrastructure/adapters/tools/index.js';
+import { FileSystemToolContext } from '../../../../../src/infrastructure/adapters/tools/actions/filesystem/index.js';
 import { CUSTOM_TOOL_ERROR_CODES } from '../../../../../src/shared/index.js';
 import { describe, expect, it, afterEach } from 'vitest';
 
@@ -88,6 +89,12 @@ afterEach(async () => {
 });
 
 describe('filesystem custom tools', () => {
+  it('keeps filesystem capabilities internal to the LLM tool surface', () => {
+    expect('FileSystemToolContext' in toolAdapterExports).toBe(false);
+    expect('EXCLUDED_DIRECTORY_NAMES' in toolAdapterExports).toBe(false);
+    expect('isPathContained' in toolAdapterExports).toBe(false);
+  });
+
   it('exposes the four neutral definitions with the agreed names and schemas', () => {
     expect([
       LIST_FILES_DEFINITION,

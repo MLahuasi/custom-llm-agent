@@ -1,6 +1,4 @@
 export {
-  EXCLUDED_DIRECTORY_NAMES,
-  FileSystemToolContext,
   FindFileAction,
   ListFilesAction,
   ReadFileAction,

@@ -1,6 +1,5 @@
 import type { ToolAction } from '../contracts.js';
 import {
-  devAssistantInvalidIssueError,
   getSafeErrorSummary,
   handleError,
 } from '../../../../../shared/index.js';
@@ -75,18 +74,4 @@ export class CreateIssueAction
       };
     }
   }
-}
-
-/**
- * Creates the safe result for malformed provider-supplied issue arguments.
- *
- * @returns Typed failure matching the established issue validation error.
- */
-export function invalidCreateIssueArguments(): CreateIssueResult {
-  const error = devAssistantInvalidIssueError();
-  handleError(error);
-  return {
-    status: 'failed',
-    errorSummary: getSafeErrorSummary(error).message,
-  };
 }

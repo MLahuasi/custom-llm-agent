@@ -8,7 +8,9 @@ export {
   createIssueBinding,
   SEARCH_DOCS_DEFINITION,
   createSearchDocsBinding,
+  type CreateIssueBindingOptions,
   type CreateIssueToolOptions,
+  type SearchDocsBindingOptions,
   type SearchDocsToolOptions,
 } from './definitions/index.js';
 export {

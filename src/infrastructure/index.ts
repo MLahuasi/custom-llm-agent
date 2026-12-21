@@ -22,9 +22,7 @@ export {
 } from './adapters/index.js';
 export { MarkdownIssuePersistenceAdapter } from './adapters/index.js';
 export {
-  EXCLUDED_DIRECTORY_NAMES,
   FIND_FILE_DEFINITION,
-  FileSystemToolContext,
   FindFileAction,
   ListFilesAction,
   ReadFileAction,

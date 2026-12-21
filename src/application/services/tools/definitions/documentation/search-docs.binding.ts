@@ -7,9 +7,8 @@ import type {
   SearchDocsArguments,
   SearchDocsResult,
 } from '../../actions/documentation/contracts.js';
-import type { SearchDocsToolOptions } from '../contracts.js';
+import type { SearchDocsBindingOptions } from '../contracts.js';
 import { SEARCH_DOCS_DEFINITION } from './search-docs.definition.js';
-import { SearchDocsAction } from '../../actions/documentation/search-docs.action.js';
 
 /**
  * Parses untrusted search_docs arguments and applies the configured default.
@@ -49,12 +48,12 @@ function parseSearchArguments(
  * @returns Provider-neutral custom tool for search_docs.
  */
 export function createSearchDocsBinding(
-  options: SearchDocsToolOptions,
+  options: SearchDocsBindingOptions,
 ): ToolBinding<SearchDocsArguments, SearchDocsResult> {
   const defaultTopK = Math.min(options.defaultTopK, 10);
   return {
     definition: SEARCH_DOCS_DEFINITION,
-    action: new SearchDocsAction(options),
+    action: options.action,
     parse: (value) => parseSearchArguments(value, defaultTopK),
     invalidArguments: () =>
       JSON.stringify({

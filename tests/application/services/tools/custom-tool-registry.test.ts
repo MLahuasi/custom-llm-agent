@@ -6,11 +6,11 @@ import {
   CustomToolRegistryService,
   createToolBinding,
   executeRegisteredToolCalls,
-} from '../../../../src/application/index.js';
+} from '../../../../src/application/services/tools/index.js';
 import type {
   CustomTool,
   ToolAction,
-} from '../../../../src/application/index.js';
+} from '../../../../src/application/services/tools/index.js';
 import { describe, expect, it } from 'vitest';
 
 /** Creates a minimal neutral tool for registry tests. */

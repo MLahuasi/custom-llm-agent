@@ -9,6 +9,8 @@ import {
   createToolBinding,
   createIssueBinding,
   createSearchDocsBinding,
+  CreateIssueAction,
+  SearchDocsAction,
 } from '../../../../application/index.js';
 import type { FileToolOptions } from '../actions/filesystem/index.js';
 import {
@@ -54,12 +56,18 @@ export function createDevAssistantToolRegistry(
     createSearchFileContentTool(
       new SearchFileContentAction(context),
     ),
-    createToolBinding(createSearchDocsBinding({
-      ragContext: options.rag.ragContext,
-      guardrails: options.guardrails,
-      defaultTopK: options.rag.defaultTopK,
-    })),
-    createToolBinding(createIssueBinding(options.issue)),
+    createToolBinding(
+      createSearchDocsBinding({
+        action: new SearchDocsAction({
+          ragContext: options.rag.ragContext,
+          guardrails: options.guardrails,
+        }),
+        defaultTopK: options.rag.defaultTopK,
+      }),
+    ),
+    createToolBinding(
+      createIssueBinding({ action: new CreateIssueAction(options.issue) }),
+    ),
   ];
 
   // Centralize duplicate checking, dispatch and multi-call execution in application.

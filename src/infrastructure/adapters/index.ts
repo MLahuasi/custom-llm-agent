@@ -22,9 +22,7 @@ export {
 } from './persistence/index.js';
 export { MarkdownIssuePersistenceAdapter } from './persistence/index.js';
 export {
-  EXCLUDED_DIRECTORY_NAMES,
   FIND_FILE_DEFINITION,
-  FileSystemToolContext,
   FindFileAction,
   ListFilesAction,
   ReadFileAction,

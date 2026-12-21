@@ -6,4 +6,9 @@ export {
   CREATE_ISSUE_DEFINITION,
   createIssueBinding,
 } from './issues/index.js';
-export type { CreateIssueToolOptions, SearchDocsToolOptions } from './contracts.js';
+export type {
+  CreateIssueBindingOptions,
+  CreateIssueToolOptions,
+  SearchDocsBindingOptions,
+  SearchDocsToolOptions,
+} from './contracts.js';

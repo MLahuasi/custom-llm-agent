@@ -1,9 +1,10 @@
+import { GuardrailsService } from '../../../../src/application/index.js';
 import {
-  GuardrailsService,
+  SearchDocsAction,
   SEARCH_DOCS_DEFINITION,
   createSearchDocsBinding,
   createToolBinding,
-} from '../../../../src/application/index.js';
+} from '../../../../src/application/services/tools/index.js';
 import type { RagContextService } from '../../../../src/application/index.js';
 import { LLM_ERROR_CODES } from '../../../../src/shared/index.js';
 import { describe, expect, it, vi } from 'vitest';
@@ -25,9 +26,18 @@ function createRagContext(
 
 /** Composes search_docs with test dependencies using the production binding. */
 function createSearchDocsTool(
-  options: Parameters<typeof createSearchDocsBinding>[0],
+  options: {
+    ragContext: RagContextService;
+    guardrails: GuardrailsService;
+    defaultTopK: number;
+  },
 ) {
-  return createToolBinding(createSearchDocsBinding(options));
+  return createToolBinding(
+    createSearchDocsBinding({
+      action: new SearchDocsAction(options),
+      defaultTopK: options.defaultTopK,
+    }),
+  );
 }
 
 describe('createSearchDocsTool', () => {

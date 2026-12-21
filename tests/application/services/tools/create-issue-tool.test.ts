@@ -4,18 +4,24 @@ import type {
 } from '../../../../src/application/index.js';
 import {
   CREATE_ISSUE_DEFINITION,
+  CreateIssueAction,
   createIssueBinding,
   createToolBinding,
-} from '../../../../src/application/index.js';
+} from '../../../../src/application/services/tools/index.js';
 import type { DevAssistantInteractionPort, LlmToolCall } from '../../../../src/application/index.js';
 import { DEV_ASSISTANT_ERROR_CODES } from '../../../../src/shared/index.js';
 import { describe, expect, it, vi } from 'vitest';
 
 /** Composes create_issue with the production binding and generic adapter. */
 function createIssueTool(
-  options: Parameters<typeof createIssueBinding>[0],
+  options: {
+    interaction: Pick<DevAssistantInteractionPort, 'confirmIssue' | 'writeIssueCreated'>;
+    persistence: DevAssistantIssuePersistencePort;
+  },
 ) {
-  return createToolBinding(createIssueBinding(options));
+  return createToolBinding(
+    createIssueBinding({ action: new CreateIssueAction(options) }),
+  );
 }
 
 /** Creates one valid neutral tool call with caller-supplied issue arguments. */

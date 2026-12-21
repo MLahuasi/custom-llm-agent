@@ -10,8 +10,10 @@ import type {
   LlmToolCall,
   RagContextService,
 } from '../../../../src/application/index.js';
-import { createDevAssistantToolRegistry } from '../../../../src/infrastructure/index.js';
-import type { DevAssistantToolRegistryOptions } from '../../../../src/infrastructure/index.js';
+import {
+  createDevAssistantToolRegistry,
+  type DevAssistantToolRegistryOptions,
+} from '../../../../src/infrastructure/adapters/tools/index.js';
 import { describe, expect, it, vi } from 'vitest';
 
 /** Creates a complete six-tool registry rooted in a temporary source directory. */
