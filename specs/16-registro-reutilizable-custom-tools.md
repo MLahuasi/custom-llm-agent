@@ -4,6 +4,11 @@
 > **Depende de:** SPEC 08, SPEC 12, SPEC 15
 > **Fecha:** 2026-12-10
 > **Objetivo:** Implementar un registro tipado de custom tools que separe definiciones JSON neutrales de handlers seguros y exponga las cuatro tools read-only de archivos para futuros casos de uso.
+>
+> **Nota de organización actual:** esta spec conserva el plan y la ubicación de la
+> implementación inicial. La organización vigente de tools LLM se define en
+> [SPEC 28](28-desacoplamiento-tools-llm.md): `actions/`, `definitions/` y
+> `executor/`; las capacidades internas permanecen separadas del catálogo.
 
 ## Por qué existe este spec
 
@@ -101,7 +106,9 @@ Los límites serán enteros positivos y se validarán durante la composición. L
 ## Plan de implementación
 
 1. Crear el contrato de tool, códigos de validación, registro y barrels bajo `src/application/services/tools/`.
-2. Crear el adaptador de acciones de archivos bajo `src/infrastructure/adapters/tools/filesystem/`, con root y límites inyectados.
+2. Crear el adaptador inicial de acciones de archivos bajo
+   `src/infrastructure/adapters/tools/filesystem/`, con root y límites inyectados.
+   Esta ubicación histórica fue reorganizada por SPEC 28 bajo `tools/actions/`.
 3. Implementar la resolución segura de rutas, incluyendo `realpath`, límites de lectura y exclusión de entradas ocultas o dependencias.
 4. Implementar las definiciones y handlers de `list_files` y `find_file`.
 5. Implementar las definiciones y handlers de `read_file` y `search_file_content`.

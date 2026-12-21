@@ -7,7 +7,7 @@
 
 ## Por qué existe esta spec
 
-La implementación actual concentra las cuatro acciones de filesystem en `FileSystemToolActions` y mezcla definiciones con factories que dependen de esa clase. La reorganización permitirá cambiar y probar cada operación independientemente, aclarar qué recibe cada LLM y preparar una futura extracción del mecanismo neutral a un paquete npm.
+La implementación inicial concentró las cuatro acciones de filesystem en `FileSystemToolActions` y mezcló definiciones con factories que dependían de esa clase. Esta spec separa las operaciones para poder cambiarlas y probarlas independientemente, aclara qué recibe cada LLM y prepara una futura extracción del mecanismo neutral a un paquete npm.
 
 ## Alcance
 
