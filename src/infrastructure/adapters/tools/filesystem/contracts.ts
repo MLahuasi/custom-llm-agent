@@ -11,3 +11,25 @@ export interface FileToolOptions {
   /** Number of surrounding lines returned for content matches. */
   contextLines: number;
 }
+
+/** Parsed optional filters accepted by the list_files tool. */
+export interface ListFilesArguments {
+  /** Optional directory path relative to the configured root. */
+  readonly path?: string;
+  /** Optional file extension filter. */
+  readonly extension?: string;
+}
+
+/** Typed result returned by the list_files action before serialization. */
+export type ListFilesResult =
+  | {
+      readonly success: true;
+      readonly operation: 'list_files';
+      readonly files: string[];
+      readonly truncated: boolean;
+    }
+  | {
+      readonly success: false;
+      readonly operation: 'list_files';
+      readonly error: { readonly code: string };
+    };

@@ -13,6 +13,7 @@ import {
   FIND_FILE_DEFINITION,
   FileSystemToolActions,
   LIST_FILES_DEFINITION,
+  ListFilesAction,
   READ_FILE_DEFINITION,
   SEARCH_FILE_CONTENT_DEFINITION,
   createFileSystemToolRegistry,
@@ -111,7 +112,11 @@ describe('filesystem custom tools', () => {
       contextLines: 1,
     });
 
-    const result = parseResult(await actions.listFiles(toolCall('list_files', { extension: '.ts' })));
+    const result = parseResult(
+      await createListFilesTool(new ListFilesAction(actions.context)).execute(
+        toolCall('list_files', { extension: '.ts' }),
+      ),
+    );
     expect(result).toMatchObject({ success: true, operation: 'list_files', files: ['visible.ts'] });
   });
 
@@ -184,7 +189,9 @@ describe('filesystem custom tools', () => {
     });
 
     const list = parseResult(
-      await actions.listFiles(toolCall('list_files', {})),
+      await createListFilesTool(new ListFilesAction(actions.context)).execute(
+        toolCall('list_files', {}),
+      ),
     );
     const search = parseResult(
       await actions.searchFileContent(
@@ -230,7 +237,11 @@ describe('filesystem custom tools', () => {
       contextLines: 1,
     });
 
-    const list = parseResult(await actions.listFiles(toolCall('list_files', { path: 42 })));
+    const list = parseResult(
+      await createListFilesTool(new ListFilesAction(actions.context)).execute(
+        toolCall('list_files', { path: 42 }),
+      ),
+    );
     const find = parseResult(await actions.findFile(toolCall('find_file', { file_name: '' })));
     const read = parseResult(await actions.readFile(toolCall('read_file', { file_path: '../missing' })));
     const search = parseResult(await actions.searchFileContent(toolCall('search_file_content', { searchText: '' })));
@@ -279,7 +290,9 @@ describe('filesystem custom tools', () => {
     });
 
     const results = await Promise.all([
-      actions.listFiles(toolCall('list_files', { path: outsidePath })),
+      createListFilesTool(new ListFilesAction(actions.context)).execute(
+        toolCall('list_files', { path: outsidePath }),
+      ),
       actions.findFile(toolCall('find_file', {
         file_name: 'secret.txt',
         path: outsidePath,
@@ -320,7 +333,9 @@ describe('filesystem custom tools', () => {
     });
 
     const results = await Promise.all([
-      actions.listFiles(toolCall('list_files', { path: 'external-link' })),
+      createListFilesTool(new ListFilesAction(actions.context)).execute(
+        toolCall('list_files', { path: 'external-link' }),
+      ),
       actions.findFile(toolCall('find_file', {
         file_name: 'secret.txt',
         path: 'external-link',
@@ -355,9 +370,11 @@ describe('filesystem custom tools', () => {
     const hidden = parseResult(await actions.readFile(
       toolCall('read_file', { file_path: '.hidden.txt' }),
     ));
-    const dependency = parseResult(await actions.listFiles(
-      toolCall('list_files', { path: 'node_modules' }),
-    ));
+    const dependency = parseResult(
+      await createListFilesTool(new ListFilesAction(actions.context)).execute(
+        toolCall('list_files', { path: 'node_modules' }),
+      ),
+    );
     const generated = parseResult(await actions.searchFileContent(
       toolCall('search_file_content', { searchText: 'needle', path: 'dist' }),
     ));
@@ -385,7 +402,13 @@ describe('filesystem custom tools', () => {
       contextLines: 1,
     });
 
-    expect(parseResult(await createListFilesTool(actions).execute(toolCall('list_files', {}))).success).toBe(true);
+    expect(
+      parseResult(
+        await createListFilesTool(new ListFilesAction(actions.context)).execute(
+          toolCall('list_files', {}),
+        ),
+      ).success,
+    ).toBe(true);
     expect(parseResult(await createFindFileTool(actions).execute(toolCall('find_file', { file_name: 'visible.ts' }))).success).toBe(true);
     expect(parseResult(await createReadFileTool(actions).execute(toolCall('read_file', { file_path: 'visible.ts' }))).success).toBe(true);
     expect(parseResult(await createSearchFileContentTool(actions).execute(toolCall('search_file_content', { searchText: 'needle' }))).success).toBe(true);

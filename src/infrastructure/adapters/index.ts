@@ -26,6 +26,7 @@ export {
   FIND_FILE_DEFINITION,
   FileSystemToolActions,
   FileSystemToolContext,
+  ListFilesAction,
   LIST_FILES_DEFINITION,
   READ_FILE_DEFINITION,
   SEARCH_FILE_CONTENT_DEFINITION,
@@ -34,7 +35,11 @@ export {
   createReadFileTool,
   createSearchFileContentTool,
 } from './tools/index.js';
-export type { FileToolOptions } from './tools/index.js';
+export type {
+  FileToolOptions,
+  ListFilesArguments,
+  ListFilesResult,
+} from './tools/index.js';
 export { createFileSystemToolRegistry } from './tools/index.js';
 export {
   createDevAssistantToolRegistry,

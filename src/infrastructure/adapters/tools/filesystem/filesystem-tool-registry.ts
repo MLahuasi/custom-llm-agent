@@ -2,6 +2,7 @@ import type { CustomToolRegistry } from '../../../../application/index.js';
 import { CustomToolRegistryService as RegistryService } from '../../../../application/index.js';
 import type { FileToolOptions } from './contracts.js';
 import { FileSystemToolActions } from './filesystem-tool-actions.js';
+import { ListFilesAction } from './list-files.action.js';
 import {
   createFindFileTool,
   createListFilesTool,
@@ -21,7 +22,7 @@ export function createFileSystemToolRegistry(
   // Compose one bounded action service so every tool shares the same policy.
   const actions = new FileSystemToolActions(options);
   const tools = [
-    createListFilesTool(actions),
+    createListFilesTool(new ListFilesAction(actions.context)),
     createFindFileTool(actions),
     createReadFileTool(actions),
     createSearchFileContentTool(actions),

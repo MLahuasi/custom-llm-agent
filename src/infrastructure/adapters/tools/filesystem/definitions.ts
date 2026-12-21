@@ -1,7 +1,11 @@
 import type {
   CustomTool,
   LlmToolDefinition,
+  ToolAction,
 } from "../../../../application/index.js";
+import { createToolBinding as bindTool } from "../../../../application/index.js";
+import { CUSTOM_TOOL_ERROR_CODES, isRecord } from "../../../../shared/index.js";
+import type { ListFilesArguments, ListFilesResult } from "./contracts.js";
 import { FileSystemToolActions } from "./filesystem-tool-actions.js";
 
 /** Neutral definition for the visible-file listing tool. */
@@ -115,10 +119,40 @@ export function createFindFileTool(actions: FileSystemToolActions): CustomTool {
  * @returns A neutral custom tool for listing files.
  */
 export function createListFilesTool(
-  actions: FileSystemToolActions,
+  action: ToolAction<ListFilesArguments, ListFilesResult>,
 ): CustomTool {
-  return {
+  return bindTool({
     definition: LIST_FILES_DEFINITION,
-    execute: (call) => actions.listFiles(call),
-  };
+    action,
+    parse(value) {
+      if (
+        !isRecord(value) ||
+        Object.keys(value).some((key) => !["path", "extension"].includes(key))
+      ) {
+        return null;
+      }
+
+      const { path, extension } = value;
+      if (
+        (path !== undefined && typeof path !== "string") ||
+        (extension !== undefined && typeof extension !== "string")
+      ) {
+        return null;
+      }
+      return {
+        ...(path === undefined ? {} : { path }),
+        ...(extension === undefined ? {} : { extension }),
+      };
+    },
+    serialize(result) {
+      return JSON.stringify(result);
+    },
+    invalidArguments() {
+      return JSON.stringify({
+        success: false,
+        operation: "list_files",
+        error: { code: CUSTOM_TOOL_ERROR_CODES.invalidArguments },
+      });
+    },
+  });
 }

@@ -2,8 +2,13 @@ export {
   EXCLUDED_DIRECTORY_NAMES,
   FileSystemToolActions,
   FileSystemToolContext,
+  ListFilesAction,
 } from './filesystem/index.js';
-export type { FileToolOptions } from './filesystem/index.js';
+export type {
+  FileToolOptions,
+  ListFilesArguments,
+  ListFilesResult,
+} from './filesystem/index.js';
 export { createFileSystemToolRegistry } from './filesystem/index.js';
 export {
   createDevAssistantToolRegistry,

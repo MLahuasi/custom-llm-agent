@@ -3,7 +3,12 @@ export {
   FileSystemToolActions,
 } from './filesystem-tool-actions.js';
 export { FileSystemToolContext } from './filesystem-tool-context.js';
-export type { FileToolOptions } from './contracts.js';
+export { ListFilesAction } from './list-files.action.js';
+export type {
+  FileToolOptions,
+  ListFilesArguments,
+  ListFilesResult,
+} from './contracts.js';
 export { createFileSystemToolRegistry } from './filesystem-tool-registry.js';
 export {
   FIND_FILE_DEFINITION,

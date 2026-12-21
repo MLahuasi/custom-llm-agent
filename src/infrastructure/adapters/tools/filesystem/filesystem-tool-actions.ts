@@ -13,7 +13,8 @@ export { EXCLUDED_DIRECTORY_NAMES } from "./filesystem-tool-context.js";
 
 /** Validated composition boundary for read-only filesystem tool actions. */
 export class FileSystemToolActions {
-  private readonly context: FileSystemToolContext;
+  /** Shared filesystem security and traversal capabilities. */
+  public readonly context: FileSystemToolContext;
 
   /**
    * Creates filesystem actions bounded by an injected project root and limits.
@@ -31,76 +32,6 @@ export class FileSystemToolActions {
    */
   public getOptions(): Readonly<FileToolOptions> {
     return this.context.options;
-  }
-
-  /**
-   * Lists visible regular files directly inside a safe directory.
-   *
-   * @param call Provider-neutral invocation containing optional path and extension.
-   * @returns JSON result safe to send back to an LLM.
-   */
-  public async listFiles(call: LlmToolCall): Promise<string> {
-    // Validate untrusted arguments before resolving or reading any path.
-    const argumentsResult = parseListFilesArguments(call?.arguments);
-    if (!argumentsResult.success) {
-      return serializeFailure(
-        "list_files",
-        CUSTOM_TOOL_ERROR_CODES.invalidArguments,
-      );
-    }
-
-    try {
-      // Resolve and validate the directory before reading any entries.
-      const directory = await this.context.resolveSafePath(argumentsResult.path ?? ".");
-      if (!(await stat(directory)).isDirectory()) {
-        return serializeFailure(
-          "list_files",
-          CUSTOM_TOOL_ERROR_CODES.invalidArguments,
-        );
-      }
-
-      const entries = await readdir(directory, { withFileTypes: true });
-      const files: string[] = [];
-      for (const entry of entries.sort((left, right) =>
-        left.name.localeCompare(right.name),
-      )) {
-        // Hidden and dependency/build entries are never traversed or returned.
-        if (this.context.isExcludedEntry(entry.name)) {
-          continue;
-        }
-        if (
-          argumentsResult.extension &&
-          !matchesExtension(entry.name, argumentsResult.extension)
-        ) {
-          continue;
-        }
-
-        const entryPath = resolve(directory, entry.name);
-        try {
-          const safeEntry = await this.context.resolveSafePath(entryPath);
-          if ((await stat(safeEntry)).isFile()) {
-            files.push(await this.context.toPublicPath(safeEntry));
-          }
-        } catch {
-          // Unsafe or unavailable entries are omitted without exposing details.
-        }
-        if (files.length >= this.context.options.maxFileResults) {
-          break;
-        }
-      }
-
-      return JSON.stringify({
-        success: true,
-        operation: "list_files",
-        files,
-        truncated: files.length >= this.context.options.maxFileResults,
-      });
-    } catch {
-      return serializeFailure(
-        "list_files",
-        CUSTOM_TOOL_ERROR_CODES.executionFailed,
-      );
-    }
   }
 
   /**
@@ -325,36 +256,6 @@ export class FileSystemToolActions {
 }
 
 /**
- * Validates list_files arguments without touching the filesystem.
- *
- * @param argumentsValue Untrusted tool arguments.
- * @returns Parsed arguments or a validation failure.
- */
-function parseListFilesArguments(
-  argumentsValue: unknown,
-): { success: true; path?: string; extension?: string } | { success: false } {
-  if (
-    !isRecord(argumentsValue) ||
-    !hasOnlyKeys(argumentsValue, ["path", "extension"])
-  ) {
-    return { success: false };
-  }
-  const pathValue = argumentsValue.path;
-  const extensionValue = argumentsValue.extension;
-  if (
-    (pathValue !== undefined && typeof pathValue !== "string") ||
-    (extensionValue !== undefined && typeof extensionValue !== "string")
-  ) {
-    return { success: false };
-  }
-  return {
-    success: true,
-    path: pathValue as string | undefined,
-    extension: extensionValue as string | undefined,
-  };
-}
-
-/**
  * Validates find_file arguments without touching the filesystem.
  *
  * @param argumentsValue Untrusted tool arguments.
@@ -442,20 +343,6 @@ function hasOnlyKeys(
   allowedKeys: string[],
 ): boolean {
   return Object.keys(value).every((key) => allowedKeys.includes(key));
-}
-
-/**
- * Checks an optional extension against a file basename.
- *
- * @param fileName File basename to inspect.
- * @param extension Requested extension.
- * @returns Whether the basename ends with the requested extension.
- */
-function matchesExtension(fileName: string, extension: string): boolean {
-  const normalizedExtension = extension.startsWith(".")
-    ? extension
-    : `.${extension}`;
-  return fileName.endsWith(normalizedExtension);
 }
 
 /**

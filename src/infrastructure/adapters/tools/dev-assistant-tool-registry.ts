@@ -10,7 +10,10 @@ import {
   createSearchDocsTool,
 } from '../../../application/index.js';
 import type { FileToolOptions } from './filesystem/index.js';
-import { FileSystemToolActions } from './filesystem/index.js';
+import {
+  FileSystemToolActions,
+  ListFilesAction,
+} from './filesystem/index.js';
 import {
   createFindFileTool,
   createListFilesTool,
@@ -41,7 +44,7 @@ export function createDevAssistantToolRegistry(
   // Reuse one bounded filesystem action service for all four read-only tools.
   const actions = new FileSystemToolActions(options.filesystem);
   const tools: CustomTool[] = [
-    createListFilesTool(actions),
+    createListFilesTool(new ListFilesAction(actions.context)),
     createFindFileTool(actions),
     createReadFileTool(actions),
     createSearchFileContentTool(actions),
