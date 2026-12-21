@@ -144,6 +144,20 @@ describe('CLI menu', () => {
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
   });
 
+  it('characterizes ANSI output on non-TTY streams before the approved TTY-only correction', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const promise = runMenu({ input, output });
+
+    input.end('0\n');
+    await promise;
+
+    const text = output.read()?.toString() ?? '';
+    // This records the current behavior; the approved TTY-only change will update it.
+    expect(text).toContain('\u001B[32m1\u001B[0m. Security - Guardrails');
+    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+  });
+
   it('opens the Orchestrate LLMs sub-menu and returns to the main menu', async () => {
     const input = new PassThrough();
     const output = new PassThrough();
