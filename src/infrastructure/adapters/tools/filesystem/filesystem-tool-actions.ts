@@ -1,28 +1,19 @@
-import { readdir, readFile, realpath, stat } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { readdir, readFile, stat } from "node:fs/promises";
+import { resolve } from "node:path";
 
 import type { LlmToolCall } from "../../../../application/index.js";
 import {
   CUSTOM_TOOL_ERROR_CODES,
-  customToolInvalidArgumentsError,
-  customToolInvalidConfigurationError,
-  customToolPathRejectedError,
   isRecord,
 } from "../../../../shared/index.js";
-import { isPathContained } from "../../filesystem/index.js";
 import type { FileToolOptions } from "./contracts.js";
+import { FileSystemToolContext } from "./filesystem-tool-context.js";
 
-/** Directory names that must never be traversed by a filesystem tool. */
-export const EXCLUDED_DIRECTORY_NAMES = new Set([
-  "build",
-  "coverage",
-  "dist",
-  "node_modules",
-]);
+export { EXCLUDED_DIRECTORY_NAMES } from "./filesystem-tool-context.js";
 
 /** Validated composition boundary for read-only filesystem tool actions. */
 export class FileSystemToolActions {
-  private readonly options: Readonly<FileToolOptions>;
+  private readonly context: FileSystemToolContext;
 
   /**
    * Creates filesystem actions bounded by an injected project root and limits.
@@ -30,24 +21,7 @@ export class FileSystemToolActions {
    * @param options Root and safety limits for the filesystem operations.
    */
   public constructor(options: FileToolOptions) {
-    // Validate configuration before any future filesystem operation is composed.
-    if (
-      typeof options.projectRoot !== "string" ||
-      options.projectRoot.trim().length === 0 ||
-      !isPositiveInteger(options.maxFileSize) ||
-      !isPositiveInteger(options.maxSearchResults) ||
-      !isPositiveInteger(options.maxFileResults) ||
-      !isPositiveInteger(options.contextLines)
-    ) {
-      throw customToolInvalidConfigurationError();
-    }
-
-    // Normalize only the lexical root here; canonical filesystem resolution is
-    // deliberately performed by the safe path resolver in the next step.
-    this.options = Object.freeze({
-      ...options,
-      projectRoot: resolve(options.projectRoot),
-    });
+    this.context = new FileSystemToolContext(options);
   }
 
   /**
@@ -56,58 +30,7 @@ export class FileSystemToolActions {
    * @returns Validated filesystem root and safety limits.
    */
   public getOptions(): Readonly<FileToolOptions> {
-    return this.options;
-  }
-
-  /**
-   * Resolves an existing path canonically and confirms it remains in the root.
-   *
-   * @param requestedPath Path relative to the configured project root, or an
-   * absolute path that still must remain inside that root.
-   * @returns Canonical path suitable for a subsequent filesystem operation.
-   */
-  public async resolveSafePath(requestedPath: string): Promise<string> {
-    if (typeof requestedPath !== "string" || requestedPath.includes("\0")) {
-      throw customToolInvalidArgumentsError();
-    }
-
-    // Resolve the root and candidate independently so symlinks cannot move a
-    // requested resource outside the configured project boundary.
-    const canonicalRoot = await realpath(this.options.projectRoot);
-    const candidate = resolve(this.options.projectRoot, requestedPath || ".");
-    const canonicalCandidate = await realpath(candidate);
-    const relativeCandidate = relative(canonicalRoot, canonicalCandidate);
-
-    if (!isPathContained(canonicalRoot, canonicalCandidate)) {
-      throw customToolPathRejectedError();
-    }
-
-    // Do not allow a caller to target an excluded path directly. Traversal
-    // already skips these entries, and this keeps every operation consistent.
-    if (
-      relativeCandidate
-        .split(sep)
-        .some((segment) => this.isExcludedEntry(segment))
-    ) {
-      throw customToolPathRejectedError();
-    }
-
-    return canonicalCandidate;
-  }
-
-  /**
-   * Indicates whether a directory entry is hidden or belongs to an excluded
-   * dependency/build directory.
-   *
-   * @param entryName Basename of the directory entry.
-   * @returns Whether traversal must skip the entry.
-   */
-  public isExcludedEntry(entryName: string): boolean {
-    return (
-      typeof entryName !== "string" ||
-      entryName.startsWith(".") ||
-      EXCLUDED_DIRECTORY_NAMES.has(entryName)
-    );
+    return this.context.options;
   }
 
   /**
@@ -128,7 +51,7 @@ export class FileSystemToolActions {
 
     try {
       // Resolve and validate the directory before reading any entries.
-      const directory = await this.resolveSafePath(argumentsResult.path ?? ".");
+      const directory = await this.context.resolveSafePath(argumentsResult.path ?? ".");
       if (!(await stat(directory)).isDirectory()) {
         return serializeFailure(
           "list_files",
@@ -142,7 +65,7 @@ export class FileSystemToolActions {
         left.name.localeCompare(right.name),
       )) {
         // Hidden and dependency/build entries are never traversed or returned.
-        if (this.isExcludedEntry(entry.name)) {
+        if (this.context.isExcludedEntry(entry.name)) {
           continue;
         }
         if (
@@ -154,14 +77,14 @@ export class FileSystemToolActions {
 
         const entryPath = resolve(directory, entry.name);
         try {
-          const safeEntry = await this.resolveSafePath(entryPath);
+          const safeEntry = await this.context.resolveSafePath(entryPath);
           if ((await stat(safeEntry)).isFile()) {
-            files.push(await this.toPublicPath(safeEntry));
+            files.push(await this.context.toPublicPath(safeEntry));
           }
         } catch {
           // Unsafe or unavailable entries are omitted without exposing details.
         }
-        if (files.length >= this.options.maxFileResults) {
+        if (files.length >= this.context.options.maxFileResults) {
           break;
         }
       }
@@ -170,7 +93,7 @@ export class FileSystemToolActions {
         success: true,
         operation: "list_files",
         files,
-        truncated: files.length >= this.options.maxFileResults,
+        truncated: files.length >= this.context.options.maxFileResults,
       });
     } catch {
       return serializeFailure(
@@ -198,7 +121,7 @@ export class FileSystemToolActions {
 
     try {
       // Resolve and validate the starting directory before traversal.
-      const startingDirectory = await this.resolveSafePath(
+      const startingDirectory = await this.context.resolveSafePath(
         argumentsResult.path ?? ".",
       );
       if (!(await stat(startingDirectory)).isDirectory()) {
@@ -215,7 +138,7 @@ export class FileSystemToolActions {
       const files: string[] = [];
       while (
         pendingDirectories.length > 0 &&
-        files.length < this.options.maxFileResults
+        files.length < this.context.options.maxFileResults
       ) {
         // Read one safe directory and validate every child before using it.
         const directory = pendingDirectories.shift() as string;
@@ -227,14 +150,14 @@ export class FileSystemToolActions {
         for (const entry of entries.sort((left, right) =>
           left.name.localeCompare(right.name),
         )) {
-          if (this.isExcludedEntry(entry.name)) {
+          if (this.context.isExcludedEntry(entry.name)) {
             continue;
           }
 
           const entryPath = resolve(directory, entry.name);
           let safeEntry: string;
           try {
-            safeEntry = await this.resolveSafePath(entryPath);
+            safeEntry = await this.context.resolveSafePath(entryPath);
           } catch {
             continue;
           }
@@ -247,8 +170,8 @@ export class FileSystemToolActions {
             entryStats.isFile() &&
             entry.name === argumentsResult.fileName
           ) {
-            files.push(await this.toPublicPath(safeEntry));
-            if (files.length >= this.options.maxFileResults) {
+            files.push(await this.context.toPublicPath(safeEntry));
+            if (files.length >= this.context.options.maxFileResults) {
               break;
             }
           }
@@ -259,7 +182,7 @@ export class FileSystemToolActions {
         success: true,
         operation: "find_file",
         files,
-        truncated: files.length >= this.options.maxFileResults,
+        truncated: files.length >= this.context.options.maxFileResults,
       });
     } catch {
       return serializeFailure(
@@ -287,7 +210,7 @@ export class FileSystemToolActions {
 
     try {
       // Resolve the target and inspect its size before reading file contents.
-      const filePath = await this.resolveSafePath(argumentsResult.filePath);
+      const filePath = await this.context.resolveSafePath(argumentsResult.filePath);
       const fileStats = await stat(filePath);
       if (!fileStats.isFile()) {
         return serializeFailure(
@@ -295,7 +218,7 @@ export class FileSystemToolActions {
           CUSTOM_TOOL_ERROR_CODES.invalidArguments,
         );
       }
-      if (fileStats.size > this.options.maxFileSize) {
+      if (fileStats.size > this.context.options.maxFileSize) {
         return serializeFailure(
           "read_file",
           CUSTOM_TOOL_ERROR_CODES.fileTooLarge,
@@ -306,7 +229,7 @@ export class FileSystemToolActions {
       return JSON.stringify({
         success: true,
         operation: "read_file",
-        filePath: await this.toPublicPath(filePath),
+        filePath: await this.context.toPublicPath(filePath),
         content,
       });
     } catch {
@@ -336,14 +259,14 @@ export class FileSystemToolActions {
     try {
       // Resolve the starting path before deciding whether to inspect one file
       // or traverse a bounded set of visible files.
-      const startingPath = await this.resolveSafePath(
+      const startingPath = await this.context.resolveSafePath(
         argumentsResult.path ?? ".",
       );
       const startingStats = await stat(startingPath);
       const files = startingStats.isFile()
         ? [startingPath]
         : startingStats.isDirectory()
-          ? await this.collectVisibleFiles(startingPath)
+          ? await this.context.collectVisibleFiles(startingPath)
           : [];
       const matches: SearchMatch[] = [];
 
@@ -351,7 +274,7 @@ export class FileSystemToolActions {
       // configured match limit without exposing filesystem failures.
       for (const filePath of files) {
         const fileStats = await stat(filePath);
-        if (!fileStats.isFile() || fileStats.size > this.options.maxFileSize) {
+        if (!fileStats.isFile() || fileStats.size > this.context.options.maxFileSize) {
           continue;
         }
         const content = await readFile(filePath, { encoding: "utf8" });
@@ -361,25 +284,25 @@ export class FileSystemToolActions {
             continue;
           }
           matches.push({
-            filePath: await this.toPublicPath(filePath),
+            filePath: await this.context.toPublicPath(filePath),
             line: index + 1,
             text: lines[index],
             context: {
               before: lines.slice(
-                Math.max(0, index - this.options.contextLines),
+                Math.max(0, index - this.context.options.contextLines),
                 index,
               ),
               after: lines.slice(
                 index + 1,
-                index + 1 + this.options.contextLines,
+                index + 1 + this.context.options.contextLines,
               ),
             },
           });
-          if (matches.length >= this.options.maxSearchResults) {
+          if (matches.length >= this.context.options.maxSearchResults) {
             break;
           }
         }
-        if (matches.length >= this.options.maxSearchResults) {
+        if (matches.length >= this.context.options.maxSearchResults) {
           break;
         }
       }
@@ -389,7 +312,7 @@ export class FileSystemToolActions {
         operation: "search_file_content",
         searchText: argumentsResult.searchText,
         matches,
-        truncated: matches.length >= this.options.maxSearchResults,
+        truncated: matches.length >= this.context.options.maxSearchResults,
       });
     } catch {
       return serializeFailure(
@@ -399,72 +322,6 @@ export class FileSystemToolActions {
     }
   }
 
-  /**
-   * Collects visible regular files below a safe directory.
-   *
-   * @param startingDirectory Canonical directory from which traversal begins.
-   * @returns Canonical regular file paths bounded by the configured limit.
-   */
-  private async collectVisibleFiles(
-    startingDirectory: string,
-  ): Promise<string[]> {
-    // Traverse canonical directories while avoiding cycles from internal links.
-    const pendingDirectories = [startingDirectory];
-    const visitedDirectories = new Set<string>();
-    const files: string[] = [];
-    while (
-      pendingDirectories.length > 0 &&
-      files.length < this.options.maxFileResults
-    ) {
-      const directory = pendingDirectories.shift() as string;
-      if (visitedDirectories.has(directory)) {
-        continue;
-      }
-      visitedDirectories.add(directory);
-      const entries = await readdir(directory, { withFileTypes: true });
-      for (const entry of entries.sort((left, right) =>
-        left.name.localeCompare(right.name),
-      )) {
-        if (this.isExcludedEntry(entry.name)) {
-          continue;
-        }
-        try {
-          // Validate every child before reading metadata or traversing it.
-          const safeEntry = await this.resolveSafePath(
-            resolve(directory, entry.name),
-          );
-          const entryStats = await stat(safeEntry);
-          if (entryStats.isDirectory()) {
-            pendingDirectories.push(safeEntry);
-          } else if (entryStats.isFile()) {
-            files.push(safeEntry);
-          }
-        } catch {
-          // Unsafe or unavailable entries are omitted without exposing details.
-        }
-        if (files.length >= this.options.maxFileResults) {
-          break;
-        }
-      }
-    }
-    return files;
-  }
-
-  /** Converts a canonical path to a root-relative model-facing path. */
-  private async toPublicPath(canonicalPath: string): Promise<string> {
-    const canonicalRoot = await realpath(this.options.projectRoot);
-    return (relative(canonicalRoot, canonicalPath) || ".").split(sep).join("/");
-  }
-}
-
-/**
- * Checks whether a configured safety limit is a positive integer.
- *
- * @param value Candidate limit.
- * @returns Whether the value is a positive integer.
- */
-function isPositiveInteger(value: number): boolean {
-  return Number.isInteger(value) && value > 0;
 }
 
 /**

@@ -21,6 +21,7 @@ import {
   createReadFileTool,
   createSearchFileContentTool,
 } from '../../../../../src/infrastructure/index.js';
+import { CUSTOM_TOOL_ERROR_CODES } from '../../../../../src/shared/index.js';
 import { describe, expect, it, afterEach } from 'vitest';
 
 const temporaryDirectories: string[] = [];
@@ -159,6 +160,56 @@ describe('filesystem custom tools', () => {
       text: 'needle',
       context: { before: ['alpha'], after: ['omega'] },
     }]);
+  });
+
+  it('preserves per-operation ordering, truncation, and safe error codes', async () => {
+    const root = await createFixtureRoot();
+    await writeFile(join(root, 'alpha.txt'), 'needle\n', 'utf8');
+    await writeFile(join(root, 'beta.txt'), 'needle\n', 'utf8');
+    await writeFile(join(root, 'large.txt'), 'this file is over the limit', 'utf8');
+    const actions = new FileSystemToolActions({
+      projectRoot: root,
+      maxFileSize: 20,
+      maxSearchResults: 1,
+      maxFileResults: 1,
+      contextLines: 1,
+    });
+
+    const list = parseResult(
+      await actions.listFiles(toolCall('list_files', {})),
+    );
+    const search = parseResult(
+      await actions.searchFileContent(
+        toolCall('search_file_content', { searchText: 'needle' }),
+      ),
+    );
+    const large = parseResult(
+      await actions.readFile(
+        toolCall('read_file', { file_path: 'large.txt' }),
+      ),
+    );
+    const missing = parseResult(
+      await actions.readFile(
+        toolCall('read_file', { file_path: 'missing.txt' }),
+      ),
+    );
+    const invalid = parseResult(
+      await actions.findFile(
+        toolCall('find_file', { file_name: '../alpha.txt' }),
+      ),
+    );
+
+    expect(list).toMatchObject({
+      files: ['alpha.txt'],
+      truncated: true,
+    });
+    expect(search).toMatchObject({
+      matches: [{ filePath: 'alpha.txt', line: 1 }],
+      truncated: true,
+    });
+    expect(large.error.code).toBe(CUSTOM_TOOL_ERROR_CODES.fileTooLarge);
+    expect(missing.error.code).toBe(CUSTOM_TOOL_ERROR_CODES.executionFailed);
+    expect(invalid.error.code).toBe(CUSTOM_TOOL_ERROR_CODES.invalidArguments);
   });
 
   it('rejects invalid arguments before filesystem access', async () => {

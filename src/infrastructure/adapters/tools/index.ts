@@ -1,6 +1,7 @@
 export {
   EXCLUDED_DIRECTORY_NAMES,
   FileSystemToolActions,
+  FileSystemToolContext,
 } from './filesystem/index.js';
 export type { FileToolOptions } from './filesystem/index.js';
 export { createFileSystemToolRegistry } from './filesystem/index.js';
