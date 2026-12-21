@@ -9,6 +9,7 @@ import {
   customToolPathRejectedError,
   isRecord,
 } from "../../../../shared/index.js";
+import { isPathContained } from "../../filesystem/index.js";
 import type { FileToolOptions } from "./contracts.js";
 
 /** Directory names that must never be traversed by a filesystem tool. */
@@ -77,11 +78,7 @@ export class FileSystemToolActions {
     const canonicalCandidate = await realpath(candidate);
     const relativeCandidate = relative(canonicalRoot, canonicalCandidate);
 
-    if (
-      relativeCandidate === ".." ||
-      relativeCandidate.startsWith(`..${sep}`) ||
-      isAbsolute(relativeCandidate)
-    ) {
+    if (!isPathContained(canonicalRoot, canonicalCandidate)) {
       throw customToolPathRejectedError();
     }
 

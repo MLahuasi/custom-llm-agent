@@ -1,6 +1,6 @@
 import { mkdir, open, realpath, readdir, stat, unlink } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
 
 import type {
   DevAssistantIssueDraft,
@@ -13,6 +13,7 @@ import {
   devAssistantIssuePathRejectedError,
   devAssistantIssuePersistenceFailedError,
 } from '../../../../shared/index.js';
+import { isPathContained } from '../../filesystem/index.js';
 
 const ISSUE_DIRECTORY_PARTS = ['data', 'dev-assistant', 'issues'] as const;
 const ISSUE_FILENAME_PATTERN = /^issue-(\d+)\.md$/u;
@@ -50,7 +51,9 @@ implements DevAssistantIssuePersistencePort {
       const directory = await this.ensureIssueDirectory();
       const canonicalDirectory = await realpath(directory);
       const canonicalRoot = await realpath(this.projectRoot);
-      assertContainedPath(canonicalRoot, canonicalDirectory);
+      if (!isPathContained(canonicalRoot, canonicalDirectory)) {
+        throw devAssistantIssuePathRejectedError();
+      }
 
       // Derive the next sequence from existing issue files; exclusive creation
       // below resolves races without ever replacing an existing file.
@@ -59,7 +62,9 @@ implements DevAssistantIssuePersistencePort {
       while (true) {
         const filename = `issue-${String(nextSequence).padStart(3, '0')}.md`;
         const filePath = resolve(canonicalDirectory, filename);
-        assertContainedPath(canonicalRoot, filePath);
+        if (!isPathContained(canonicalRoot, filePath)) {
+          throw devAssistantIssuePathRejectedError();
+        }
 
         let file: FileHandle;
         try {
@@ -115,7 +120,9 @@ implements DevAssistantIssuePersistencePort {
 
       // Check the resolved directory before creating any nested component.
       const canonicalCandidate = await realpath(candidate);
-      assertContainedPath(canonicalRoot, canonicalCandidate);
+      if (!isPathContained(canonicalRoot, canonicalCandidate)) {
+        throw devAssistantIssuePathRejectedError();
+      }
       if (!(await stat(canonicalCandidate)).isDirectory()) {
         throw devAssistantIssuePathRejectedError();
       }
@@ -194,24 +201,6 @@ function getNextSequence(filenames: readonly string[]): number {
     }
   }
   return maximum + 1;
-}
-
-/**
- * Confirms that a canonical candidate is the project root or a descendant.
- *
- * @param root Canonical project root.
- * @param candidate Canonical destination.
- * @returns Nothing when the candidate stays within the project.
- */
-function assertContainedPath(root: string, candidate: string): void {
-  const relativeCandidate = relative(root, candidate);
-  if (
-    relativeCandidate === '..' ||
-    relativeCandidate.startsWith(`..${sep}`) ||
-    isAbsolute(relativeCandidate)
-  ) {
-    throw devAssistantIssuePathRejectedError();
-  }
 }
 
 /**

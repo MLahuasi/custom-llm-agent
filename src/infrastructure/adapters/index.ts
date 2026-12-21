@@ -41,3 +41,4 @@ export {
 } from './tools/index.js';
 export { FixedSourceFileReader } from './use-case/index.js';
 export { FixedRagCorpusReader } from './rag/index.js';
+export { isPathContained } from './filesystem/index.js';

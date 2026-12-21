@@ -41,3 +41,4 @@ export {
 } from './adapters/index.js';
 export { FixedSourceFileReader } from './adapters/index.js';
 export { FixedRagCorpusReader } from './adapters/index.js';
+export { isPathContained } from './adapters/index.js';
