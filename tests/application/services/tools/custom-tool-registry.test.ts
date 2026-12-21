@@ -4,9 +4,13 @@ import {
 } from '../../../../src/shared/index.js';
 import {
   CustomToolRegistryService,
+  createToolBinding,
   executeRegisteredToolCalls,
 } from '../../../../src/application/index.js';
-import type { CustomTool } from '../../../../src/application/index.js';
+import type {
+  CustomTool,
+  ToolAction,
+} from '../../../../src/application/index.js';
 import { describe, expect, it } from 'vitest';
 
 /** Creates a minimal neutral tool for registry tests. */
@@ -24,6 +28,51 @@ function createTool(name: string, result: string): CustomTool {
 }
 
 describe('CustomToolRegistryService', () => {
+  it('composes a typed action without coupling it to LLM call details', async () => {
+    const received: number[] = [];
+    const action: ToolAction<{ value: number }, { doubled: number }> = {
+      async execute(argumentsValue) {
+        received.push(argumentsValue.value);
+        return { doubled: argumentsValue.value * 2 };
+      },
+    };
+    const tool = createToolBinding({
+      definition: {
+        name: 'double_value',
+        description: 'Double a numeric value.',
+        inputSchema: { type: 'object', additionalProperties: false },
+      },
+      action,
+      parse(value) {
+        return typeof value.value === 'number'
+          ? { value: value.value }
+          : null;
+      },
+      serialize(result) {
+        return JSON.stringify(result);
+      },
+      invalidArguments() {
+        return JSON.stringify({ success: false, error: 'invalid_arguments' });
+      },
+    });
+
+    await expect(tool.execute({
+      id: 'double-call',
+      name: 'double_value',
+      arguments: { value: 4 },
+    })).resolves.toBe(JSON.stringify({ doubled: 8 }));
+    await expect(tool.execute({
+      id: 'invalid-call',
+      name: 'double_value',
+      arguments: { value: '4' },
+    })).resolves.toBe(JSON.stringify({
+      success: false,
+      error: 'invalid_arguments',
+    }));
+
+    expect(received).toEqual([4]);
+  });
+
   it('freezes definitions and delegates calls through the shared execution policy', async () => {
     const registry = new CustomToolRegistryService([
       createTool('first', 'one'),

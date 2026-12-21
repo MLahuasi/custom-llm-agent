@@ -62,6 +62,7 @@ export type {
 
 export {
   CustomToolRegistryService,
+  createToolBinding,
   CREATE_ISSUE_DEFINITION,
   createIssueTool,
   SEARCH_DOCS_DEFINITION,
@@ -71,6 +72,8 @@ export {
 export type {
   CustomTool,
   CustomToolRegistry,
+  ToolAction,
+  ToolBinding,
   CreateIssueToolOptions,
   SearchDocsToolOptions,
 } from './tools/index.js';
