@@ -8,15 +8,15 @@ import type {
 } from '../../application/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
-import { runLlmSelector } from './llm-selector.js';
+import { runLlmSelector } from './utils/index.js';
 import {
   writeStats as writeConversationStats,
   writeSummary as writeConversationSummary,
   writeUsage as writeGlobalUsage,
-} from './conversation-utils.js';
+} from './utils/index.js';
 import type { GuardrailResult } from '../../application/index.js';
-import { writeGuardrailRejection as writeGuardrailRejectionBlock } from './guardrails-utils.js';
-import type { TerminalOutput } from './display-utils.js';
+import { writeGuardrailRejection as writeGuardrailRejectionBlock } from './utils/index.js';
+import type { TerminalOutput } from './utils/index.js';
 
 const ANSI_RESET = '\u001B[0m';
 const ANSI_GREEN = '\u001B[32m';

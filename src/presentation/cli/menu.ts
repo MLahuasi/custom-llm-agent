@@ -36,8 +36,8 @@ import {
   clearTerminal,
   writeCliHeader,
   type TerminalOutput,
-} from './display-utils.js';
-import { printLlmUsage } from './usage-utils.js';
+} from './utils/index.js';
+import { printLlmUsage } from './utils/index.js';
 import { runGuardrailsMenu } from './guardrails.js';
 import {
   SimpleCallCliInteraction,

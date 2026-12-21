@@ -13,11 +13,11 @@ import type {
   LlmCatalogModelType,
   LlmSelection,
   LlmSelectorService,
-} from '../../application/index.js';
+} from '../../../application/index.js';
 import {
   cliInvalidOptionMessage,
   selectionUnavailableError,
-} from '../../shared/index.js';
+} from '../../../shared/index.js';
 
 /** Dependencies used to render one independent LLM selection flow. */
 export interface LlmSelectorDependencies {

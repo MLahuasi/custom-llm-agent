@@ -16,15 +16,15 @@ import type {
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
 import { handleError, getSafeErrorSummary } from '../../shared/index.js';
-import { runLlmSelector } from './llm-selector.js';
+import { runLlmSelector } from './utils/index.js';
 import {
   writeStats as writeConversationStats,
   writeUsage as writeGlobalUsage,
-} from './conversation-utils.js';
-import { writeGuardrailRejection as writeGuardrailRejectionBlock } from './guardrails-utils.js';
-import { writeLlmUsage as writeCallUsage } from './usage-utils.js';
-import { writeRagIngestResult } from './rag-utils.js';
-import type { TerminalOutput } from './display-utils.js';
+} from './utils/index.js';
+import { writeGuardrailRejection as writeGuardrailRejectionBlock } from './utils/index.js';
+import { writeLlmUsage as writeCallUsage } from './utils/index.js';
+import { writeRagIngestResult } from './utils/index.js';
+import type { TerminalOutput } from './utils/index.js';
 
 const ANSI_RESET = '\u001B[0m';
 const ANSI_GREEN = '\u001B[32m';

@@ -10,7 +10,7 @@ import {
   type SimpleCallUseCase,
 } from '../../../src/application/index.js';
 import { MENU_OPTIONS, runMenu } from '../../../src/presentation/index.js';
-import * as displayUtils from '../../../src/presentation/cli/display-utils.js';
+import * as displayUtils from '../../../src/presentation/cli/utils/index.js';
 
 const emptyCatalog = {
   listActiveModels: () => [],

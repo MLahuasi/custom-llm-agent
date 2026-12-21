@@ -5,13 +5,13 @@ export {
   hasAvailableLlmRequests,
   printLlmUsage,
   writeLlmUsage,
-} from './usage-utils.js';
-export type { UsageOutput } from './usage-utils.js';
-export { clearTerminal, writeCliHeader } from './display-utils.js';
+} from './utils/index.js';
+export type { UsageOutput } from './utils/index.js';
+export { clearTerminal, writeCliHeader } from './utils/index.js';
 export type {
   DisplayWrite,
   TerminalOutput,
-} from './display-utils.js';
+} from './utils/index.js';
 export {
   DEFAULT_LLM_CATALOG_CSV_PATH,
   runLlmCatalogMaintenance,
@@ -29,8 +29,8 @@ export type {
   GuardrailsQuestion,
   GuardrailsWrite,
 } from './guardrails.js';
-export { runLlmSelector } from './llm-selector.js';
-export type { LlmSelectorDependencies } from './llm-selector.js';
+export { runLlmSelector } from './utils/index.js';
+export type { LlmSelectorDependencies } from './utils/index.js';
 export {
   SimpleCallCliInteraction,
   writeSimpleCallResult,
@@ -69,9 +69,9 @@ export {
   writeSummary,
   writeTools,
   writeUsage,
-} from './conversation-utils.js';
-export { writeGuardrailRejection } from './guardrails-utils.js';
-export { writeRagIngestResult, writeRagSources } from './rag-utils.js';
+} from './utils/index.js';
+export { writeGuardrailRejection } from './utils/index.js';
+export { writeRagIngestResult, writeRagSources } from './utils/index.js';
 export {
   DevAssistantCliInteraction,
   runDevAssistantMenu,

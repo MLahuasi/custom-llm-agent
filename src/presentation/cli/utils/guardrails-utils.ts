@@ -1,5 +1,5 @@
-import type { GuardrailResult } from '../../application/index.js';
-import { preview } from '../../application/index.js';
+import type { GuardrailResult } from '../../../application/index.js';
+import { preview } from '../../../application/index.js';
 import type { DisplayWrite } from './display-utils.js';
 
 /** Writes the shared safe presentation for a prompt rejected by Guardrails.

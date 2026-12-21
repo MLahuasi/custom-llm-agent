@@ -8,10 +8,10 @@ import type {
 import { getSafeErrorSummary } from '../../shared/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
-import { runLlmSelector } from './llm-selector.js';
-import { writeLlmUsage } from './usage-utils.js';
-import { writeGuardrailRejection } from './guardrails-utils.js';
-import type { TerminalOutput } from './display-utils.js';
+import { runLlmSelector } from './utils/index.js';
+import { writeLlmUsage } from './utils/index.js';
+import { writeGuardrailRejection } from './utils/index.js';
+import type { TerminalOutput } from './utils/index.js';
 
 const ANSI_RESET = '\u001B[0m';
 const ANSI_GREEN = '\u001B[32m';

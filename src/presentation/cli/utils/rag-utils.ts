@@ -1,7 +1,7 @@
 import type {
   RagIngestResult,
   RagSearchResult,
-} from '../../application/index.js';
+} from '../../../application/index.js';
 import type { DisplayWrite } from './display-utils.js';
 
 /** Presents unique source and section citations for retrieved RAG chunks.

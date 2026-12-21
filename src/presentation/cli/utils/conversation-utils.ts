@@ -4,7 +4,7 @@ import type {
   LlmToolDefinition,
   LlmUsageLimiterService,
   LlmUsageTrackerService,
-} from '../../application/index.js';
+} from '../../../application/index.js';
 import { printLlmUsage } from './usage-utils.js';
 import type { DisplayWrite } from './display-utils.js';
 

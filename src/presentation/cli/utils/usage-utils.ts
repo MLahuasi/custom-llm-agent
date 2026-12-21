@@ -3,7 +3,7 @@ import type {
   LlmUsageLimiterService,
   LlmUsageSummary,
   LlmUsageTrackerService,
-} from '../../application/index.js';
+} from '../../../application/index.js';
 
 /** Writes one formatted usage line to the selected CLI output. */
 export type UsageOutput = (line: string) => void;

@@ -3,12 +3,12 @@ import type {
   SimpleCallResult,
   SimpleCallInteractionPort,
 } from '../../application/index.js';
-import { runLlmSelector } from './llm-selector.js';
-import { writeLlmUsage } from './usage-utils.js';
-import { writeGuardrailRejection } from './guardrails-utils.js';
+import { runLlmSelector } from './utils/index.js';
+import { writeLlmUsage } from './utils/index.js';
+import { writeGuardrailRejection } from './utils/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
-import type { TerminalOutput } from './display-utils.js';
+import type { TerminalOutput } from './utils/index.js';
 
 /** Dependencies required by the Simple Call CLI interaction adapter. */
 export interface SimpleCallCliInteractionDependencies {
