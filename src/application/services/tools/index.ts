@@ -12,9 +12,14 @@ export {
 } from './create-issue-tool.js';
 export {
   SEARCH_DOCS_DEFINITION,
-  createSearchDocsTool,
+  SearchDocsAction,
+  createSearchDocsBinding,
+  type SearchDocsActionDependencies,
+  type SearchDocsArguments,
+  type SearchDocsMatch,
+  type SearchDocsResult,
   type SearchDocsToolOptions,
-} from './search-docs-tool.js';
+} from './documentation/index.js';
 export type {
   CustomTool,
   CustomToolRegistry,

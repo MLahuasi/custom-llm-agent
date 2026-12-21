@@ -1,7 +1,8 @@
 import {
   GuardrailsService,
   SEARCH_DOCS_DEFINITION,
-  createSearchDocsTool,
+  createSearchDocsBinding,
+  createToolBinding,
 } from '../../../../src/application/index.js';
 import type { RagContextService } from '../../../../src/application/index.js';
 import { LLM_ERROR_CODES } from '../../../../src/shared/index.js';
@@ -20,6 +21,13 @@ function createRagContext(
   retrieve: RagContextService['retrieve'],
 ): RagContextService {
   return { retrieve: vi.fn(retrieve) } as unknown as RagContextService;
+}
+
+/** Composes search_docs with test dependencies using the production binding. */
+function createSearchDocsTool(
+  options: Parameters<typeof createSearchDocsBinding>[0],
+) {
+  return createToolBinding(createSearchDocsBinding(options));
 }
 
 describe('createSearchDocsTool', () => {

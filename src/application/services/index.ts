@@ -68,7 +68,8 @@ export {
   CREATE_ISSUE_DEFINITION,
   createIssueTool,
   SEARCH_DOCS_DEFINITION,
-  createSearchDocsTool,
+  SearchDocsAction,
+  createSearchDocsBinding,
   executeRegisteredToolCalls,
 } from './tools/index.js';
 export type {
@@ -78,6 +79,10 @@ export type {
   ToolBinding,
   CreateIssueToolOptions,
   SearchDocsToolOptions,
+  SearchDocsActionDependencies,
+  SearchDocsArguments,
+  SearchDocsMatch,
+  SearchDocsResult,
 } from './tools/index.js';
 
 export {

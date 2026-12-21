@@ -6,8 +6,9 @@ import type {
 } from '../../../application/index.js';
 import {
   CustomToolRegistryService,
+  createToolBinding,
   createIssueTool,
-  createSearchDocsTool,
+  createSearchDocsBinding,
 } from '../../../application/index.js';
 import type { FileToolOptions } from './filesystem/index.js';
 import {
@@ -53,11 +54,11 @@ export function createDevAssistantToolRegistry(
     createSearchFileContentTool(
       new SearchFileContentAction(actions.context),
     ),
-    createSearchDocsTool({
+    createToolBinding(createSearchDocsBinding({
       ragContext: options.rag.ragContext,
       guardrails: options.guardrails,
       defaultTopK: options.rag.defaultTopK,
-    }),
+    })),
     createIssueTool(options.issue),
   ];
 
