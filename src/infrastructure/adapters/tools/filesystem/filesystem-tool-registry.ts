@@ -4,6 +4,7 @@ import type { FileToolOptions } from './contracts.js';
 import { FileSystemToolActions } from './filesystem-tool-actions.js';
 import { FindFileAction } from './find-file.action.js';
 import { ListFilesAction } from './list-files.action.js';
+import { ReadFileAction } from './read-file.action.js';
 import {
   createFindFileTool,
   createListFilesTool,
@@ -25,7 +26,7 @@ export function createFileSystemToolRegistry(
   const tools = [
     createListFilesTool(new ListFilesAction(actions.context)),
     createFindFileTool(new FindFileAction(actions.context)),
-    createReadFileTool(actions),
+    createReadFileTool(new ReadFileAction(actions.context)),
     createSearchFileContentTool(actions),
   ];
 

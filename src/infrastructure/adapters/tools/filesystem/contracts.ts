@@ -55,3 +55,23 @@ export type FindFileResult =
       readonly operation: 'find_file';
       readonly error: { readonly code: string };
     };
+
+/** Validated root-relative file path accepted by read_file. */
+export interface ReadFileArguments {
+  /** File path relative to the configured root. */
+  readonly filePath: string;
+}
+
+/** Typed result returned by read_file before model-facing serialization. */
+export type ReadFileResult =
+  | {
+      readonly success: true;
+      readonly operation: 'read_file';
+      readonly filePath: string;
+      readonly content: string;
+    }
+  | {
+      readonly success: false;
+      readonly operation: 'read_file';
+      readonly error: { readonly code: string };
+    };

@@ -10,6 +10,8 @@ import type {
   FindFileResult,
   ListFilesArguments,
   ListFilesResult,
+  ReadFileArguments,
+  ReadFileResult,
 } from "./contracts.js";
 import { FileSystemToolActions } from "./filesystem-tool-actions.js";
 
@@ -82,11 +84,35 @@ export const SEARCH_FILE_CONTENT_DEFINITION: LlmToolDefinition = Object.freeze({
  * @param actions Filesystem actions bounded by the composed project root.
  * @returns A neutral custom tool for reading files.
  */
-export function createReadFileTool(actions: FileSystemToolActions): CustomTool {
-  return {
+export function createReadFileTool(
+  action: ToolAction<ReadFileArguments, ReadFileResult>,
+): CustomTool {
+  return bindTool({
     definition: READ_FILE_DEFINITION,
-    execute: (call) => actions.readFile(call),
-  };
+    action,
+    parse(value) {
+      if (
+        !isRecord(value) ||
+        Object.keys(value).some((key) => key !== 'file_path')
+      ) {
+        return null;
+      }
+      const filePath = value.file_path;
+      return typeof filePath === 'string' && filePath.trim().length > 0
+        ? { filePath }
+        : null;
+    },
+    serialize(result) {
+      return JSON.stringify(result);
+    },
+    invalidArguments() {
+      return JSON.stringify({
+        success: false,
+        operation: 'read_file',
+        error: { code: CUSTOM_TOOL_ERROR_CODES.invalidArguments },
+      });
+    },
+  });
 }
 
 /**

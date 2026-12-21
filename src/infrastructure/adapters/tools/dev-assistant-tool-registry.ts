@@ -14,6 +14,7 @@ import {
   FileSystemToolActions,
   FindFileAction,
   ListFilesAction,
+  ReadFileAction,
 } from './filesystem/index.js';
 import {
   createFindFileTool,
@@ -47,7 +48,7 @@ export function createDevAssistantToolRegistry(
   const tools: CustomTool[] = [
     createListFilesTool(new ListFilesAction(actions.context)),
     createFindFileTool(new FindFileAction(actions.context)),
-    createReadFileTool(actions),
+    createReadFileTool(new ReadFileAction(actions.context)),
     createSearchFileContentTool(actions),
     createSearchDocsTool({
       ragContext: options.rag.ragContext,

@@ -4,6 +4,7 @@ export {
   FileSystemToolContext,
   FindFileAction,
   ListFilesAction,
+  ReadFileAction,
 } from './filesystem/index.js';
 export type {
   FileToolOptions,
@@ -11,6 +12,8 @@ export type {
   FindFileResult,
   ListFilesArguments,
   ListFilesResult,
+  ReadFileArguments,
+  ReadFileResult,
 } from './filesystem/index.js';
 export { createFileSystemToolRegistry } from './filesystem/index.js';
 export {

@@ -28,6 +28,7 @@ export {
   FileSystemToolContext,
   FindFileAction,
   ListFilesAction,
+  ReadFileAction,
   LIST_FILES_DEFINITION,
   READ_FILE_DEFINITION,
   SEARCH_FILE_CONTENT_DEFINITION,
@@ -42,6 +43,8 @@ export type {
   FindFileResult,
   ListFilesArguments,
   ListFilesResult,
+  ReadFileArguments,
+  ReadFileResult,
 } from './adapters/index.js';
 export { createFileSystemToolRegistry } from './adapters/index.js';
 export {

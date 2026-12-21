@@ -16,6 +16,7 @@ import {
   LIST_FILES_DEFINITION,
   ListFilesAction,
   READ_FILE_DEFINITION,
+  ReadFileAction,
   SEARCH_FILE_CONTENT_DEFINITION,
   createFileSystemToolRegistry,
   createFindFileTool,
@@ -64,6 +65,11 @@ function parseResult(value: unknown): Record<string, any> {
 /** Creates the composed find_file adapter over shared filesystem context. */
 function findFileTool(actions: FileSystemToolActions) {
   return createFindFileTool(new FindFileAction(actions.context));
+}
+
+/** Creates the composed read_file adapter over shared filesystem context. */
+function readFileTool(actions: FileSystemToolActions) {
+  return createReadFileTool(new ReadFileAction(actions.context));
 }
 
 afterEach(async () => {
@@ -155,9 +161,21 @@ describe('filesystem custom tools', () => {
       contextLines: 1,
     });
 
-    const content = parseResult(await actions.readFile(toolCall('read_file', { file_path: 'visible.ts' })));
-    const directory = parseResult(await actions.readFile(toolCall('read_file', { file_path: 'nested' })));
-    const large = parseResult(await actions.readFile(toolCall('read_file', { file_path: 'large.txt' })));
+    const content = parseResult(
+      await readFileTool(actions).execute(
+        toolCall('read_file', { file_path: 'visible.ts' }),
+      ),
+    );
+    const directory = parseResult(
+      await readFileTool(actions).execute(
+        toolCall('read_file', { file_path: 'nested' }),
+      ),
+    );
+    const large = parseResult(
+      await readFileTool(actions).execute(
+        toolCall('read_file', { file_path: 'large.txt' }),
+      ),
+    );
 
     expect(content).toMatchObject({ success: true, content: 'alpha\nneedle\nomega\n' });
     expect(directory.success).toBe(false);
@@ -209,12 +227,12 @@ describe('filesystem custom tools', () => {
       ),
     );
     const large = parseResult(
-      await actions.readFile(
+      await readFileTool(actions).execute(
         toolCall('read_file', { file_path: 'large.txt' }),
       ),
     );
     const missing = parseResult(
-      await actions.readFile(
+      await readFileTool(actions).execute(
         toolCall('read_file', { file_path: 'missing.txt' }),
       ),
     );
@@ -257,7 +275,11 @@ describe('filesystem custom tools', () => {
         toolCall('find_file', { file_name: '' }),
       ),
     );
-    const read = parseResult(await actions.readFile(toolCall('read_file', { file_path: '../missing' })));
+    const read = parseResult(
+      await readFileTool(actions).execute(
+        toolCall('read_file', { file_path: '../missing' }),
+      ),
+    );
     const search = parseResult(await actions.searchFileContent(toolCall('search_file_content', { searchText: '' })));
 
     expect(list.success).toBe(false);
@@ -279,12 +301,20 @@ describe('filesystem custom tools', () => {
       contextLines: 1,
     });
 
-    const traversal = parseResult(await actions.readFile(toolCall('read_file', { file_path: '../secret.txt' })));
+    const traversal = parseResult(
+      await readFileTool(actions).execute(
+        toolCall('read_file', { file_path: '../secret.txt' }),
+      ),
+    );
     expect(traversal.success).toBe(false);
 
     if (process.platform !== 'win32') {
       await symlink(join(outside, 'secret.txt'), join(root, 'external-link.txt'));
-      const linked = parseResult(await actions.readFile(toolCall('read_file', { file_path: 'external-link.txt' })));
+      const linked = parseResult(
+        await readFileTool(actions).execute(
+          toolCall('read_file', { file_path: 'external-link.txt' }),
+        ),
+      );
       expect(linked.success).toBe(false);
     }
   });
@@ -313,9 +343,11 @@ describe('filesystem custom tools', () => {
           path: outsidePath,
         }),
       ),
-      actions.readFile(toolCall('read_file', {
-        file_path: `${outsidePath}/secret.txt`,
-      })),
+      readFileTool(actions).execute(
+        toolCall('read_file', {
+          file_path: `${outsidePath}/secret.txt`,
+        }),
+      ),
       actions.searchFileContent(toolCall('search_file_content', {
         searchText: 'needle',
         path: outsidePath,
@@ -358,9 +390,11 @@ describe('filesystem custom tools', () => {
           path: 'external-link',
         }),
       ),
-      actions.readFile(toolCall('read_file', {
-        file_path: 'external-link/secret.txt',
-      })),
+      readFileTool(actions).execute(
+        toolCall('read_file', {
+          file_path: 'external-link/secret.txt',
+        }),
+      ),
       actions.searchFileContent(toolCall('search_file_content', {
         searchText: 'needle',
         path: 'external-link',
@@ -385,9 +419,11 @@ describe('filesystem custom tools', () => {
       contextLines: 1,
     });
 
-    const hidden = parseResult(await actions.readFile(
-      toolCall('read_file', { file_path: '.hidden.txt' }),
-    ));
+    const hidden = parseResult(
+      await readFileTool(actions).execute(
+        toolCall('read_file', { file_path: '.hidden.txt' }),
+      ),
+    );
     const dependency = parseResult(
       await createListFilesTool(new ListFilesAction(actions.context)).execute(
         toolCall('list_files', { path: 'node_modules' }),
@@ -438,7 +474,13 @@ describe('filesystem custom tools', () => {
         ),
       ).success,
     ).toBe(true);
-    expect(parseResult(await createReadFileTool(actions).execute(toolCall('read_file', { file_path: 'visible.ts' }))).success).toBe(true);
+    expect(
+      parseResult(
+        await readFileTool(actions).execute(
+          toolCall('read_file', { file_path: 'visible.ts' }),
+        ),
+      ).success,
+    ).toBe(true);
     expect(parseResult(await createSearchFileContentTool(actions).execute(toolCall('search_file_content', { searchText: 'needle' }))).success).toBe(true);
   });
 

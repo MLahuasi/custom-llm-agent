@@ -35,54 +35,6 @@ export class FileSystemToolActions {
   }
 
   /**
-   * Reads one safe UTF-8 file after checking its size and file type.
-   *
-   * @param call Provider-neutral invocation containing file_path.
-   * @returns JSON result safe to send back to an LLM.
-   */
-  public async readFile(call: LlmToolCall): Promise<string> {
-    // Validate untrusted arguments before resolving or reading any path.
-    const argumentsResult = parseReadFileArguments(call?.arguments);
-    if (!argumentsResult.success) {
-      return serializeFailure(
-        "read_file",
-        CUSTOM_TOOL_ERROR_CODES.invalidArguments,
-      );
-    }
-
-    try {
-      // Resolve the target and inspect its size before reading file contents.
-      const filePath = await this.context.resolveSafePath(argumentsResult.filePath);
-      const fileStats = await stat(filePath);
-      if (!fileStats.isFile()) {
-        return serializeFailure(
-          "read_file",
-          CUSTOM_TOOL_ERROR_CODES.invalidArguments,
-        );
-      }
-      if (fileStats.size > this.context.options.maxFileSize) {
-        return serializeFailure(
-          "read_file",
-          CUSTOM_TOOL_ERROR_CODES.fileTooLarge,
-        );
-      }
-
-      const content = await readFile(filePath, { encoding: "utf8" });
-      return JSON.stringify({
-        success: true,
-        operation: "read_file",
-        filePath: await this.context.toPublicPath(filePath),
-        content,
-      });
-    } catch {
-      return serializeFailure(
-        "read_file",
-        CUSTOM_TOOL_ERROR_CODES.executionFailed,
-      );
-    }
-  }
-
-  /**
    * Searches safe UTF-8 files and returns bounded line matches with context.
    *
    * @param call Provider-neutral invocation containing searchText and optional path.
@@ -176,22 +128,6 @@ interface SearchMatch {
   text: string;
   /** Bounded lines immediately before and after the match. */
   context: { before: string[]; after: string[] };
-}
-
-/** Validates read_file arguments without touching the filesystem. */
-function parseReadFileArguments(
-  argumentsValue: unknown,
-): { success: true; filePath: string } | { success: false } {
-  if (
-    !isRecord(argumentsValue) ||
-    !hasOnlyKeys(argumentsValue, ["file_path"])
-  ) {
-    return { success: false };
-  }
-  const filePath = argumentsValue.file_path;
-  return typeof filePath === "string" && filePath.trim().length > 0
-    ? { success: true, filePath }
-    : { success: false };
 }
 
 /** Validates search_file_content arguments without touching the filesystem. */
