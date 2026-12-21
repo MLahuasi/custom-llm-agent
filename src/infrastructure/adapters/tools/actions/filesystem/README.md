@@ -9,7 +9,7 @@ El adaptador compone cuatro tools read-only:
 
 ## Seguridad y límites
 
-`FileSystemToolActions` recibe `FileToolOptions` durante la composición:
+`FileSystemToolContext` valida y conserva `FileToolOptions` durante la composición:
 
 - `projectRoot`: raíz permitida.
 - `maxFileSize`: tamaño máximo leído.
@@ -17,8 +17,9 @@ El adaptador compone cuatro tools read-only:
 - `maxFileResults`: máximo de archivos listados, encontrados o recorridos.
 - `contextLines`: líneas antes y después de una coincidencia.
 
-`createFileSystemToolRegistry(options)` crea una única instancia de
-`FileSystemToolActions`, compone las cuatro factories y la entrega a
+`createFileSystemToolRegistry(options)`, definido junto al registro Dev Assistant
+en `../../executor/`, crea una única instancia de `FileSystemToolContext`, compone
+las cuatro factories y la entrega a
 `CustomToolRegistryService`. Por eso las definiciones filesystem y el executor
 neutral sí se conectan en la composición de infraestructura, sin mover acceso
 al disco a la capa de aplicación.
@@ -28,24 +29,24 @@ al disco a la capa de aplicación.
 ```mermaid
 flowchart TD
     Options["FileToolOptions<br/>projectRoot + límites"]
-    Composer["createFileSystemToolRegistry()"]
-    Actions["FileSystemToolActions"]
+    Composer["executor/createFileSystemToolRegistry()"]
+    Context["FileSystemToolContext"]
     Factories["Factories filesystem"]
     Tools["4 CustomTool<br/>definitions + handlers"]
     Registry["CustomToolRegistryService<br/>application"]
     Executor["LlmToolExecutor"]
 
     Options --> Composer
-    Composer --> Actions
+    Composer --> Context
     Composer --> Factories
-    Actions --> Factories
+    Context --> Factories
     Factories --> Tools
     Tools --> Registry
     Registry --> Executor
 ```
 
 Agentic Loop recibe `registry.definitions` y `registry.executor`; no
-accede directamente a `FileSystemToolActions`. La ejecución de varias llamadas
+accede directamente a `FileSystemToolContext`. La ejecución de varias llamadas
 continúa delegándose en `executeToolCalls()`.
 
 Todos los límites son enteros positivos. Las rutas existentes se canonicalizan
@@ -54,7 +55,7 @@ symlinks que escapen. Los recorridos omiten entradas ocultas, `node_modules`,
 `dist`, `build` y `coverage`. Los handlers devuelven strings JSON y convierten
 los errores internos en códigos seguros sin stack traces ni rutas sensibles.
 Los códigos públicos se mantienen en
-[`src/shared/errors/custom-tool-errors.ts`](../../../../shared/errors/custom-tool-errors.ts);
+[`src/shared/errors/custom-tool-errors.ts`](../../../../../shared/errors/custom-tool-errors.ts);
 la forma JSON de los resultados se conserva.
 
 La definición JSON permanece en infraestructura solo como composición del

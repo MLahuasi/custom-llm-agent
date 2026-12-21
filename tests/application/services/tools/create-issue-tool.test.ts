@@ -4,11 +4,25 @@ import type {
 } from '../../../../src/application/index.js';
 import {
   CREATE_ISSUE_DEFINITION,
-  createIssueTool,
-} from '../../../../src/application/index.js';
+  CreateIssueAction,
+  createIssueBinding,
+  createToolBinding,
+} from '../../../../src/application/services/tools/index.js';
 import type { DevAssistantInteractionPort, LlmToolCall } from '../../../../src/application/index.js';
 import { DEV_ASSISTANT_ERROR_CODES } from '../../../../src/shared/index.js';
 import { describe, expect, it, vi } from 'vitest';
+
+/** Composes create_issue with the production binding and generic adapter. */
+function composeCreateIssueTool(
+  options: {
+    interaction: Pick<DevAssistantInteractionPort, 'confirmIssue' | 'writeIssueCreated'>;
+    persistence: DevAssistantIssuePersistencePort;
+  },
+) {
+  return createToolBinding(
+    createIssueBinding({ action: new CreateIssueAction(options) }),
+  );
+}
 
 /** Creates one valid neutral tool call with caller-supplied issue arguments. */
 function createToolCall(
@@ -50,11 +64,11 @@ function createPersistence(
   return { saveIssue: vi.fn(saveIssue) };
 }
 
-describe('createIssueTool', () => {
+describe('create_issue binding', () => {
   it('exposes only the approved issue fields and confirms the complete draft', async () => {
     const interaction = createInteraction();
     const persistence = createPersistence();
-    const tool = createIssueTool({ interaction, persistence });
+    const tool = composeCreateIssueTool({ interaction, persistence });
     const result = JSON.parse(
       (await tool.execute(createToolCall(createArguments({
         labels: ['bug', 'startup'],
@@ -95,7 +109,7 @@ describe('createIssueTool', () => {
   it('uses medium priority by default and never saves a cancelled proposal', async () => {
     const interaction = createInteraction(async () => ({ status: 'cancelled' }));
     const persistence = createPersistence();
-    const tool = createIssueTool({ interaction, persistence });
+    const tool = composeCreateIssueTool({ interaction, persistence });
     const result = JSON.parse(
       (await tool.execute(createToolCall(createArguments()))) as string,
     ) as { status: string };
@@ -111,7 +125,7 @@ describe('createIssueTool', () => {
   it('rejects invalid fields before requesting user confirmation', async () => {
     const interaction = createInteraction();
     const persistence = createPersistence();
-    const tool = createIssueTool({ interaction, persistence });
+    const tool = composeCreateIssueTool({ interaction, persistence });
     const result = JSON.parse(
       (await tool.execute(createToolCall(createArguments({
         labels: Array.from({ length: 11 }, (_, index) => `label-${index}`),
@@ -140,7 +154,7 @@ describe('createIssueTool', () => {
         : { status: 'confirmed' };
     });
     const persistence = createPersistence();
-    const tool = createIssueTool({ interaction, persistence });
+    const tool = composeCreateIssueTool({ interaction, persistence });
 
     const first = tool.execute(createToolCall(createArguments(), 'first'));
     const second = tool.execute(createToolCall(createArguments(), 'second'));
@@ -162,7 +176,7 @@ describe('createIssueTool', () => {
     const persistence = createPersistence(async () => {
       throw new Error('secret filesystem detail');
     });
-    const tool = createIssueTool({ interaction, persistence });
+    const tool = composeCreateIssueTool({ interaction, persistence });
     const result = JSON.parse(
       (await tool.execute(createToolCall(createArguments()))) as string,
     ) as { status: string; errorSummary: string };

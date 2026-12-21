@@ -1,13 +1,19 @@
 import type { CustomToolRegistry } from '../../../../application/index.js';
 import { CustomToolRegistryService as RegistryService } from '../../../../application/index.js';
-import type { FileToolOptions } from './contracts.js';
-import { FileSystemToolActions } from './filesystem-tool-actions.js';
+import type { FileToolOptions } from '../actions/filesystem/index.js';
+import {
+  FileSystemToolContext,
+  FindFileAction,
+  ListFilesAction,
+  ReadFileAction,
+  SearchFileContentAction,
+} from '../actions/filesystem/index.js';
 import {
   createFindFileTool,
   createListFilesTool,
   createReadFileTool,
   createSearchFileContentTool,
-} from './definitions.js';
+} from '../definitions/filesystem/index.js';
 
 /**
  * Composes the four read-only filesystem tools into the neutral application registry.
@@ -19,12 +25,14 @@ export function createFileSystemToolRegistry(
   options: FileToolOptions,
 ): CustomToolRegistry {
   // Compose one bounded action service so every tool shares the same policy.
-  const actions = new FileSystemToolActions(options);
+  const context = new FileSystemToolContext(options);
   const tools = [
-    createListFilesTool(actions),
-    createFindFileTool(actions),
-    createReadFileTool(actions),
-    createSearchFileContentTool(actions),
+    createListFilesTool(new ListFilesAction(context)),
+    createFindFileTool(new FindFileAction(context)),
+    createReadFileTool(new ReadFileAction(context)),
+    createSearchFileContentTool(
+      new SearchFileContentAction(context),
+    ),
   ];
 
   // Delegate registration, duplicate validation and execution to application.

@@ -3,6 +3,7 @@ import type {
   ComparisonRanking,
   OrchestratedTaskCategory,
 } from '../../ports/orchestrate-llms/index.js';
+import { isRecord } from '../../../shared/index.js';
 
 /** Parses a judge response and validates every competitor ID and rank. */
 export function parseComparisonRanking(
@@ -94,9 +95,4 @@ function parseJsonObject(value: string): Record<string, unknown> | null {
   } catch {
     return null;
   }
-}
-
-/** Checks whether a JSON value is a non-null, non-array object. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

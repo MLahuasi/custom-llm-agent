@@ -62,17 +62,31 @@ export type {
 
 export {
   CustomToolRegistryService,
+  RegistryToolExecutor,
+  createToolBinding,
+  isValidIssueDraft,
   CREATE_ISSUE_DEFINITION,
-  createIssueTool,
+  CreateIssueAction,
+  createIssueBinding,
   SEARCH_DOCS_DEFINITION,
-  createSearchDocsTool,
+  SearchDocsAction,
+  createSearchDocsBinding,
   executeRegisteredToolCalls,
 } from './tools/index.js';
 export type {
   CustomTool,
   CustomToolRegistry,
+  ToolAction,
+  ToolBinding,
   CreateIssueToolOptions,
+  CreateIssueActionDependencies,
+  CreateIssueArguments,
+  CreateIssueResult,
   SearchDocsToolOptions,
+  SearchDocsActionDependencies,
+  SearchDocsArguments,
+  SearchDocsMatch,
+  SearchDocsResult,
 } from './tools/index.js';
 
 export {

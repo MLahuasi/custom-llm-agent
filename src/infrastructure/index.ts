@@ -22,9 +22,11 @@ export {
 } from './adapters/index.js';
 export { MarkdownIssuePersistenceAdapter } from './adapters/index.js';
 export {
-  EXCLUDED_DIRECTORY_NAMES,
   FIND_FILE_DEFINITION,
-  FileSystemToolActions,
+  FindFileAction,
+  ListFilesAction,
+  ReadFileAction,
+  SearchFileContentAction,
   LIST_FILES_DEFINITION,
   READ_FILE_DEFINITION,
   SEARCH_FILE_CONTENT_DEFINITION,
@@ -33,7 +35,18 @@ export {
   createReadFileTool,
   createSearchFileContentTool,
 } from './adapters/index.js';
-export type { FileToolOptions } from './adapters/index.js';
+export type {
+  FileToolOptions,
+  FindFileArguments,
+  FindFileResult,
+  ListFilesArguments,
+  ListFilesResult,
+  ReadFileArguments,
+  ReadFileResult,
+  SearchFileContentArguments,
+  SearchFileContentMatch,
+  SearchFileContentResult,
+} from './adapters/index.js';
 export { createFileSystemToolRegistry } from './adapters/index.js';
 export {
   createDevAssistantToolRegistry,
@@ -41,3 +54,4 @@ export {
 } from './adapters/index.js';
 export { FixedSourceFileReader } from './adapters/index.js';
 export { FixedRagCorpusReader } from './adapters/index.js';
+export { isPathContained } from './adapters/index.js';

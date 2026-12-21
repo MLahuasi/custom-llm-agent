@@ -1,8 +1,10 @@
+import { GuardrailsService } from '../../../../src/application/index.js';
 import {
-  GuardrailsService,
+  SearchDocsAction,
   SEARCH_DOCS_DEFINITION,
-  createSearchDocsTool,
-} from '../../../../src/application/index.js';
+  createSearchDocsBinding,
+  createToolBinding,
+} from '../../../../src/application/services/tools/index.js';
 import type { RagContextService } from '../../../../src/application/index.js';
 import { LLM_ERROR_CODES } from '../../../../src/shared/index.js';
 import { describe, expect, it, vi } from 'vitest';
@@ -22,7 +24,23 @@ function createRagContext(
   return { retrieve: vi.fn(retrieve) } as unknown as RagContextService;
 }
 
-describe('createSearchDocsTool', () => {
+/** Composes search_docs with test dependencies using the production binding. */
+function composeSearchDocsTool(
+  options: {
+    ragContext: RagContextService;
+    guardrails: GuardrailsService;
+    defaultTopK: number;
+  },
+) {
+  return createToolBinding(
+    createSearchDocsBinding({
+      action: new SearchDocsAction(options),
+      defaultTopK: options.defaultTopK,
+    }),
+  );
+}
+
+describe('search_docs binding', () => {
   it('returns source, section and raw distance while marking excerpts untrusted', async () => {
     const ragContext = createRagContext(async () => ({
       available: true,
@@ -41,7 +59,7 @@ describe('createSearchDocsTool', () => {
         },
       ],
     }));
-    const tool = createSearchDocsTool({
+    const tool = composeSearchDocsTool({
       ragContext,
       guardrails: createGuardrails(),
       defaultTopK: 20,
@@ -83,7 +101,7 @@ describe('createSearchDocsTool', () => {
       results: [],
       context: '',
     }));
-    const tool = createSearchDocsTool({
+    const tool = composeSearchDocsTool({
       ragContext,
       guardrails: createGuardrails(),
       defaultTopK: 25,
@@ -107,7 +125,7 @@ describe('createSearchDocsTool', () => {
       results: [],
       context: '',
     }));
-    const tool = createSearchDocsTool({
+    const tool = composeSearchDocsTool({
       ragContext,
       guardrails: createGuardrails(),
       defaultTopK: 5,
@@ -132,7 +150,7 @@ describe('createSearchDocsTool', () => {
     const ragContext = createRagContext(async () => {
       throw new Error('retrieval must not run');
     });
-    const tool = createSearchDocsTool({
+    const tool = composeSearchDocsTool({
       ragContext,
       guardrails: createGuardrails(0),
       defaultTopK: 5,
@@ -161,7 +179,7 @@ describe('createSearchDocsTool', () => {
       results: [],
       context: '',
     }));
-    const tool = createSearchDocsTool({
+    const tool = composeSearchDocsTool({
       ragContext,
       guardrails,
       defaultTopK: 5,
@@ -188,7 +206,7 @@ describe('createSearchDocsTool', () => {
     const ragContext = createRagContext(async () => {
       throw new Error('private embedding provider details');
     });
-    const tool = createSearchDocsTool({
+    const tool = composeSearchDocsTool({
       ragContext,
       guardrails: createGuardrails(),
       defaultTopK: 5,

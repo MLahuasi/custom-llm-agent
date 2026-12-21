@@ -60,24 +60,30 @@ El módulo no persiste conversaciones, no recorta el contexto ni cambia de model
 `ChatUseCase` lo consume para gestionar su sesión CLI, pero la lógica de comandos,
 Guardrails y presentación no pertenece a este servicio.
 
-## Registro de custom tools
+## Tools registrables ante un LLM
 
-`tools/` contiene únicamente contratos y composición neutral de custom tools:
-`CustomTool` combina una definición `LlmToolDefinition` con un handler, y
-`CustomToolRegistryService` valida nombres únicos, congela las definiciones y
+`tools/` separa responsabilidades en `actions/`, `definitions/` y `executor/`.
+Las acciones de aplicación `SearchDocsAction` y `CreateIssueAction` reciben
+dependencias neutrales por constructor y ejecutan operaciones tipadas. Sus
+bindings validan argumentos del modelo, reciben una acción mediante inyección y
+adaptan el resultado; no construyen implementaciones concretas. Las definiciones
+son esquemas neutrales, independientes de las acciones.
+
+`executor/` contiene `CustomToolRegistryService`, `RegistryToolExecutor` y
+`createToolBinding()`. El registro valida nombres únicos, congela definiciones y
 expone un `LlmToolExecutor`. `executeRegisteredToolCalls()` delega en
 `executeToolCalls()`; no duplica la política de paralelismo, deduplicación ni
 resultados seguros.
 
-La aplicación no conoce el sistema de archivos ni importa SDKs. Las acciones
-concretas se componen en infraestructura y devuelven resultados serializables
-para el modelo. El registro solo está preparado para futuros casos de uso y no
-se conecta todavía al menú, Chat o Agentic Loop.
-
-La composición concreta `createFileSystemToolRegistry()` vive en infraestructura:
-crea las acciones filesystem, registra las cuatro definiciones y devuelve el
-contrato `CustomToolRegistry`. Así, la aplicación recibe únicamente
-`definitions` y `executor`, sin depender de rutas ni APIs del sistema de archivos.
+Las capacidades internas no se registran automáticamente ante el modelo.
+Filesystem y su acceso al disco permanecen en infraestructura; las acciones
+filesystem y bindings concretos se componen allí. `createFileSystemToolRegistry()`
+y `createDevAssistantToolRegistry()` son compositores hermanos en
+`src/infrastructure/adapters/tools/executor/`: el primero devuelve las cuatro
+tools read-only que usa Agentic Loop; el segundo compone esas cuatro más
+`search_docs` y `create_issue` para un catálogo de seis tools. Cada caso de uso
+recibe únicamente el registro correspondiente, sin depender de rutas ni APIs
+concretas del sistema de archivos.
 
 ## Chunking RAG
 

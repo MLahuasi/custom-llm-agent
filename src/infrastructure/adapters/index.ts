@@ -22,9 +22,11 @@ export {
 } from './persistence/index.js';
 export { MarkdownIssuePersistenceAdapter } from './persistence/index.js';
 export {
-  EXCLUDED_DIRECTORY_NAMES,
   FIND_FILE_DEFINITION,
-  FileSystemToolActions,
+  FindFileAction,
+  ListFilesAction,
+  ReadFileAction,
+  SearchFileContentAction,
   LIST_FILES_DEFINITION,
   READ_FILE_DEFINITION,
   SEARCH_FILE_CONTENT_DEFINITION,
@@ -33,7 +35,18 @@ export {
   createReadFileTool,
   createSearchFileContentTool,
 } from './tools/index.js';
-export type { FileToolOptions } from './tools/index.js';
+export type {
+  FileToolOptions,
+  FindFileArguments,
+  FindFileResult,
+  ListFilesArguments,
+  ListFilesResult,
+  ReadFileArguments,
+  ReadFileResult,
+  SearchFileContentArguments,
+  SearchFileContentMatch,
+  SearchFileContentResult,
+} from './tools/index.js';
 export { createFileSystemToolRegistry } from './tools/index.js';
 export {
   createDevAssistantToolRegistry,
@@ -41,3 +54,4 @@ export {
 } from './tools/index.js';
 export { FixedSourceFileReader } from './use-case/index.js';
 export { FixedRagCorpusReader } from './rag/index.js';
+export { isPathContained } from './filesystem/index.js';

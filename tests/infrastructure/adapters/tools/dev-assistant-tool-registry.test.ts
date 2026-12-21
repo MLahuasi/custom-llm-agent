@@ -10,8 +10,10 @@ import type {
   LlmToolCall,
   RagContextService,
 } from '../../../../src/application/index.js';
-import { createDevAssistantToolRegistry } from '../../../../src/infrastructure/index.js';
-import type { DevAssistantToolRegistryOptions } from '../../../../src/infrastructure/index.js';
+import {
+  createDevAssistantToolRegistry,
+  type DevAssistantToolRegistryOptions,
+} from '../../../../src/infrastructure/adapters/tools/index.js';
 import { describe, expect, it, vi } from 'vitest';
 
 /** Creates a complete six-tool registry rooted in a temporary source directory. */
@@ -64,6 +66,68 @@ function call(
 }
 
 describe('createDevAssistantToolRegistry', () => {
+  it('characterizes the complete six-tool catalog and argument schemas', async () => {
+    const projectRoot = await mkdtemp(join(tmpdir(), 'dev-assistant-schema-'));
+
+    try {
+      const { registry } = await createRegistry(projectRoot);
+
+      expect(registry.definitions.map(({ name, inputSchema }) => ({
+        name,
+        inputSchema,
+      }))).toEqual([
+        {
+          name: 'list_files',
+          inputSchema: expect.objectContaining({
+            type: 'object',
+            properties: expect.objectContaining({
+              path: expect.objectContaining({ type: 'string' }),
+              extension: expect.objectContaining({ type: 'string' }),
+            }),
+            additionalProperties: false,
+          }),
+        },
+        {
+          name: 'find_file',
+          inputSchema: expect.objectContaining({
+            required: ['file_name'],
+            additionalProperties: false,
+          }),
+        },
+        {
+          name: 'read_file',
+          inputSchema: expect.objectContaining({
+            required: ['file_path'],
+            additionalProperties: false,
+          }),
+        },
+        {
+          name: 'search_file_content',
+          inputSchema: expect.objectContaining({
+            required: ['searchText'],
+            additionalProperties: false,
+          }),
+        },
+        {
+          name: 'search_docs',
+          inputSchema: expect.objectContaining({
+            required: ['query'],
+            additionalProperties: false,
+          }),
+        },
+        {
+          name: 'create_issue',
+          inputSchema: expect.objectContaining({
+            required: ['title', 'description'],
+            additionalProperties: false,
+          }),
+        },
+      ]);
+    } finally {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
   it('composes and dispatches exactly the six approved tools through shared policy', async () => {
     const projectRoot = await mkdtemp(join(tmpdir(), 'dev-assistant-tools-'));
 

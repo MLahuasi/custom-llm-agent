@@ -1,8 +1,9 @@
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
 
 import type { RagDocument, RagDocumentReader } from '../../../application/index.js';
 import { ragCorpusUnavailableError } from '../../../shared/index.js';
+import { isPathContained } from '../filesystem/index.js';
 
 /** Reads the fixed top-level Markdown corpus without following external symlinks. */
 export class FixedRagCorpusReader implements RagDocumentReader {
@@ -41,7 +42,9 @@ export class FixedRagCorpusReader implements RagDocumentReader {
       for (const entry of markdownEntries) {
         const candidatePath = resolve(canonicalRoot, entry.name);
         const canonicalPath = await realpath(candidatePath);
-        assertContainedPath(canonicalRoot, canonicalPath);
+        if (!isPathContained(canonicalRoot, canonicalPath)) {
+          throw ragCorpusUnavailableError();
+        }
         if (!(await stat(canonicalPath)).isFile()) {
           continue;
         }
@@ -56,23 +59,5 @@ export class FixedRagCorpusReader implements RagDocumentReader {
     } catch (error) {
       throw ragCorpusUnavailableError(error);
     }
-  }
-}
-
-/**
- * Verifies that a canonical path is the corpus root or one of its descendants.
- *
- * @param root Canonical corpus directory.
- * @param candidate Canonical candidate file path.
- * @returns Nothing when the candidate is contained by the corpus.
- */
-function assertContainedPath(root: string, candidate: string): void {
-  const relativeCandidate = relative(root, candidate);
-  if (
-    relativeCandidate === '..' ||
-    relativeCandidate.startsWith(`..${sep}`) ||
-    isAbsolute(relativeCandidate)
-  ) {
-    throw ragCorpusUnavailableError();
   }
 }

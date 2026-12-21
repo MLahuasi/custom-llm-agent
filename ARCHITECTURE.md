@@ -260,19 +260,40 @@ An agent must stop and ask when a relevant decision is unresolved. It must not s
   [`src/application/services/README.md`](src/application/services/README.md),
   while provider-specific execution behavior is documented in the LLM adapter
   READMEs.
-- Custom tools are split between the application registry under
-  `src/application/services/tools/` and the filesystem adapter under
-  `src/infrastructure/adapters/tools/filesystem/`. The application exposes only
-  provider-neutral definitions, handlers and `LlmToolExecutor`; filesystem
-  access, `realpath` containment, exclusions and safety limits remain in
-  infrastructure. The registry freezes definitions, rejects duplicate names and
-  delegates multi-call behavior to `executeToolCalls()` rather than duplicating
-  the neutral execution policy.
-- `createFileSystemToolRegistry(options)` is the infrastructure composition root
-  for the current filesystem catalog. It creates one bounded
-  `FileSystemToolActions`, composes the four factories and returns the application
-  `CustomToolRegistry` contract. Consumers use only `definitions` and `executor`;
-  they do not access filesystem actions directly.
+- LLM-facing tools are separated into `actions/`, `definitions/` and `executor/`
+  in both `src/application/services/tools/` and
+  `src/infrastructure/adapters/tools/`. Application actions (`SearchDocsAction`,
+  `CreateIssueAction`) consume application ports/services; filesystem actions
+  remain in infrastructure because they access disk. Definitions contain neutral
+  schemas and bindings. A binding validates provider arguments and receives a
+  typed `ToolAction` by injection; it does not instantiate a concrete action.
+  The generic application executor freezes definitions, rejects duplicate names
+  and delegates multi-call behavior to `executeToolCalls()` without duplicating
+  execution policy.
+- `src/infrastructure/adapters/filesystem/` contains reusable filesystem
+  capabilities such as `isPathContained`; these are internal infrastructure
+  operations, not LLM tools, and are not added to a model catalog automatically.
+  `FileSystemToolContext` shares filesystem security and traversal behavior
+  between actions and is not part of the public LLM-tool surface.
+- The infrastructure catalog factories
+  `createFileSystemToolRegistry(options)` and
+  `createDevAssistantToolRegistry(options)` are sibling modules under
+  `src/infrastructure/adapters/tools/executor/`. The first explicitly composes
+  the four filesystem tools used by Agentic Loop. The second explicitly composes
+  those four plus `search_docs` and `create_issue` for Dev Assistant. Use cases
+  receive only the registry they need; the factories are composition roots, not
+  use cases.
+- Decision (SPEC 28, approved by the stakeholder): use the
+  `actions/`–`definitions/`–`executor/` layout observed in the
+  [ai-agent-labs Dev Assistant tools reference](https://github.com/MLahuasi/ai-agent-labs/tree/main/ai-developer/src/labs/agent/dev-assistant/tools),
+  adapted to this repository's application/infrastructure boundaries. A flat
+  category-only layout was rejected because it obscured which files describe
+  model-callable tools versus the operations they invoke. Putting filesystem
+  access in application was rejected because it would violate the dependency
+  direction. Automatic discovery or one implicit global catalog was rejected in
+  favor of explicit per-consumer composition and the existing four-/six-tool
+  catalogs. The neutral executor remains in application; filesystem
+  implementations and filesystem-bound definitions remain in infrastructure.
 - The current filesystem catalog contains exactly `list_files`, `find_file`,
   `read_file` and `search_file_content`. They are read-only, bounded by an
   injected project root and positive limits, serialize safe JSON results, and

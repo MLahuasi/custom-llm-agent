@@ -3,20 +3,29 @@ import type {
   CustomToolRegistry,
   CreateIssueToolOptions,
   SearchDocsToolOptions,
-} from '../../../application/index.js';
+} from '../../../../application/index.js';
 import {
   CustomToolRegistryService,
-  createIssueTool,
-  createSearchDocsTool,
-} from '../../../application/index.js';
-import type { FileToolOptions } from './filesystem/index.js';
-import { FileSystemToolActions } from './filesystem/index.js';
+  createToolBinding,
+  createIssueBinding,
+  createSearchDocsBinding,
+  CreateIssueAction,
+  SearchDocsAction,
+} from '../../../../application/index.js';
+import type { FileToolOptions } from '../actions/filesystem/index.js';
+import {
+  FileSystemToolContext,
+  FindFileAction,
+  ListFilesAction,
+  ReadFileAction,
+  SearchFileContentAction,
+} from '../actions/filesystem/index.js';
 import {
   createFindFileTool,
   createListFilesTool,
   createReadFileTool,
   createSearchFileContentTool,
-} from './filesystem/index.js';
+} from '../definitions/filesystem/index.js';
 
 /** Dependencies for composing the complete six-tool Dev Assistant registry. */
 export interface DevAssistantToolRegistryOptions {
@@ -39,18 +48,26 @@ export function createDevAssistantToolRegistry(
   options: DevAssistantToolRegistryOptions,
 ): CustomToolRegistry {
   // Reuse one bounded filesystem action service for all four read-only tools.
-  const actions = new FileSystemToolActions(options.filesystem);
+  const context = new FileSystemToolContext(options.filesystem);
   const tools: CustomTool[] = [
-    createListFilesTool(actions),
-    createFindFileTool(actions),
-    createReadFileTool(actions),
-    createSearchFileContentTool(actions),
-    createSearchDocsTool({
-      ragContext: options.rag.ragContext,
-      guardrails: options.guardrails,
-      defaultTopK: options.rag.defaultTopK,
-    }),
-    createIssueTool(options.issue),
+    createListFilesTool(new ListFilesAction(context)),
+    createFindFileTool(new FindFileAction(context)),
+    createReadFileTool(new ReadFileAction(context)),
+    createSearchFileContentTool(
+      new SearchFileContentAction(context),
+    ),
+    createToolBinding(
+      createSearchDocsBinding({
+        action: new SearchDocsAction({
+          ragContext: options.rag.ragContext,
+          guardrails: options.guardrails,
+        }),
+        defaultTopK: options.rag.defaultTopK,
+      }),
+    ),
+    createToolBinding(
+      createIssueBinding({ action: new CreateIssueAction(options.issue) }),
+    ),
   ];
 
   // Centralize duplicate checking, dispatch and multi-call execution in application.

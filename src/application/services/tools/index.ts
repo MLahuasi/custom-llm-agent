@@ -1,15 +1,35 @@
 export {
   CustomToolRegistryService,
   executeRegisteredToolCalls,
-} from './custom-tool-registry.js';
+} from './executor/index.js';
+export { RegistryToolExecutor, createToolBinding } from './executor/index.js';
 export {
   CREATE_ISSUE_DEFINITION,
-  createIssueTool,
-  type CreateIssueToolOptions,
-} from './create-issue-tool.js';
-export {
+  createIssueBinding,
   SEARCH_DOCS_DEFINITION,
-  createSearchDocsTool,
+  createSearchDocsBinding,
+  type CreateIssueBindingOptions,
+  type CreateIssueToolOptions,
+  type SearchDocsBindingOptions,
   type SearchDocsToolOptions,
-} from './search-docs-tool.js';
-export type { CustomTool, CustomToolRegistry } from './contracts.js';
+} from './definitions/index.js';
+export {
+  CreateIssueAction,
+  SearchDocsAction,
+  isValidIssueDraft,
+} from './actions/index.js';
+export type {
+  CustomTool,
+  CustomToolRegistry,
+  ToolBinding,
+} from './executor/index.js';
+export type { ToolAction } from './actions/contracts.js';
+export type {
+  CreateIssueActionDependencies,
+  CreateIssueArguments,
+  CreateIssueResult,
+  SearchDocsActionDependencies,
+  SearchDocsArguments,
+  SearchDocsMatch,
+  SearchDocsResult,
+} from './actions/index.js';
