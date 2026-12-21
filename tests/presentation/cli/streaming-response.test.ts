@@ -194,7 +194,7 @@ describe('Streaming Response CLI', () => {
     expect(text).not.toContain('║    Streaming Response    ║');
     expect(text).not.toContain('Respuesta final que no debe volver a imprimirse.');
     expect(text).toContain('📡 Requests físicos: 1');
-    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+    expect(text).toContain('0. Salir');
   });
 
   it('preserves partial output and hides provider details after a streaming failure', async () => {

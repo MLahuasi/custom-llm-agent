@@ -21,47 +21,36 @@ import type {
   SystemPromptUseCase,
 } from '../../application/index.js';
 import {
-  runLlmCatalogMaintenance,
-  type LlmCatalogMaintenanceDependencies,
-} from './llm-catalog.js';
-import {
-  AppError,
-  handleError,
   cliInvalidOptionMessage,
   cliMenuReadFailedMessage,
-  cliOperationFailedMessage,
   cliOperationUnavailableMessage,
 } from '../../shared/index.js';
 import {
   clearTerminal,
+  CLI_COLORS,
+  colorize,
+  readlineQuestion,
+  watchReadlineClose,
   writeCliHeader,
   type TerminalOutput,
-} from './display-utils.js';
-import { printLlmUsage } from './usage-utils.js';
-import { runGuardrailsMenu } from './guardrails.js';
+} from './utils/index.js';
+import { printLlmUsage } from './utils/index.js';
 import {
-  SimpleCallCliInteraction,
-  writeSimpleCallResult,
-} from './simple-call.js';
-import {
-  SystemPromptCliInteraction,
-  writeSystemPromptResult,
-} from './system-prompt.js';
-import {
-  StreamingResponseCliInteraction,
-  writeStreamingResponseError,
-  writeStreamingResponseResult,
-} from './streaming-response.js';
-import {
-  ReadFileCliInteraction,
-  writeReadFileError,
-  writeReadFileResult,
-} from './read-file.js';
-import { ChatCliInteraction } from './chat.js';
-import { AgenticLoopCliInteraction } from './agentic-loop.js';
-import { AgenticLoopRagCliInteraction } from './agentic-loop-rag.js';
-import { runOrchestrateLlmMenu } from './orchestrate-llms/index.js';
-import type { DevAssistantMenuRunner } from './dev-assistant.js';
+  runGuardrailsItem,
+  runSimpleCallItem,
+  runSystemPromptItem,
+  runStreamingResponseItem,
+  runReadFileItem,
+  runChatItem,
+  runAgenticLoopToolsItem,
+  runAgenticLoopRagItem,
+  runAgenticLoopItem,
+  runOrchestrateLlmItem,
+  runDevAssistantItem,
+  runLlmCatalogItem,
+} from './items/index.js';
+import type { DevAssistantMenuRunner } from './items/dev-assistant/index.js';
+import type { LlmCatalogMaintenanceDependencies } from './items/llm-catalog/index.js';
 
 /** A selectable entry in the provisional application menu. */
 export interface MenuOption {
@@ -180,23 +169,7 @@ export async function runMenu(
     input: dependencies.input ?? process.stdin,
     output,
   });
-  let closed = false;
-  let resolveClosed: (() => void) | undefined;
-  const closedPromise = new Promise<void>((resolve) => {
-    resolveClosed = resolve;
-  });
-
-  const handleClose = (): void => {
-    closed = true;
-    resolveClosed?.();
-  };
-  const handleSigint = (): void => {
-    // Closing the interface resolves any pending question without leaving stdin active.
-    readline.close();
-  };
-
-  readline.once('close', handleClose);
-  readline.on('SIGINT', handleSigint);
+  const closeWatcher = watchReadlineClose(readline);
 
   try {
     // Keep the main menu and every provisional sub-menu on the same interface.
@@ -205,9 +178,9 @@ export async function runMenu(
       let selection: string | null;
 
       try {
-        selection = await askQuestion(
+        selection = await readlineQuestion(
           readline,
-          closedPromise,
+          closeWatcher.closedPromise,
           'Selecciona una opción: ',
         );
       } catch {
@@ -216,7 +189,7 @@ export async function runMenu(
         continue;
       }
 
-      if (selection === null || closed) {
+      if (selection === null || closeWatcher.isClosed()) {
         return;
       }
 
@@ -236,99 +209,53 @@ export async function runMenu(
         option.label,
         option.description,
         (message) => output.write(message),
+        (output as TerminalOutput).isTTY === true,
       );
 
       if (selection === '11') {
-        if (
-          !dependencies.runDevAssistant ||
-          !dependencies.selector ||
-          !dependencies.limiter ||
-          !dependencies.tracker
-        ) {
-          output.write(`${cliOperationUnavailableMessage('Dev Assistant')}\n`);
-          continue;
-        }
-
-        try {
-          const result = await dependencies.runDevAssistant({
-            selector: dependencies.selector,
-            readline,
-            limiter: dependencies.limiter,
-            tracker: dependencies.tracker,
-            output,
-          });
-          if (result.status === 'closed') {
-            return;
-          }
-          printSessionUsage(dependencies, output);
-        } catch (error: unknown) {
-          // Keep deferred RAG setup and scenario failures inside the shared menu.
-          handleError(error);
-          output.write(`${cliOperationFailedMessage('Dev Assistant')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+        const result = await runDevAssistantItem({
+          run: dependencies.runDevAssistant,
+          selector: dependencies.selector,
+          readline,
+          limiter: dependencies.limiter,
+          tracker: dependencies.tracker,
+          output,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
+        if (result?.status === 'closed') return;
         continue;
       }
 
       if (selection === '12') {
-        if (!dependencies.catalogMaintenance) {
-          output.write(`${cliOperationUnavailableMessage('El mantenimiento del catálogo')}\n`);
-          continue;
-        }
-
-        await runLlmCatalogMaintenance(
-          dependencies.catalogMaintenance,
-          (prompt) => askQuestion(readline, closedPromise, prompt),
-          (message) => output.write(message),
-        );
-        printSessionUsage(dependencies, output);
+        await runLlmCatalogItem({
+          maintenance: dependencies.catalogMaintenance,
+          ask: (prompt) => readlineQuestion(readline, closeWatcher.closedPromise, prompt),
+          write: (message) => output.write(message),
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
         continue;
       }
 
       if (selection === '1') {
-        if (!dependencies.guardrailsUseCase) {
-          output.write('Los Guardrails no están disponibles.\n');
-          continue;
-        }
-
-        await runGuardrailsMenu({
+        await runGuardrailsItem({
           useCase: dependencies.guardrailsUseCase,
-          ask: (prompt) => askQuestion(readline, closedPromise, prompt),
+          ask: (prompt) => readlineQuestion(readline, closeWatcher.closedPromise, prompt),
           write: (message) => output.write(message),
+          isTTY: (output as TerminalOutput).isTTY === true,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
         });
-        printSessionUsage(dependencies, output);
         continue;
       }
 
       if (selection === '2') {
-        if (!dependencies.simpleCallUseCase || !dependencies.selector) {
-          output.write(`${cliOperationUnavailableMessage('Simple Call')}\n`);
-          continue;
-        }
-
-        try {
-          const interaction = new SimpleCallCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            output,
-          });
-          const result = await dependencies.simpleCallUseCase.execute(interaction);
-          writeSimpleCallResult(
-            result,
-            (message) => output.write(message),
-            (output as TerminalOutput).isTTY === true,
-          );
-          printSessionUsage(dependencies, output);
-        } catch (error: unknown) {
-          // Keep provider and factory failures inside the interactive menu.
-          handleError(error);
-          output.write(`⚠️ ${cliOperationFailedMessage('Simple Call')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+        await runSimpleCallItem({
+          useCase: dependencies.simpleCallUseCase,
+          selector: dependencies.selector,
+          readline,
+          output,
+          isTTY: (output as TerminalOutput).isTTY === true,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
         continue;
       }
 
@@ -337,29 +264,14 @@ export async function runMenu(
         dependencies.systemPromptUseCase &&
         dependencies.selector
       ) {
-        try {
-          const interaction = new SystemPromptCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            output,
-          });
-          const result = await dependencies.systemPromptUseCase.execute(
-            interaction,
-          );
-          writeSystemPromptResult(
-            result,
-            (message) => output.write(message),
-            (output as TerminalOutput).isTTY === true,
-          );
-          printSessionUsage(dependencies, output);
-        } catch (error: unknown) {
-          // Keep provider and factory failures inside the interactive menu.
-          handleError(error);
-          output.write(`⚠️ ${cliOperationFailedMessage('System Prompt')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+        await runSystemPromptItem({
+          useCase: dependencies.systemPromptUseCase,
+          selector: dependencies.selector,
+          readline,
+          output,
+          isTTY: (output as TerminalOutput).isTTY === true,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
         continue;
       }
 
@@ -368,22 +280,14 @@ export async function runMenu(
         dependencies.streamingResponseUseCase &&
         dependencies.selector
       ) {
-        try {
-          const interaction = new StreamingResponseCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            output,
-          });
-          const result = await dependencies.streamingResponseUseCase.execute(
-            interaction,
-          );
-          writeStreamingResponseResult(result, (message) => output.write(message));
-          printSessionUsage(dependencies, output);
-        } catch (error) {
-          // Keep partial streamed output and return safely to the main menu.
-          handleError(error);
-          writeStreamingResponseError((message) => output.write(message), error);
-        }
+        await runStreamingResponseItem({
+          useCase: dependencies.streamingResponseUseCase,
+          selector: dependencies.selector,
+          readline,
+          output,
+          isTTY: (output as TerminalOutput).isTTY === true,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
         continue;
       }
 
@@ -392,166 +296,89 @@ export async function runMenu(
         dependencies.readFileUseCase &&
         dependencies.selector
       ) {
-        try {
-          const interaction = new ReadFileCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            output,
-          });
-          const result = await dependencies.readFileUseCase.execute(interaction);
-          writeReadFileResult(result, (message) => output.write(message));
-          printSessionUsage(dependencies, output);
-        } catch (error: unknown) {
-          // Keep file and provider failures inside the shared interactive menu.
-          handleError(error);
-          writeReadFileError((message) => output.write(message), error);
-        }
+        await runReadFileItem({
+          useCase: dependencies.readFileUseCase,
+          selector: dependencies.selector,
+          readline,
+          output,
+          isTTY: (output as TerminalOutput).isTTY === true,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
         continue;
       }
 
       if (selection === '6') {
-        if (
-          !dependencies.chatUseCase ||
-          !dependencies.selector ||
-          !dependencies.limiter ||
-          !dependencies.tracker
-        ) {
-          output.write(`${cliOperationUnavailableMessage('Chat')}\n`);
-          continue;
-        }
-
-        try {
-          const interaction = new ChatCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            limiter: dependencies.limiter,
-            tracker: dependencies.tracker,
-            output,
-          });
-          const result = await dependencies.chatUseCase.execute(interaction);
-          if (result.status === 'closed') {
-            return;
-          }
-          printSessionUsage(dependencies, output);
-        } catch (error: unknown) {
-          // Keep client construction and other session setup failures in the menu.
-          handleError(error);
-          output.write(`⚠️ ${cliOperationFailedMessage('Chat')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+        const closed = await runChatItem({
+          useCase: dependencies.chatUseCase,
+          selector: dependencies.selector,
+          readline,
+          limiter: dependencies.limiter,
+          tracker: dependencies.tracker,
+          output,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
+        if (closed) return;
         continue;
       }
 
       if (selection === '7') {
-        if (
-          !dependencies.agenticLoopUseCase ||
-          !dependencies.selector ||
-          !dependencies.limiter ||
-          !dependencies.tracker
-        ) {
-          output.write(`${cliOperationUnavailableMessage('Agentic Loop with tools')}\n`);
-          continue;
-        }
-
-        try {
-          const interaction = new AgenticLoopCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            limiter: dependencies.limiter,
-            tracker: dependencies.tracker,
-            output,
-          });
-          const result = await dependencies.agenticLoopUseCase.execute(interaction);
-          if (result.status === 'closed') {
-            return;
-          }
-          if (result.status === 'exited') {
-            printSessionUsage(dependencies, output);
-          }
-        } catch (error: unknown) {
-          // Keep session setup failures within the shared interactive menu.
-          handleError(error);
-          output.write(`${cliOperationFailedMessage('Agentic Loop with tools')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+        const closed = await runAgenticLoopToolsItem({
+          useCase: dependencies.agenticLoopUseCase,
+          selector: dependencies.selector,
+          readline,
+          limiter: dependencies.limiter,
+          tracker: dependencies.tracker,
+          output,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
+        if (closed) return;
         continue;
       }
 
       if (selection === '8') {
-        if (
-          !dependencies.runAgenticLoopRag ||
-          !dependencies.selector ||
-          !dependencies.limiter ||
-          !dependencies.tracker
-        ) {
-          output.write(`${cliOperationUnavailableMessage('Agentic Loop with RAG')}\n`);
-          continue;
-        }
+        const closed = await runAgenticLoopRagItem({
+          run: dependencies.runAgenticLoopRag,
+          selector: dependencies.selector,
+          readline,
+          limiter: dependencies.limiter,
+          tracker: dependencies.tracker,
+          output,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
+        if (closed) return;
+        continue;
+      }
 
-        try {
-          const interaction = new AgenticLoopRagCliInteraction({
-            selector: dependencies.selector,
-            readline,
-            limiter: dependencies.limiter,
-            tracker: dependencies.tracker,
-            output,
-          });
-          const result = await dependencies.runAgenticLoopRag(interaction);
-          if (result.status === 'closed') {
-            return;
-          }
-          if (result.status === 'exited') {
-            printSessionUsage(dependencies, output);
-          }
-        } catch (error: unknown) {
-          // Keep RAG configuration and provider failures inside the shared menu.
-          handleError(error);
-          output.write(`${cliOperationFailedMessage('Agentic Loop with RAG')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+      if (selection === '9') {
+        const closed = await runAgenticLoopItem({
+          label: option.label,
+          askToReturn: () =>
+            readlineQuestion(
+              readline,
+              closeWatcher.closedPromise,
+              'Presiona Enter para regresar al menú principal.',
+            ),
+          isClosed: closeWatcher.isClosed,
+          write: (message) => output.write(message),
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
+        if (closed) return;
         continue;
       }
 
       if (selection === '10') {
-        if (
-          !dependencies.comparisonUseCase ||
-          !dependencies.evaluationUseCase ||
-          !dependencies.dynamicSelectionUseCase ||
-          !dependencies.selector ||
-          !dependencies.limiter ||
-          !dependencies.tracker
-        ) {
-          output.write(`${cliOperationUnavailableMessage('Orchestrate LLMs')}\n`);
-          continue;
-        }
-
-        try {
-          const closedBySubmenu = await runOrchestrateLlmMenu({
-            comparisonUseCase: dependencies.comparisonUseCase,
-            evaluationUseCase: dependencies.evaluationUseCase,
-            dynamicSelectionUseCase: dependencies.dynamicSelectionUseCase,
-            selector: dependencies.selector,
-            readline,
-            limiter: dependencies.limiter,
-            tracker: dependencies.tracker,
-            output,
-          });
-          if (closedBySubmenu) return;
-          printSessionUsage(dependencies, output);
-        } catch (error: unknown) {
-          // Keep orchestration setup failures within the shared interactive menu.
-          handleError(error);
-          output.write(`⚠️ ${cliOperationFailedMessage('Orchestrate LLMs')}\n`);
-          if (error instanceof AppError) {
-            output.write(`Código: ${error.code}\n`);
-          }
-        }
+        const closed = await runOrchestrateLlmItem({
+          comparisonUseCase: dependencies.comparisonUseCase,
+          evaluationUseCase: dependencies.evaluationUseCase,
+          dynamicSelectionUseCase: dependencies.dynamicSelectionUseCase,
+          selector: dependencies.selector,
+          readline,
+          limiter: dependencies.limiter,
+          tracker: dependencies.tracker,
+          output,
+          printSessionUsage: () => printSessionUsage(dependencies, output),
+        });
+        if (closed) return;
         continue;
       }
 
@@ -559,13 +386,13 @@ export async function runMenu(
       output.write(`\nCaso seleccionado: ${option.label}\n`);
 
       try {
-        const returnToMenu = await askQuestion(
+        const returnToMenu = await readlineQuestion(
           readline,
-          closedPromise,
+          closeWatcher.closedPromise,
           'Presiona Enter para regresar al menú principal.',
         );
 
-        if (returnToMenu === null || closed) {
+        if (returnToMenu === null || closeWatcher.isClosed()) {
           return;
         }
 
@@ -576,7 +403,7 @@ export async function runMenu(
       }
     }
   } finally {
-    readline.removeListener('SIGINT', handleSigint);
+    closeWatcher.dispose();
     readline.close();
   }
 }
@@ -597,31 +424,12 @@ function printSessionUsage(
     return;
   }
 
-  printLlmUsage(limiter, tracker, (line) => output.write(`${line}\n`));
-}
-
-/** Reads one answer while also observing interface closure.
- *
- * @param readline Shared readline interface used by the menu.
- * @param closedPromise Promise resolved when readline closes.
- * @param prompt Text displayed before waiting for input.
- * @returns The answer, or null when the interface closed before an answer arrived.
- */
-async function askQuestion(
-  readline: ReadlineInterface,
-  closedPromise: Promise<void>,
-  prompt: string,
-): Promise<string | null> {
-  return Promise.race([
-    readline.question(prompt),
-    closedPromise.then(
-      () =>
-        new Promise<null>((resolve) => {
-          // Let a line already received resolve before treating EOF as the answer.
-          setImmediate(() => resolve(null));
-        }),
-    ),
-  ]);
+  printLlmUsage(
+    limiter,
+    tracker,
+    (line) => output.write(`${line}\n`),
+    (output as TerminalOutput).isTTY === true,
+  );
 }
 
 /** Writes the complete main menu to the configured output stream.
@@ -629,17 +437,18 @@ async function askQuestion(
  * @param output Stream receiving the rendered menu.
  */
 function writeMainMenu(output: Writable): void {
+  const isTTY = (output as TerminalOutput).isTTY === true;
   // Render the application banner and the current use-case section.
-  output.write('\n\u001B[36m╔══════════════════════════╗\u001B[0m\n');
-  output.write('\u001B[36m║        IA Agents         ║\u001B[0m\n');
-  output.write('\u001B[36m╚══════════════════════════╝\u001B[0m\n');
-  output.write('\n\u001B[38;5;208mSeleccione un caso de uso:\u001B[0m\n\n');
+  output.write(`\n${colorize('╔══════════════════════════╗', CLI_COLORS.cyan, isTTY)}\n`);
+  output.write(`${colorize('║        IA Agents         ║', CLI_COLORS.cyan, isTTY)}\n`);
+  output.write(`${colorize('╚══════════════════════════╝', CLI_COLORS.cyan, isTTY)}\n`);
+  output.write(`\n${colorize('Seleccione un caso de uso:', CLI_COLORS.orange, isTTY)}\n\n`);
   for (const option of MENU_OPTIONS) {
     if (option.value === '12') {
-      output.write('\u001B[90m────────────────────────────────────────\u001B[0m\n');
+      output.write(`${colorize('────────────────────────────────────────', CLI_COLORS.gray, isTTY)}\n`);
     }
-    output.write(`\u001B[32m${option.value}\u001B[0m. ${option.label}\n`);
+    output.write(`${colorize(option.value, CLI_COLORS.green, isTTY)}. ${option.label}\n`);
   }
-  output.write('\u001B[90m────────────────────────────────────────\u001B[0m\n');
-  output.write('\u001B[32m0\u001B[0m. Salir\n');
+  output.write(`${colorize('────────────────────────────────────────', CLI_COLORS.gray, isTTY)}\n`);
+  output.write(`${colorize('0', CLI_COLORS.green, isTTY)}. Salir\n`);
 }

@@ -13,7 +13,7 @@ describe('writeGuardrailRejection', () => {
       reason: `rechazada ${'y'.repeat(140)}`,
     };
 
-    writeGuardrailRejection(result, (message) => output.push(message));
+    writeGuardrailRejection(result, (message) => output.push(message), true);
 
     const text = output.join('');
     expect(text).toContain(

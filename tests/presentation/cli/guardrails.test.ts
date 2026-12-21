@@ -25,6 +25,7 @@ describe('Guardrails CLI sub-menu', () => {
       useCase: createUseCase(),
       ask: async () => answers.shift() ?? null,
       write: (message) => output.push(message),
+      isTTY: true,
     });
 
     const text = output.join('');
@@ -57,6 +58,7 @@ describe('Guardrails CLI sub-menu', () => {
       useCase,
       ask: async () => answers.shift() ?? null,
       write: (message) => output.push(message),
+      isTTY: true,
     });
 
     expect(output.join('')).toContain('Debe ingresar un texto.');
@@ -79,6 +81,7 @@ describe('Guardrails CLI sub-menu', () => {
       useCase,
       ask: async () => answers.shift() ?? null,
       write: (message) => output.push(message),
+      isTTY: true,
     });
 
     const text = output.join('');
@@ -97,6 +100,7 @@ describe('Guardrails CLI sub-menu', () => {
       useCase: createUseCase(),
       ask: async () => answers.shift() ?? null,
       write: (message) => output.push(message),
+      isTTY: true,
     });
 
     const text = output.join('');
@@ -117,6 +121,7 @@ describe('Guardrails CLI sub-menu', () => {
       useCase,
       ask: async () => answers.shift() ?? null,
       write: (message) => output.push(message),
+      isTTY: true,
     });
 
     const text = output.join('');
@@ -132,6 +137,7 @@ describe('Guardrails CLI sub-menu', () => {
       useCase: createUseCase(),
       ask: async () => null,
       write: (message) => output.push(message),
+      isTTY: true,
     });
 
     const text = output.join('');
@@ -156,6 +162,7 @@ describe('Guardrails CLI sub-menu', () => {
         return answers.shift() ?? null;
       },
       write: (message) => output.push(message),
+      isTTY: true,
     });
 
     const text = output.join('');

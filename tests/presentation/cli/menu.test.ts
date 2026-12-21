@@ -10,7 +10,7 @@ import {
   type SimpleCallUseCase,
 } from '../../../src/application/index.js';
 import { MENU_OPTIONS, runMenu } from '../../../src/presentation/index.js';
-import * as displayUtils from '../../../src/presentation/cli/display-utils.js';
+import * as displayUtils from '../../../src/presentation/cli/utils/index.js';
 
 const emptyCatalog = {
   listActiveModels: () => [],
@@ -131,6 +131,7 @@ describe('CLI menu', () => {
   it('navigates to a provisional option and returns with Enter', async () => {
     const input = new PassThrough();
     const output = new PassThrough();
+    Object.defineProperty(output, 'isTTY', { value: true });
     const promise = runMenu({ input, output });
 
     input.end('3\n\n0\n');
@@ -142,6 +143,20 @@ describe('CLI menu', () => {
     expect(text).toContain('\u001B[35m╔');
     expect(text).toContain('Caso seleccionado: System Prompt');
     expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+  });
+
+  it('omits ANSI output on non-TTY streams', async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const promise = runMenu({ input, output });
+
+    input.end('0\n');
+    await promise;
+
+    const text = output.read()?.toString() ?? '';
+    expect(text).not.toContain('\u001B[');
+    expect(text).toContain('1. Security - Guardrails');
+    expect(text).toContain('0. Salir');
   });
 
   it('opens the Orchestrate LLMs sub-menu and returns to the main menu', async () => {
@@ -264,7 +279,7 @@ describe('CLI menu', () => {
 
     const text = output.read()?.toString() ?? '';
     expect(text).toContain('Opción inválida. Inténtalo nuevamente.');
-    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+    expect(text).toContain('0. Salir');
   });
 
   it('clears a terminal once for a valid choice, but not for invalid input or exit', async () => {
@@ -473,7 +488,7 @@ describe('CLI menu', () => {
     expect(text).toContain('Comandos: /clear  /stats  /usage  /exit');
     expect(text).toContain('respuesta de Chat');
     expect(text).toContain('Resumen de la conversación');
-    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+    expect(text).toContain('0. Salir');
   });
 
   it('runs Agentic Loop with RAG from option 8 using the shared session services', async () => {
@@ -577,7 +592,7 @@ describe('CLI menu', () => {
 
     const text = output.read()?.toString() ?? '';
     expect(chatUseCase.execute).toHaveBeenCalledTimes(1);
-    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+    expect(text).toContain('0. Salir');
   });
 
   it('runs Agentic Loop from option 7 and returns to the menu after /exit', async () => {
@@ -647,7 +662,7 @@ describe('CLI menu', () => {
     expect(text).toContain('list_files');
     expect(text).toContain('/tools: muestra las herramientas disponibles');
     expect(text).toContain('Resumen de la conversación');
-    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+    expect(text).toContain('0. Salir');
   });
 
 });

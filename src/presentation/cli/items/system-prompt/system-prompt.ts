@@ -1,0 +1,84 @@
+import type {
+  LlmSelection,
+  LlmSelectorService,
+  SystemPromptResult,
+  SystemPromptInteractionPort,
+} from '../../../../application/index.js';
+import { CLI_COLORS, colorize, runLlmSelector } from '../../utils/index.js';
+import { writeLlmUsage } from '../../utils/index.js';
+import { writeGuardrailRejection } from '../../utils/index.js';
+import type { Interface as ReadlineInterface } from 'node:readline/promises';
+import type { Writable } from 'node:stream';
+
+/** Dependencies required by the System Prompt CLI interaction adapter. */
+export interface SystemPromptCliInteractionDependencies {
+  readonly selector: LlmSelectorService;
+  readonly readline: ReadlineInterface;
+  readonly output?: Writable;
+}
+
+/** Adapts the shared CLI readline interface to the System Prompt port. */
+export class SystemPromptCliInteraction
+  implements SystemPromptInteractionPort
+{
+  private readonly output: Writable;
+
+  /** Creates an interaction adapter using the menu's shared readline session.
+   *
+   * @param dependencies Selector and shared CLI input/output dependencies.
+   */
+  public constructor(
+    private readonly dependencies: SystemPromptCliInteractionDependencies,
+  ) {
+    this.output = dependencies.output ?? process.stdout;
+  }
+
+  /** Runs the reusable provider and model selector.
+   *
+   * @returns Selected LLM or null when the interaction is cancelled.
+   */
+  public async selectLlm(): Promise<LlmSelection | null> {
+    return runLlmSelector({
+      selector: this.dependencies.selector,
+      readline: this.dependencies.readline,
+      output: this.output,
+    });
+  }
+}
+
+/** Writes one System Prompt result without exposing the internal system prompt. */
+export type SystemPromptWrite = (message: string) => void;
+
+/** Renders the code review response and physical usage returned by the use case.
+ *
+ * @param result Result returned by the System Prompt use case.
+ * @param write Output callback owned by the current CLI session.
+ */
+export function writeSystemPromptResult(
+  result: SystemPromptResult,
+  write: SystemPromptWrite,
+  isTTY = false,
+): void {
+  if (result.status === 'cancelled') {
+    write('System Prompt cancelado.\n');
+    return;
+  }
+
+  if (result.status === 'rejected') {
+    writeGuardrailRejection(result.guardrail, write, isTTY);
+    return;
+  }
+
+  const { response } = result;
+  // Present the fixed prompt as the user's turn and the model output as the agent turn.
+  const userLabel = isTTY
+    ? colorize('yo:', CLI_COLORS.green, true)
+    : 'yo:';
+  const agentLabel = isTTY
+    ? colorize('agente:', CLI_COLORS.red, true)
+    : 'agente:';
+  write(`\n${userLabel} Analiza este código con problemas:\n\n`);
+  write(`\`\`\`javascript\n${result.problematicCode}\`\`\`\n\n`);
+  write(`${agentLabel}\n${response.text}\n`);
+  writeLlmUsage(response.usage, (line) => write(`${line}\n`));
+}

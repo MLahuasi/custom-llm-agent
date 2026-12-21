@@ -168,7 +168,7 @@ describe('System Prompt CLI', () => {
     expect(text).toContain('yo: Analiza este código con problemas:');
     expect(text).toContain('\nagente:\nRespuesta completa de la revisión.');
     expect(text).toContain('Respuesta completa de la revisión.');
-    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+    expect(text).toContain('0. Salir');
   });
 
   it('shows a safe alert and returns to the menu after a technical failure', async () => {

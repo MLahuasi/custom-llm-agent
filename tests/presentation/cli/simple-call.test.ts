@@ -201,7 +201,7 @@ describe('Simple Call CLI', () => {
     expect(text).toContain('Respuesta completa del proveedor.');
     expect(text).toContain('Agente: Respuesta completa del proveedor.');
     expect(text).toContain('Ingresa tu pregunta:');
-    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+    expect(text).toContain('0. Salir');
     expect(client.ask).toHaveBeenCalledWith({ prompt: '¿Qué es TypeScript?' });
   });
 

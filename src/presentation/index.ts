@@ -95,3 +95,31 @@ export {
   type OrchestrateLlmCliInteractionDependencies,
   type OrchestrateLlmMenuDependencies,
 } from './cli/index.js';
+export {
+  runGuardrailsItem,
+  runSimpleCallItem,
+  runSystemPromptItem,
+  runStreamingResponseItem,
+  runReadFileItem,
+  runChatItem,
+  runAgenticLoopToolsItem,
+  runAgenticLoopRagItem,
+  runAgenticLoopItem,
+  runOrchestrateLlmItem,
+  runDevAssistantItem,
+  runLlmCatalogItem,
+} from './cli/index.js';
+export type {
+  GuardrailsItemDependencies,
+  SimpleCallItemDependencies,
+  SystemPromptItemDependencies,
+  StreamingResponseItemDependencies,
+  ReadFileItemDependencies,
+  ChatItemDependencies,
+  AgenticLoopToolsItemDependencies,
+  AgenticLoopRagItemDependencies,
+  AgenticLoopItemDependencies,
+  OrchestrateLlmItemDependencies,
+  DevAssistantItemDependencies,
+  LlmCatalogItemDependencies,
+} from './cli/index.js';

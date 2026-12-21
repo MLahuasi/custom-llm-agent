@@ -43,7 +43,7 @@ describe('CLI display utilities', () => {
 
     writeCliHeader('Simple Call', 'Descripción breve.', (line) => {
       lines.push(line);
-    });
+    }, true);
 
     expect(lines[0]).toBe(`${'-'.repeat(50)}\n`);
     expect(lines.join('')).toContain('\u001B[35m╔═════════════╗');
