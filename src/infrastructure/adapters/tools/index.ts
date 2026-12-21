@@ -5,7 +5,7 @@ export {
   ListFilesAction,
   ReadFileAction,
   SearchFileContentAction,
-} from './filesystem/index.js';
+} from './actions/index.js';
 export type {
   FileToolOptions,
   FindFileArguments,
@@ -17,12 +17,12 @@ export type {
   SearchFileContentArguments,
   SearchFileContentMatch,
   SearchFileContentResult,
-} from './filesystem/index.js';
-export { createFileSystemToolRegistry } from './filesystem/index.js';
+} from './actions/index.js';
+export { createFileSystemToolRegistry } from './executor/index.js';
 export {
   createDevAssistantToolRegistry,
   type DevAssistantToolRegistryOptions,
-} from './dev-assistant-tool-registry.js';
+} from './executor/index.js';
 export {
   FIND_FILE_DEFINITION,
   LIST_FILES_DEFINITION,
@@ -32,4 +32,4 @@ export {
   createListFilesTool,
   createReadFileTool,
   createSearchFileContentTool,
-} from './filesystem/index.js';
+} from './definitions/index.js';
