@@ -1,5 +1,6 @@
 import {
   llmInvalidLimitError,
+  isRecord,
 } from '../../../../shared/index.js';
 import type { LlmToolCall } from '../../../ports/index.js';
 import type {
@@ -91,7 +92,7 @@ export async function executeToolCalls(
         return errorResult(call, SAFE_MESSAGES.unavailable);
       }
 
-      if (!isArgumentsObject(call.arguments)) {
+      if (!isRecord(call.arguments)) {
         return errorResult(call, SAFE_MESSAGES.invalidArguments);
       }
 
@@ -132,15 +133,6 @@ function normalizeCounter(value: number): number {
  */
 function errorResult(call: LlmToolCall, content: string): ToolExecutionResult {
   return { id: call.id, name: call.name, content, isError: true };
-}
-
-/**
- * Checks whether tool arguments are a non-array JSON object.
- * @param value Candidate tool arguments.
- * @returns True when the value is a non-array object.
- */
-function isArgumentsObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**

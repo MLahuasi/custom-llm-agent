@@ -16,3 +16,4 @@ export {
   RAG_EMBEDDING_DIMENSIONS,
   RAG_SCHEMA_VERSION,
 } from './rag-index-contract.js';
+export { isRecord } from './is-record.js';

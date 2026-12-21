@@ -2,7 +2,10 @@ import type {
   LlmToolCall,
   LlmToolExecutor,
 } from '../../ports/index.js';
-import { CUSTOM_TOOL_ERROR_CODES } from '../../../shared/index.js';
+import {
+  CUSTOM_TOOL_ERROR_CODES,
+  isRecord,
+} from '../../../shared/index.js';
 import type { CustomTool } from './contracts.js';
 
 /** Executes neutral tool calls against a fixed set of registered handlers. */
@@ -26,7 +29,7 @@ export class RegistryToolExecutor implements LlmToolExecutor {
    */
   public async execute(call: LlmToolCall): Promise<unknown> {
     // Reject malformed provider payloads before selecting a handler.
-    if (!isToolCall(call) || !isArgumentsObject(call.arguments)) {
+    if (!isToolCall(call) || !isRecord(call.arguments)) {
       return serializeRegistryFailure(CUSTOM_TOOL_ERROR_CODES.invalidCall);
     }
 
@@ -65,20 +68,6 @@ function isToolCall(value: unknown): value is LlmToolCall {
  * @param value Candidate arguments.
  * @returns Whether the value is a JSON object shape.
  */
-function isArgumentsObject(value: unknown): value is Record<string, unknown> {
-  return isRecord(value);
-}
-
-/**
- * Checks that a value is a non-array object record.
- *
- * @param value Candidate value.
- * @returns Whether the value is an object record.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 /**
  * Serializes a registry error without exposing internal execution details.
  *

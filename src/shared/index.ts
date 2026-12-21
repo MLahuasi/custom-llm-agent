@@ -103,6 +103,7 @@ export {
   type EnvironmentConfig,
 } from "./config/index.js";
 export {
+  isRecord,
   SUPPORTED_LLM_PROVIDERS,
   DEFAULT_LLM_MAX_ITERATIONS,
   DEFAULT_LLM_MAX_TOOL_CALLS,

@@ -7,6 +7,7 @@ import { executeToolCalls } from "../llm/index.js";
 import {
   customToolDuplicateNameError,
   customToolInvalidConfigurationError,
+  isRecord,
 } from "../../../shared/index.js";
 import type { CustomTool, CustomToolRegistry } from "./contracts.js";
 import { RegistryToolExecutor } from "./registry-tool-executor.js";
@@ -51,16 +52,6 @@ function isCustomTool(value: unknown): value is CustomTool {
     typeof value.definition.name === "string" &&
     typeof value.execute === "function"
   );
-}
-
-/**
- * Checks that a value is a non-array object.
- *
- * @param value Candidate value.
- * @returns Whether the value is an object record.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**

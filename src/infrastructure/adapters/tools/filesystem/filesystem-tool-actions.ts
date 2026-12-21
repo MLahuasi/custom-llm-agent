@@ -7,6 +7,7 @@ import {
   customToolInvalidArgumentsError,
   customToolInvalidConfigurationError,
   customToolPathRejectedError,
+  isRecord,
 } from "../../../../shared/index.js";
 import type { FileToolOptions } from "./contracts.js";
 
@@ -479,7 +480,7 @@ function parseListFilesArguments(
   argumentsValue: unknown,
 ): { success: true; path?: string; extension?: string } | { success: false } {
   if (
-    !isArgumentsObject(argumentsValue) ||
+    !isRecord(argumentsValue) ||
     !hasOnlyKeys(argumentsValue, ["path", "extension"])
   ) {
     return { success: false };
@@ -509,7 +510,7 @@ function parseFindFileArguments(
   argumentsValue: unknown,
 ): { success: true; fileName: string; path?: string } | { success: false } {
   if (
-    !isArgumentsObject(argumentsValue) ||
+    !isRecord(argumentsValue) ||
     !hasOnlyKeys(argumentsValue, ["file_name", "path"])
   ) {
     return { success: false };
@@ -545,7 +546,7 @@ function parseReadFileArguments(
   argumentsValue: unknown,
 ): { success: true; filePath: string } | { success: false } {
   if (
-    !isArgumentsObject(argumentsValue) ||
+    !isRecord(argumentsValue) ||
     !hasOnlyKeys(argumentsValue, ["file_path"])
   ) {
     return { success: false };
@@ -561,7 +562,7 @@ function parseSearchArguments(
   argumentsValue: unknown,
 ): { success: true; searchText: string; path?: string } | { success: false } {
   if (
-    !isArgumentsObject(argumentsValue) ||
+    !isRecord(argumentsValue) ||
     !hasOnlyKeys(argumentsValue, ["searchText", "path"])
   ) {
     return { success: false };
@@ -573,16 +574,6 @@ function parseSearchArguments(
     (pathValue === undefined || typeof pathValue === "string")
     ? { success: true, searchText, path: pathValue as string | undefined }
     : { success: false };
-}
-
-/**
- * Checks that an untrusted tool argument payload is an object shape.
- *
- * @param value Untrusted argument payload.
- * @returns Whether the payload can be read as tool arguments.
- */
-function isArgumentsObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
