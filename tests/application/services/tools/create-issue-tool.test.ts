@@ -4,11 +4,19 @@ import type {
 } from '../../../../src/application/index.js';
 import {
   CREATE_ISSUE_DEFINITION,
-  createIssueTool,
+  createIssueBinding,
+  createToolBinding,
 } from '../../../../src/application/index.js';
 import type { DevAssistantInteractionPort, LlmToolCall } from '../../../../src/application/index.js';
 import { DEV_ASSISTANT_ERROR_CODES } from '../../../../src/shared/index.js';
 import { describe, expect, it, vi } from 'vitest';
+
+/** Composes create_issue with the production binding and generic adapter. */
+function createIssueTool(
+  options: Parameters<typeof createIssueBinding>[0],
+) {
+  return createToolBinding(createIssueBinding(options));
+}
 
 /** Creates one valid neutral tool call with caller-supplied issue arguments. */
 function createToolCall(

@@ -7,7 +7,7 @@ import type {
 import {
   CustomToolRegistryService,
   createToolBinding,
-  createIssueTool,
+  createIssueBinding,
   createSearchDocsBinding,
 } from '../../../application/index.js';
 import type { FileToolOptions } from './filesystem/index.js';
@@ -59,7 +59,7 @@ export function createDevAssistantToolRegistry(
       guardrails: options.guardrails,
       defaultTopK: options.rag.defaultTopK,
     })),
-    createIssueTool(options.issue),
+    createToolBinding(createIssueBinding(options.issue)),
   ];
 
   // Centralize duplicate checking, dispatch and multi-call execution in application.

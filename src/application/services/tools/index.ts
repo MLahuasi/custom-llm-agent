@@ -7,9 +7,13 @@ export { createToolBinding } from './tool-binding.js';
 export { isValidIssueDraft } from './issues/index.js';
 export {
   CREATE_ISSUE_DEFINITION,
-  createIssueTool,
+  CreateIssueAction,
+  createIssueBinding,
+  type CreateIssueActionDependencies,
+  type CreateIssueArguments,
+  type CreateIssueResult,
   type CreateIssueToolOptions,
-} from './create-issue-tool.js';
+} from './issues/index.js';
 export {
   SEARCH_DOCS_DEFINITION,
   SearchDocsAction,
