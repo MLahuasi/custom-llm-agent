@@ -1,6 +1,6 @@
 # SPEC 27 — Reorganización modular de la CLI
 
-> **Estado:** Aprobado
+> **Estado:** Implemented
 > **Depende de:** SPEC 20, SPEC 25 y SPEC 26
 > **Fecha:** 2026-12-21
 > **Objetivo:** Organizar la presentación CLI por caso de uso y centralizar sus utilidades compartidas sin perder funcionalidad.
