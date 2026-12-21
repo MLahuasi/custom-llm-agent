@@ -1,8 +1,4 @@
-export {
-  EXCLUDED_DIRECTORY_NAMES,
-  FileSystemToolActions,
-} from './filesystem-tool-actions.js';
-export { FileSystemToolContext } from './filesystem-tool-context.js';
+export { EXCLUDED_DIRECTORY_NAMES, FileSystemToolContext } from './filesystem-tool-context.js';
 export { ListFilesAction } from './list-files.action.js';
 export { FindFileAction } from './find-file.action.js';
 export { ReadFileAction } from './read-file.action.js';

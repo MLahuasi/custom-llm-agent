@@ -9,7 +9,7 @@ El adaptador compone cuatro tools read-only:
 
 ## Seguridad y límites
 
-`FileSystemToolActions` recibe `FileToolOptions` durante la composición:
+`FileSystemToolContext` valida y conserva `FileToolOptions` durante la composición:
 
 - `projectRoot`: raíz permitida.
 - `maxFileSize`: tamaño máximo leído.
@@ -18,7 +18,7 @@ El adaptador compone cuatro tools read-only:
 - `contextLines`: líneas antes y después de una coincidencia.
 
 `createFileSystemToolRegistry(options)` crea una única instancia de
-`FileSystemToolActions`, compone las cuatro factories y la entrega a
+`FileSystemToolContext`, compone las cuatro factories y la entrega a
 `CustomToolRegistryService`. Por eso las definiciones filesystem y el executor
 neutral sí se conectan en la composición de infraestructura, sin mover acceso
 al disco a la capa de aplicación.
@@ -29,23 +29,23 @@ al disco a la capa de aplicación.
 flowchart TD
     Options["FileToolOptions<br/>projectRoot + límites"]
     Composer["createFileSystemToolRegistry()"]
-    Actions["FileSystemToolActions"]
+    Context["FileSystemToolContext"]
     Factories["Factories filesystem"]
     Tools["4 CustomTool<br/>definitions + handlers"]
     Registry["CustomToolRegistryService<br/>application"]
     Executor["LlmToolExecutor"]
 
     Options --> Composer
-    Composer --> Actions
+    Composer --> Context
     Composer --> Factories
-    Actions --> Factories
+    Context --> Factories
     Factories --> Tools
     Tools --> Registry
     Registry --> Executor
 ```
 
 Agentic Loop recibe `registry.definitions` y `registry.executor`; no
-accede directamente a `FileSystemToolActions`. La ejecución de varias llamadas
+accede directamente a `FileSystemToolContext`. La ejecución de varias llamadas
 continúa delegándose en `executeToolCalls()`.
 
 Todos los límites son enteros positivos. Las rutas existentes se canonicalizan
