@@ -1,6 +1,6 @@
 # SPEC 28 — Desacoplamiento y organización de tools para LLMs
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 16, SPEC 19, SPEC 22 y SPEC 26
 > **Fecha:** 2026-12-21
 > **Objetivo:** Organizar las tools actuales mediante clases independientes con una interfaz común, composición explícita y ejecución neutral sin cambiar su comportamiento.
@@ -181,29 +181,29 @@ Cada paso debe dejar el sistema funcional y compilable, con sus pruebas correspo
 
 ## Criterios de aceptación
 
-- [ ] Las seis acciones implementan `ToolAction` y usan argumentos y resultados tipados.
-- [ ] Las acciones no reciben `LlmToolCall`, no contienen esquemas ni serializan JSON.
-- [ ] Las definiciones no dependen de implementaciones concretas de acciones.
-- [ ] El executor no conoce tools ni categorías concretas.
-- [ ] Añadir o sustituir una acción compatible no requiere modificar el executor.
-- [ ] El mecanismo genérico se puede probar sin inicializar la aplicación.
-- [ ] La estructura de aplicación e infraestructura coincide con la organización aprobada.
-- [ ] La estructura de producción sigue `actions/`, `definitions/` y `executor/` de la referencia adaptada.
-- [ ] Las factories de los catálogos quedan en módulos hermanos y los casos de uso permanecen en su capa.
-- [ ] Las capacidades internas (filesystem, RAG y persistencia) se distinguen de las tools registradas ante un LLM.
-- [ ] Las funcionalidades internas se pueden reutilizar sin registrarse como tools LLM.
-- [ ] Aplicación no importa infraestructura.
-- [ ] Agentic Loop conserva las cuatro tools de filesystem y Dev Assistant conserva sus seis tools.
-- [ ] Nombres, descripciones, esquemas, valores predeterminados, resultados y errores observables se conservan.
-- [ ] Se preservan límites, exclusiones, canonicalización y controles de symlinks.
-- [ ] `search_docs` mantiene Guardrails, fuentes, distancias y comportamiento ante índice vacío.
-- [ ] `create_issue` mantiene confirmación explícita y serializada.
-- [ ] Un issue creado permanece ante un fallo LLM posterior.
-- [ ] La ejecución multi-call sigue usando `executeToolCalls()` sin duplicar su política.
-- [ ] No quedan `FileSystemToolActions`, factories sustituidas ni archivos puente.
-- [ ] Los barrels son explícitos y los imports respetan las fronteras del proyecto.
-- [ ] Las pruebas de equivalencia y desacoplamiento no requieren red.
-- [ ] `npm run build`, `npm run typecheck` y `npm test` finalizan correctamente.
+- [x] Las seis acciones implementan `ToolAction` y usan argumentos y resultados tipados.
+- [x] Las acciones no reciben `LlmToolCall`, no contienen esquemas ni serializan JSON.
+- [x] Las definiciones no dependen de implementaciones concretas de acciones.
+- [x] El executor no conoce tools ni categorías concretas.
+- [x] Añadir o sustituir una acción compatible no requiere modificar el executor.
+- [x] El mecanismo genérico se puede probar sin inicializar la aplicación.
+- [x] La estructura de aplicación e infraestructura coincide con la organización aprobada.
+- [x] La estructura de producción sigue `actions/`, `definitions/` y `executor/` de la referencia adaptada.
+- [x] Las factories de los catálogos quedan en módulos hermanos y los casos de uso permanecen en su capa.
+- [x] Las capacidades internas (filesystem, RAG y persistencia) se distinguen de las tools registradas ante un LLM.
+- [x] Las funcionalidades internas se pueden reutilizar sin registrarse como tools LLM.
+- [x] Aplicación no importa infraestructura.
+- [x] Agentic Loop conserva las cuatro tools de filesystem y Dev Assistant conserva sus seis tools.
+- [x] Nombres, descripciones, esquemas, valores predeterminados, resultados y errores observables se conservan.
+- [x] Se preservan límites, exclusiones, canonicalización y controles de symlinks.
+- [x] `search_docs` mantiene Guardrails, fuentes, distancias y comportamiento ante índice vacío.
+- [x] `create_issue` mantiene confirmación explícita y serializada.
+- [x] Un issue creado permanece ante un fallo LLM posterior.
+- [x] La ejecución multi-call sigue usando `executeToolCalls()` sin duplicar su política.
+- [x] No quedan `FileSystemToolActions`, factories sustituidas ni archivos puente.
+- [x] Los barrels son explícitos y los imports respetan las fronteras del proyecto.
+- [x] Las pruebas de equivalencia y desacoplamiento no requieren red.
+- [x] `npm run build`, `npm run typecheck` y `npm test` finalizan correctamente.
 
 ## Decisiones
 
@@ -243,26 +243,3 @@ Cada paso debe dejar el sistema funcional y compilable, con sus pruebas correspo
 - Refactorizar adaptadores no relacionados con las duplicidades identificadas.
 
 ---
-
-Plan de implementación
-
-1.  Añadir pruebas de caracterización sin red.
-2.  Introducir ToolAction y composición genérica.
-3.  Separar registro y executor.
-4.  Extraer comprobación de objetos.
-5.  Extraer comprobación de contención de rutas.
-6.  Extraer validación compartida de issues.
-7.  Separar contexto de filesystem de las acciones.
-8.  Migrar list_files.
-9.  Migrar find_file.
-10. Migrar read_file.
-11. Migrar search_file_content.
-12. Migrar search_docs.
-13. Migrar create_issue.
-14. Completar factories y catálogos.
-15. Retirar componentes sustituidos.
-16. Reorganizar la estructura de producción sin cambiar comportamiento.
-17. Colocar las factories de catálogo al mismo nivel y verificar los catálogos de cuatro y seis tools.
-18. Migrar imports, barrels y pruebas, comprobando las fronteras entre definición, binding, acción, executor y capacidad interna.
-19. Actualizar READMEs, ARCHITECTURE.md y AGENTS.md para documentar la decisión y eliminar reglas contradictorias.
-20. Ejecutar la verificación completa y buscar referencias o documentación obsoletas.
