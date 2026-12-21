@@ -192,7 +192,7 @@ describe('Read File CLI', () => {
     expect(useCase.execute).toHaveBeenCalledTimes(1);
     expect(text).toContain('revisión incremental');
     expect(text).toContain('Líneas: 4');
-    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+    expect(text).toContain('0. Salir');
     expect(text).not.toContain('Caso seleccionado: Read file and call LLM');
     expect(text).not.toContain('Respuesta completa que no debe duplicarse.');
   });
@@ -223,6 +223,6 @@ describe('Read File CLI', () => {
     const text = output.read()?.toString() ?? '';
     expect(useCase.execute).toHaveBeenCalledTimes(1);
     expect(text).toContain('Read File cancelado.');
-    expect(text).toContain('\u001B[32m0\u001B[0m. Salir');
+    expect(text).toContain('0. Salir');
   });
 });

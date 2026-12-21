@@ -3,7 +3,7 @@ import type {
   SimpleCallResult,
   SimpleCallInteractionPort,
 } from '../../application/index.js';
-import { runLlmSelector } from './utils/index.js';
+import { CLI_COLORS, colorize, runLlmSelector } from './utils/index.js';
 import { writeLlmUsage } from './utils/index.js';
 import { writeGuardrailRejection } from './utils/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
@@ -19,10 +19,6 @@ export interface SimpleCallCliInteractionDependencies {
 
 /** Writes one Simple Call result without exposing a complete user prompt. */
 export type SimpleCallWrite = (message: string) => void;
-
-const ANSI_RESET = '\u001B[0m';
-const ANSI_GREEN = '\u001B[32m';
-const ANSI_RED = '\u001B[31m';
 
 /** Adapts the shared CLI readline interface to the Simple Call port. */
 export class SimpleCallCliInteraction implements SimpleCallInteractionPort {
@@ -63,7 +59,7 @@ export class SimpleCallCliInteraction implements SimpleCallInteractionPort {
       try {
         const prompt = this.colorLabel(
           'Ingresa tu pregunta:',
-          ANSI_GREEN,
+          CLI_COLORS.green,
         );
         question = await this.dependencies.readline.question(
           `${firstPrompt ? '\n' : ''}${prompt} `,
@@ -92,7 +88,7 @@ export class SimpleCallCliInteraction implements SimpleCallInteractionPort {
    */
   private colorLabel(label: string, color: string): string {
     const terminalOutput = this.output as TerminalOutput;
-    return terminalOutput.isTTY ? `${color}${label}${ANSI_RESET}` : label;
+    return colorize(label, color, terminalOutput.isTTY === true);
   }
 }
 
@@ -112,15 +108,13 @@ export function writeSimpleCallResult(
   }
 
   if (result.status === 'rejected') {
-    writeGuardrailRejection(result.guardrail, write);
+    writeGuardrailRejection(result.guardrail, write, isTTY);
     return;
   }
 
   const { response } = result;
   // Present only the agent response; never echo the user's question.
-  const agentLabel = isTTY
-    ? `\u001B[31mAgente:${ANSI_RESET}`
-    : 'Agente:';
+  const agentLabel = colorize('Agente:', CLI_COLORS.red, isTTY);
   write(`${agentLabel} ${response.text}\n`);
   writeLlmUsage(response.usage, (line) => write(`${line}\n`));
 }

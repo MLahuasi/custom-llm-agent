@@ -4,6 +4,7 @@ import type {
   LlmUsageSummary,
   LlmUsageTrackerService,
 } from '../../../application/index.js';
+import { CLI_COLORS, colorize } from './colors.js';
 
 /** Writes one formatted usage line to the selected CLI output. */
 export type UsageOutput = (line: string) => void;
@@ -25,12 +26,6 @@ export function writeLlmUsage(usage: LlmUsage, write: UsageOutput): void {
   write(`📡 Requests físicos: ${usage.providerRequests}`);
   write(separator);
 }
-
-const ANSI_RESET = '\u001B[0m';
-const ANSI_CYAN = '\u001B[36m';
-const ANSI_GREEN = '\u001B[32m';
-const ANSI_MAGENTA = '\u001B[35m';
-const ANSI_YELLOW = '\u001B[33m';
 
 /** Formats a duration in milliseconds using readable compound units.
  *
@@ -105,17 +100,19 @@ export function hasAvailableLlmRequests(
  * @param limiter In-memory limiter containing request-window statistics.
  * @param tracker In-memory tracker containing session usage and cost.
  * @param output Callback used to write each line without requiring a terminal.
+ * @param isTTY Whether the output supports terminal styling.
  */
 export function printLlmUsage(
   limiter: LlmUsageLimiterService,
   tracker: LlmUsageTrackerService,
   output: UsageOutput = console.log,
+  isTTY = false,
 ): void {
   const limitStats = limiter.getStats();
   const usage = getSessionUsage(tracker);
   // Print the request section with the current rolling-window state.
   output('');
-  output(color('📊 Requests', ANSI_CYAN));
+  output(colorize('📊 Requests', CLI_COLORS.cyan, isTTY));
   output(`   • Requests sesión: ${usage.providerRequests}`);
   output(`   • Requests últimos ${formatWindow(limitStats.windowMs)}: ${limitStats.used}`);
   output(`   • Requests disponibles: ${limitStats.remaining}`);
@@ -126,20 +123,20 @@ export function printLlmUsage(
 
   // Print accumulated tokens independently from the request limiter.
   output('');
-  output(color('🧠 Consumo acumulado', ANSI_MAGENTA));
+  output(colorize('🧠 Consumo acumulado', CLI_COLORS.purple, isTTY));
   output(`   • Tokens entrada: ${usage.inputTokens}`);
   output(`   • Tokens salida: ${usage.outputTokens}`);
   output(`   • Tokens totales: ${usage.inputTokens + usage.outputTokens}`);
 
   // Preserve unknown costs as N/D rather than presenting them as zero.
   output('');
-  output(color('💰 Costo estimado', ANSI_YELLOW));
+  output(colorize('💰 Costo estimado', CLI_COLORS.yellow, isTTY));
   output(`   • Total sesión: ${formatCost(usage.totalCost)} USD`);
 
   const models = tracker.getSummaryByModel();
   if (models.length > 0) {
     output('');
-    output(color('🤖 Consumo por modelo', ANSI_GREEN));
+    output(colorize('🤖 Consumo por modelo', CLI_COLORS.green, isTTY));
 
     for (const model of models) {
       output(`   • ${model.provider} / ${model.model}`);
@@ -161,14 +158,4 @@ export function printLlmUsage(
  */
 function formatCost(cost: number | null): string {
   return cost === null ? 'N/D' : `$${cost.toFixed(6)}`;
-}
-
-/** Applies one ANSI color to a presentation label.
- *
- * @param value Text to color.
- * @param code ANSI color code.
- * @returns Colored text with a reset suffix.
- */
-function color(value: string, code: string): string {
-  return `${code}${value}${ANSI_RESET}`;
 }

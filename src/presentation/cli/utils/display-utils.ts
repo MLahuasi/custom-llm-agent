@@ -3,15 +3,13 @@ import {
   cursorTo,
 } from 'node:readline';
 import type { Writable } from 'node:stream';
+import { CLI_COLORS, colorize } from './colors.js';
 
 /** Writes one display message to the selected CLI output. */
 export type DisplayWrite = (message: string) => void;
 
 /** Writable terminal stream with its TTY capability exposed. */
 export type TerminalOutput = Writable & { readonly isTTY?: boolean };
-
-const ANSI_RESET = '\u001B[0m';
-const ANSI_PURPLE = '\u001B[35m';
 
 /** Clears the visible terminal area without changing its scrollback history.
  *
@@ -32,11 +30,13 @@ export function clearTerminal(output: TerminalOutput): void {
  * @param title Heading text displayed inside the border.
  * @param description Short explanation shown below the heading.
  * @param write Output callback used to render the display.
+ * @param isTTY Whether the destination supports terminal styling.
  */
 export function writeCliHeader(
   title: string,
   description: string,
   write: DisplayWrite,
+  isTTY = false,
 ): void {
   const contentWidth = title.length + 2;
   const border = '═'.repeat(contentWidth);
@@ -44,8 +44,8 @@ export function writeCliHeader(
 
   // Keep the heading's three-line frame sized to its displayed title.
   write(`${'-'.repeat(50)}\n`);
-  write(`${ANSI_PURPLE}╔${border}╗\n`);
-  write(`║${heading}║\n`);
-  write(`╚${border}╝${ANSI_RESET}\n\n\n`);
+  write(`${colorize(`╔${border}╗`, CLI_COLORS.purple, isTTY)}\n`);
+  write(`${colorize(`║${heading}║`, CLI_COLORS.purple, isTTY)}\n`);
+  write(`${colorize(`╚${border}╝`, CLI_COLORS.purple, isTTY)}\n\n\n`);
   write(`${description}\n`);
 }

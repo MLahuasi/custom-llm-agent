@@ -9,15 +9,11 @@ import {
   getSafeErrorSummary,
   LLM_ERROR_CODES,
 } from "../../shared/index.js";
-import { runLlmSelector } from "./utils/index.js";
+import { CLI_COLORS, colorize, runLlmSelector } from "./utils/index.js";
 import { writeLlmUsage } from "./utils/index.js";
 import { writeGuardrailRejection } from "./utils/index.js";
 import type { Interface as ReadlineInterface } from "node:readline/promises";
 import type { Writable } from "node:stream";
-
-const ANSI_RESET = "\u001B[0m";
-const ANSI_GREEN = "\u001B[32m";
-const ANSI_RED = "\u001B[31m";
 
 /** Dependencies required by the Streaming Response CLI interaction adapter. */
 export interface StreamingResponseCliInteractionDependencies {
@@ -66,7 +62,7 @@ export class StreamingResponseCliInteraction implements StreamingResponseInterac
         question = await this.dependencies.readline.question(
           `${firstPrompt ? "\n" : ""}${this.colorLabel(
             "Ingresa tu pregunta:",
-            ANSI_GREEN,
+            CLI_COLORS.green,
           )} `,
         );
         firstPrompt = false;
@@ -93,7 +89,7 @@ export class StreamingResponseCliInteraction implements StreamingResponseInterac
    */
   private colorLabel(label: string, color: string): string {
     const terminalOutput = this.output as Writable & { readonly isTTY?: boolean };
-    return terminalOutput.isTTY ? `${color}${label}${ANSI_RESET}` : label;
+    return colorize(label, color, terminalOutput.isTTY === true);
   }
 
   /** Starts the live response area before the first streamed chunk arrives.
@@ -102,7 +98,7 @@ export class StreamingResponseCliInteraction implements StreamingResponseInterac
    */
   public beginResponse(_question: string): void {
     // Keep the live response distinct from input without echoing the question.
-    const agentLabel = this.colorLabel("agente:", ANSI_RED);
+    const agentLabel = this.colorLabel("agente:", CLI_COLORS.red);
     this.output.write(`\n${agentLabel}\n`);
   }
 
@@ -126,6 +122,7 @@ export type StreamingResponseWrite = (message: string) => void;
 export function writeStreamingResponseResult(
   result: StreamingResponseResult,
   write: StreamingResponseWrite,
+  isTTY = false,
 ): void {
   if (result.status === "cancelled") {
     write("\nStreaming Response cancelado.\n");
@@ -133,7 +130,7 @@ export function writeStreamingResponseResult(
   }
 
   if (result.status === "rejected") {
-    writeGuardrailRejection(result.guardrail, write);
+    writeGuardrailRejection(result.guardrail, write, isTTY);
     return;
   }
 

@@ -1,3 +1,4 @@
+import { CLI_COLORS, colorize } from '../utils/index.js';
 import type {
   AutomaticEvaluationUseCase,
   ComparisonInteractionPort,
@@ -25,11 +26,6 @@ import { writeUsage as writeGlobalUsage } from '../utils/index.js';
 import { writeLlmUsage } from '../utils/index.js';
 import type { TerminalOutput } from '../utils/index.js';
 
-const ANSI_RESET = '\u001B[0m';
-const ANSI_GREEN = '\u001B[32m';
-const ANSI_RED = '\u001B[31m';
-const ANSI_YELLOW = '\u001B[33m';
-const ANSI_ORANGE = '\u001B[38;5;208m';
 const USE_CASE_SEPARATOR = '_'.repeat(50);
 
 /** Writes a use-case heading, friendly summary, and supported session commands.
@@ -49,7 +45,7 @@ function writeUseCaseIntro(
   const bottomBorder = `╚${'═'.repeat(title.length + 2)}╝`;
   const heading = `║ ${title} ║`;
   const colorHeading = (line: string): string =>
-    output.isTTY ? `${ANSI_YELLOW}${line}${ANSI_RESET}` : line;
+    colorize(line, CLI_COLORS.yellow, output.isTTY === true);
   output.write(
     `\n${USE_CASE_SEPARATOR}\n` +
       `${colorHeading(topBorder)}\n` +
@@ -61,7 +57,7 @@ function writeUseCaseIntro(
   // Show only commands handled by interactive sessions.
   if (hasSessionCommands) {
     const colorCommand = (command: string): string =>
-      output.isTTY ? `${ANSI_ORANGE}${command}${ANSI_RESET}` : command;
+      colorize(command, CLI_COLORS.orange, output.isTTY === true);
     output.write(
       '\nComandos:\n' +
         `${colorCommand('/usage')}: muestra el consumo global\n` +
@@ -78,9 +74,7 @@ function writeUseCaseIntro(
  * @returns Green number for terminals, plain number for redirected output.
  */
 function formatSubmenuNumber(number: number, output: TerminalOutput): string {
-  return output.isTTY
-    ? `${ANSI_GREEN}${number}${ANSI_RESET}`
-    : String(number);
+  return colorize(String(number), CLI_COLORS.green, output.isTTY === true);
 }
 
 /** Dependencies shared by the Orchestrate LLMs CLI interaction adapter. */
@@ -145,10 +139,10 @@ implements
   public writeStreamStart(role: ComparisonModelRole): void {
     const label =
       role === 'pregunta común'
-        ? this.colorLabel('agente:', ANSI_RED)
+        ? this.colorLabel('agente:', CLI_COLORS.red)
         : role === 'juez de la comparación'
-          ? this.colorLabel('juez:', ANSI_RED)
-          : this.colorLabel(`competidor#${role.slice('competidor '.length)}:`, ANSI_RED);
+          ? this.colorLabel('juez:', CLI_COLORS.red)
+          : this.colorLabel(`competidor#${role.slice('competidor '.length)}:`, CLI_COLORS.red);
     this.output.write(`\n${label} `);
   }
 
@@ -179,7 +173,7 @@ implements
 
   /** Reads one session line through the menu's shared readline interface. */
   public async readInput(): Promise<string | null> {
-    return this.readLine(`${this.colorLabel('yo:', ANSI_GREEN)} `);
+    return this.readLine(`${this.colorLabel('yo:', CLI_COLORS.green)} `);
   }
 
   /** Displays commands available in the active orchestration session. */
@@ -204,7 +198,11 @@ implements
    * @param guardrail Rejected prompt details from the shared Guardrails service.
    */
   public writeGuardrailRejection(guardrail: GuardrailResult): void {
-    writeGuardrailRejection(guardrail, (message) => this.output.write(message));
+    writeGuardrailRejection(
+      guardrail,
+      (message) => this.output.write(message),
+      this.output.isTTY === true,
+    );
   }
 
   /** Presents a candidate only after the evaluation use case releases it.
@@ -214,7 +212,7 @@ implements
    */
   public writeResponse(response: LlmResponse, corrected: boolean): void {
     const suffix = corrected ? ' (corregida; no reevaluada)' : '';
-    this.output.write(`\n${this.colorLabel('Bilbo:', ANSI_RED)}${suffix}\n`);
+    this.output.write(`\n${this.colorLabel('Bilbo:', CLI_COLORS.red)}${suffix}\n`);
     this.output.write(`${response.text}\n`);
   }
 
@@ -234,6 +232,7 @@ implements
       this.dependencies.limiter,
       this.dependencies.tracker,
       (message) => this.output.write(message),
+      this.output.isTTY === true,
     );
   }
 
@@ -250,7 +249,7 @@ implements
   ): void {
     this.output.write(`\nCategoría: ${category}\n`);
     this.output.write(`Modelo: ${selection.provider} / ${selection.model}\n`);
-    this.output.write(`${this.colorLabel('agente:', ANSI_RED)} ${response.text}\n`);
+    this.output.write(`${this.colorLabel('agente:', CLI_COLORS.red)} ${response.text}\n`);
   }
 
   /** Reads a line and treats readline closure as a cancelled interaction. */
@@ -269,7 +268,7 @@ implements
    * @returns Label with optional terminal color controls.
    */
   private colorLabel(label: string, color: string): string {
-    return this.output.isTTY ? `${color}${label}${ANSI_RESET}` : label;
+    return colorize(label, color, this.output.isTTY === true);
   }
 
   /** Colors command labels only for an interactive terminal.
@@ -278,7 +277,7 @@ implements
    * @returns Command with optional terminal color controls.
    */
   private colorCommand(command: string): string {
-    return this.colorLabel(command, ANSI_ORANGE);
+    return this.colorLabel(command, CLI_COLORS.orange);
   }
 }
 

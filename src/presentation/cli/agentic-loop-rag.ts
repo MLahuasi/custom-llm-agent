@@ -1,3 +1,4 @@
+import { CLI_COLORS, colorize } from './utils/index.js';
 import type {
   AgenticLoopRagInteractionPort,
   ConversationStats,
@@ -28,10 +29,6 @@ import {
 } from './utils/index.js';
 import type { TerminalOutput } from './utils/index.js';
 
-const ANSI_RESET = '\u001B[0m';
-const ANSI_GREEN = '\u001B[32m';
-const ANSI_RED = '\u001B[31m';
-const ANSI_PURPLE = '\u001B[35m';
 
 /** Dependencies required by the Agentic Loop RAG CLI interaction adapter. */
 export interface AgenticLoopRagCliInteractionDependencies {
@@ -91,7 +88,7 @@ implements AgenticLoopRagInteractionPort {
   public async readInput(): Promise<string | null> {
     try {
       return await this.dependencies.readline.question(
-        `${this.colorLabel('yo:', ANSI_GREEN)} `,
+        `${this.colorLabel('yo:', CLI_COLORS.green)} `,
       );
     } catch {
       // Readline closure and input failures end the session cleanly.
@@ -115,7 +112,7 @@ implements AgenticLoopRagInteractionPort {
   /** Displays the compact command reminder after a completed RAG answer. */
   public showTurnCommands(): void {
     const commands = ['/ingest', '/clear', '/stats', '/usage', '/history', '/exit']
-      .map((command) => this.colorLabel(command, ANSI_GREEN))
+      .map((command) => this.colorLabel(command, CLI_COLORS.green))
       .join('  ');
     this.output.write(`\n\nComandos: ${commands}\n\n`);
   }
@@ -125,7 +122,7 @@ implements AgenticLoopRagInteractionPort {
    * @param _question Sanitized question; the adapter does not repeat its contents.
    */
   public beginResponse(_question: string): void {
-    this.output.write(`${this.colorLabel('agente:', ANSI_RED)} `);
+    this.output.write(`${this.colorLabel('agente:', CLI_COLORS.red)} `);
   }
 
   /** Presents unique filenames and sections used for the current answer.
@@ -159,6 +156,7 @@ implements AgenticLoopRagInteractionPort {
   public writeGuardrailRejection(guardrail: GuardrailResult): void {
     writeGuardrailRejectionBlock(guardrail, (message) =>
       this.output.write(message),
+      this.output.isTTY === true,
     );
   }
 
@@ -196,6 +194,7 @@ implements AgenticLoopRagInteractionPort {
       this.dependencies.limiter,
       this.dependencies.tracker,
       (message) => this.output.write(message),
+      this.output.isTTY === true,
     );
   }
 
@@ -214,7 +213,7 @@ implements AgenticLoopRagInteractionPort {
    * @returns Label with terminal color controls when supported.
    */
   private colorLabel(label: string, color: string): string {
-    return this.output.isTTY ? `${color}${label}${ANSI_RESET}` : label;
+    return colorize(label, color, this.output.isTTY === true);
   }
 
   /** Colors a command name only when output is an interactive terminal.
@@ -223,6 +222,6 @@ implements AgenticLoopRagInteractionPort {
    * @returns Command name with terminal color controls when supported.
    */
   private colorCommand(command: string): string {
-    return this.colorLabel(command, ANSI_PURPLE);
+    return this.colorLabel(command, CLI_COLORS.purple);
   }
 }

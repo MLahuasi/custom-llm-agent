@@ -2,6 +2,7 @@ export {
   clearTerminal,
   writeCliHeader,
 } from './display-utils.js';
+export { CLI_COLORS, colorize } from './colors.js';
 export type {
   DisplayWrite,
   TerminalOutput,

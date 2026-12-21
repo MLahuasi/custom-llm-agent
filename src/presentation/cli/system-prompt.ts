@@ -4,7 +4,7 @@ import type {
   SystemPromptResult,
   SystemPromptInteractionPort,
 } from '../../application/index.js';
-import { runLlmSelector } from './utils/index.js';
+import { CLI_COLORS, colorize, runLlmSelector } from './utils/index.js';
 import { writeLlmUsage } from './utils/index.js';
 import { writeGuardrailRejection } from './utils/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
@@ -49,10 +49,6 @@ export class SystemPromptCliInteraction
 /** Writes one System Prompt result without exposing the internal system prompt. */
 export type SystemPromptWrite = (message: string) => void;
 
-const ANSI_RESET = '\u001B[0m';
-const ANSI_GREEN = '\u001B[32m';
-const ANSI_RED = '\u001B[31m';
-
 /** Renders the code review response and physical usage returned by the use case.
  *
  * @param result Result returned by the System Prompt use case.
@@ -69,17 +65,17 @@ export function writeSystemPromptResult(
   }
 
   if (result.status === 'rejected') {
-    writeGuardrailRejection(result.guardrail, write);
+    writeGuardrailRejection(result.guardrail, write, isTTY);
     return;
   }
 
   const { response } = result;
   // Present the fixed prompt as the user's turn and the model output as the agent turn.
   const userLabel = isTTY
-    ? `${ANSI_GREEN}yo:${ANSI_RESET}`
+    ? colorize('yo:', CLI_COLORS.green, true)
     : 'yo:';
   const agentLabel = isTTY
-    ? `${ANSI_RED}agente:${ANSI_RESET}`
+    ? colorize('agente:', CLI_COLORS.red, true)
     : 'agente:';
   write(`\n${userLabel} Analiza este código con problemas:\n\n`);
   write(`\`\`\`javascript\n${result.problematicCode}\`\`\`\n\n`);

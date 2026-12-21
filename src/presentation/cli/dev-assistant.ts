@@ -1,3 +1,4 @@
+import { CLI_COLORS, colorize } from './utils/index.js';
 import type {
   ConversationStats,
   DevAssistantInteractionPort,
@@ -26,10 +27,6 @@ import { writeLlmUsage as writeCallUsage } from './utils/index.js';
 import { writeRagIngestResult } from './utils/index.js';
 import type { TerminalOutput } from './utils/index.js';
 
-const ANSI_RESET = '\u001B[0m';
-const ANSI_GREEN = '\u001B[32m';
-const ANSI_RED = '\u001B[31m';
-const ANSI_YELLOW = '\u001B[33m';
 
 const SCENARIO_PRESENTATION: Readonly<
   Record<DevAssistantScenario, { readonly title: string; readonly description: string }>
@@ -226,7 +223,7 @@ export class DevAssistantCliInteraction implements DevAssistantInteractionPort {
   public async askQuestion(): Promise<string | null> {
     try {
       const question = await this.dependencies.readline.question(
-        `${this.colorLabel('yo:', ANSI_GREEN)} `,
+        `${this.colorLabel('yo:', CLI_COLORS.green)} `,
       );
       return question;
     } catch {
@@ -241,13 +238,11 @@ export class DevAssistantCliInteraction implements DevAssistantInteractionPort {
   public showScenario(scenario: DevAssistantScenario): void {
     const presentation = SCENARIO_PRESENTATION[scenario];
     const width = presentation.title.length;
-    const color = this.output.isTTY ? ANSI_YELLOW : '';
-    const reset = this.output.isTTY ? ANSI_RESET : '';
     this.responseStarted = false;
     this.output.write(
-      `\n${color}╔${'═'.repeat(width + 2)}╗${reset}\n` +
-        `${color}║ ${presentation.title} ║${reset}\n` +
-        `${color}╚${'═'.repeat(width + 2)}╝${reset}\n` +
+      `\n${colorize(`╔${'═'.repeat(width + 2)}╗`, CLI_COLORS.yellow, this.output.isTTY === true)}\n` +
+        `${colorize(`║ ${presentation.title} ║`, CLI_COLORS.yellow, this.output.isTTY === true)}\n` +
+        `${colorize(`╚${'═'.repeat(width + 2)}╝`, CLI_COLORS.yellow, this.output.isTTY === true)}\n` +
         `${presentation.description}\n\n`,
     );
   }
@@ -258,7 +253,7 @@ export class DevAssistantCliInteraction implements DevAssistantInteractionPort {
    */
   public writeChunk(chunk: string): void {
     if (!this.responseStarted) {
-      this.output.write(`${this.colorLabel('agente:', ANSI_RED)} `);
+      this.output.write(`${this.colorLabel('agente:', CLI_COLORS.red)} `);
       this.responseStarted = true;
     }
     this.output.write(chunk);
@@ -279,6 +274,7 @@ export class DevAssistantCliInteraction implements DevAssistantInteractionPort {
   public writeGuardrailRejection(guardrail: GuardrailResult): void {
     writeGuardrailRejectionBlock(guardrail, (message) =>
       this.output.write(message),
+      this.output.isTTY === true,
     );
   }
 
@@ -353,6 +349,7 @@ export class DevAssistantCliInteraction implements DevAssistantInteractionPort {
       this.dependencies.limiter,
       this.dependencies.tracker,
       (message) => this.output.write(message),
+      this.output.isTTY === true,
     );
   }
 
@@ -363,7 +360,7 @@ export class DevAssistantCliInteraction implements DevAssistantInteractionPort {
    * @returns Plain or ANSI-colored label.
    */
   private colorLabel(label: string, color: string): string {
-    return this.output.isTTY ? `${color}${label}${ANSI_RESET}` : label;
+    return colorize(label, color, this.output.isTTY === true);
   }
 }
 
@@ -475,5 +472,5 @@ function presentScenarioOutcome(
  * @returns Number with optional ANSI color controls.
  */
 function colorNumber(value: string, output: TerminalOutput): string {
-  return output.isTTY ? `${ANSI_GREEN}${value}${ANSI_RESET}` : value;
+  return colorize(value, CLI_COLORS.green, output.isTTY === true);
 }

@@ -1,3 +1,4 @@
+import { CLI_COLORS, colorize } from './utils/index.js';
 import type {
   ChatInteractionPort,
   ConversationStats,
@@ -18,10 +19,6 @@ import type { GuardrailResult } from '../../application/index.js';
 import { writeGuardrailRejection as writeGuardrailRejectionBlock } from './utils/index.js';
 import type { TerminalOutput } from './utils/index.js';
 
-const ANSI_RESET = '\u001B[0m';
-const ANSI_GREEN = '\u001B[32m';
-const ANSI_RED = '\u001B[31m';
-const ANSI_PURPLE = '\u001B[35m';
 
 /** Dependencies required by the Chat CLI interaction adapter. */
 export interface ChatCliInteractionDependencies {
@@ -63,7 +60,7 @@ export class ChatCliInteraction implements ChatInteractionPort {
    * @returns Input line or null when readline is closed or fails.
    */
   public async readInput(): Promise<string | null> {
-    const prompt = `${this.colorLabel('yo:', ANSI_GREEN)} `;
+    const prompt = `${this.colorLabel('yo:', CLI_COLORS.green)} `;
 
     try {
       return await this.dependencies.readline.question(prompt);
@@ -87,7 +84,7 @@ export class ChatCliInteraction implements ChatInteractionPort {
   /** Displays the compact command reminder between completed chat turns. */
   public showTurnCommands(): void {
     const commands = ['/clear', '/stats', '/usage', '/exit']
-      .map((command) => this.colorLabel(command, ANSI_GREEN))
+      .map((command) => this.colorLabel(command, CLI_COLORS.green))
       .join('  ');
     this.output.write(`\n\nComandos: ${commands}\n\n`);
   }
@@ -97,7 +94,7 @@ export class ChatCliInteraction implements ChatInteractionPort {
    * @param _question Sanitized question; the adapter does not repeat its contents.
    */
   public beginResponse(_question: string): void {
-    this.output.write(`${this.colorLabel('agente:', ANSI_RED)} `);
+    this.output.write(`${this.colorLabel('agente:', CLI_COLORS.red)} `);
   }
 
   /** Writes one streamed response chunk directly to the configured output.
@@ -123,6 +120,7 @@ export class ChatCliInteraction implements ChatInteractionPort {
   public writeGuardrailRejection(guardrail: GuardrailResult): void {
     writeGuardrailRejectionBlock(guardrail, (message) =>
       this.output.write(message),
+      this.output.isTTY === true,
     );
   }
 
@@ -131,7 +129,10 @@ export class ChatCliInteraction implements ChatInteractionPort {
    * @param stats Defensive statistics view from the conversation service.
    */
   public writeStats(stats: ConversationStats): void {
-    writeConversationStats(stats, (message) => this.output.write(message));
+    writeConversationStats(
+      stats,
+      (message) => this.output.write(message),
+    );
   }
 
   /** Presents global usage through the shared limiter and tracker formatter. */
@@ -140,6 +141,7 @@ export class ChatCliInteraction implements ChatInteractionPort {
       this.dependencies.limiter,
       this.dependencies.tracker,
       (message) => this.output.write(message),
+      this.output.isTTY === true,
     );
   }
 
@@ -158,7 +160,7 @@ export class ChatCliInteraction implements ChatInteractionPort {
    * @returns Label with terminal color controls when supported.
    */
   private colorLabel(label: string, color: string): string {
-    return this.output.isTTY ? `${color}${label}${ANSI_RESET}` : label;
+    return colorize(label, color, this.output.isTTY === true);
   }
 
   /** Colors a command name only when output is an interactive terminal.
@@ -167,6 +169,6 @@ export class ChatCliInteraction implements ChatInteractionPort {
    * @returns Command name with terminal color controls when supported.
    */
   private colorCommand(command: string): string {
-    return this.colorLabel(command, ANSI_PURPLE);
+    return this.colorLabel(command, CLI_COLORS.purple);
   }
 }

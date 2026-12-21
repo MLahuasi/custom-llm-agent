@@ -34,6 +34,8 @@ import {
 } from '../../shared/index.js';
 import {
   clearTerminal,
+  CLI_COLORS,
+  colorize,
   writeCliHeader,
   type TerminalOutput,
 } from './utils/index.js';
@@ -236,6 +238,7 @@ export async function runMenu(
         option.label,
         option.description,
         (message) => output.write(message),
+        (output as TerminalOutput).isTTY === true,
       );
 
       if (selection === '11') {
@@ -297,6 +300,7 @@ export async function runMenu(
           useCase: dependencies.guardrailsUseCase,
           ask: (prompt) => askQuestion(readline, closedPromise, prompt),
           write: (message) => output.write(message),
+          isTTY: (output as TerminalOutput).isTTY === true,
         });
         printSessionUsage(dependencies, output);
         continue;
@@ -377,7 +381,11 @@ export async function runMenu(
           const result = await dependencies.streamingResponseUseCase.execute(
             interaction,
           );
-          writeStreamingResponseResult(result, (message) => output.write(message));
+          writeStreamingResponseResult(
+            result,
+            (message) => output.write(message),
+            (output as TerminalOutput).isTTY === true,
+          );
           printSessionUsage(dependencies, output);
         } catch (error) {
           // Keep partial streamed output and return safely to the main menu.
@@ -399,7 +407,11 @@ export async function runMenu(
             output,
           });
           const result = await dependencies.readFileUseCase.execute(interaction);
-          writeReadFileResult(result, (message) => output.write(message));
+          writeReadFileResult(
+            result,
+            (message) => output.write(message),
+            (output as TerminalOutput).isTTY === true,
+          );
           printSessionUsage(dependencies, output);
         } catch (error: unknown) {
           // Keep file and provider failures inside the shared interactive menu.
@@ -597,7 +609,12 @@ function printSessionUsage(
     return;
   }
 
-  printLlmUsage(limiter, tracker, (line) => output.write(`${line}\n`));
+  printLlmUsage(
+    limiter,
+    tracker,
+    (line) => output.write(`${line}\n`),
+    (output as TerminalOutput).isTTY === true,
+  );
 }
 
 /** Reads one answer while also observing interface closure.
@@ -629,17 +646,18 @@ async function askQuestion(
  * @param output Stream receiving the rendered menu.
  */
 function writeMainMenu(output: Writable): void {
+  const isTTY = (output as TerminalOutput).isTTY === true;
   // Render the application banner and the current use-case section.
-  output.write('\n\u001B[36m╔══════════════════════════╗\u001B[0m\n');
-  output.write('\u001B[36m║        IA Agents         ║\u001B[0m\n');
-  output.write('\u001B[36m╚══════════════════════════╝\u001B[0m\n');
-  output.write('\n\u001B[38;5;208mSeleccione un caso de uso:\u001B[0m\n\n');
+  output.write(`\n${colorize('╔══════════════════════════╗', CLI_COLORS.cyan, isTTY)}\n`);
+  output.write(`${colorize('║        IA Agents         ║', CLI_COLORS.cyan, isTTY)}\n`);
+  output.write(`${colorize('╚══════════════════════════╝', CLI_COLORS.cyan, isTTY)}\n`);
+  output.write(`\n${colorize('Seleccione un caso de uso:', CLI_COLORS.orange, isTTY)}\n\n`);
   for (const option of MENU_OPTIONS) {
     if (option.value === '12') {
-      output.write('\u001B[90m────────────────────────────────────────\u001B[0m\n');
+      output.write(`${colorize('────────────────────────────────────────', CLI_COLORS.gray, isTTY)}\n`);
     }
-    output.write(`\u001B[32m${option.value}\u001B[0m. ${option.label}\n`);
+    output.write(`${colorize(option.value, CLI_COLORS.green, isTTY)}. ${option.label}\n`);
   }
-  output.write('\u001B[90m────────────────────────────────────────\u001B[0m\n');
-  output.write('\u001B[32m0\u001B[0m. Salir\n');
+  output.write(`${colorize('────────────────────────────────────────', CLI_COLORS.gray, isTTY)}\n`);
+  output.write(`${colorize('0', CLI_COLORS.green, isTTY)}. Salir\n`);
 }

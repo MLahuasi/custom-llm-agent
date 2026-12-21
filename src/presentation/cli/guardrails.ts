@@ -10,6 +10,7 @@ import {
   cliMenuReadFailedMessage,
   cliOperationFailedMessage,
 } from "../../shared/index.js";
+import { CLI_COLORS, colorize } from "./utils/index.js";
 
 /** Reads one answer from the shared menu readline interface. */
 export type GuardrailsQuestion = (prompt: string) => Promise<string | null>;
@@ -22,6 +23,7 @@ export interface GuardrailsMenuDependencies {
   readonly useCase: GuardrailsUseCase;
   readonly ask: GuardrailsQuestion;
   readonly write: GuardrailsWrite;
+  readonly isTTY?: boolean;
 }
 
 /** Runs the Guardrails sub-menu without creating a second readline interface.
@@ -33,7 +35,7 @@ export async function runGuardrailsMenu(
   dependencies: GuardrailsMenuDependencies,
 ): Promise<void> {
   while (true) {
-    writeGuardrailsMenu(dependencies.write, true);
+    writeGuardrailsMenu(dependencies.write, dependencies.isTTY === true);
 
     let selection: string | null;
     try {
@@ -72,7 +74,7 @@ export async function runGuardrailsMenu(
 /** Prints the available Guardrails operations. */
 function writeGuardrailsMenu(write: GuardrailsWrite, isTTY: boolean): void {
   const number = (value: string) =>
-    isTTY ? `\u001B[32m${value}\u001B[0m` : value;
+    colorize(value, CLI_COLORS.green, isTTY);
 
   write("\nSelecciona una opción:\n\n");
   write(`${number("1.")} Ejemplos\n`);

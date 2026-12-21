@@ -8,14 +8,10 @@ import type {
 import { getSafeErrorSummary } from '../../shared/index.js';
 import type { Interface as ReadlineInterface } from 'node:readline/promises';
 import type { Writable } from 'node:stream';
-import { runLlmSelector } from './utils/index.js';
+import { CLI_COLORS, colorize, runLlmSelector } from './utils/index.js';
 import { writeLlmUsage } from './utils/index.js';
 import { writeGuardrailRejection } from './utils/index.js';
 import type { TerminalOutput } from './utils/index.js';
-
-const ANSI_RESET = '\u001B[0m';
-const ANSI_GREEN = '\u001B[32m';
-const ANSI_RED = '\u001B[31m';
 
 /** Dependencies required by the Read File CLI interaction adapter. */
 export interface ReadFileCliInteractionDependencies {
@@ -58,7 +54,7 @@ export class ReadFileCliInteraction implements ReadFileInteractionPort {
     // Present the fixed review request once before the complete source contents.
     const promptLabel = this.colorLabel(
       'Analiza el siguiente archivo:',
-      ANSI_GREEN,
+      CLI_COLORS.green,
     );
     this.output.write(`\n${promptLabel} ${sourceFile.filePath}\n\n`);
     this.output.write('Código fuente:\n\n');
@@ -76,7 +72,7 @@ export class ReadFileCliInteraction implements ReadFileInteractionPort {
   /** Starts the live response area before the first streamed chunk arrives. */
   public beginResponse(): void {
     // Separate the displayed source from the streamed agent response.
-    this.output.write(`\n${this.colorLabel('agente:', ANSI_RED)}\n`);
+    this.output.write(`\n${this.colorLabel('agente:', CLI_COLORS.red)}\n`);
   }
 
   /** Writes one streamed chunk directly to the shared output stream.
@@ -95,7 +91,7 @@ export class ReadFileCliInteraction implements ReadFileInteractionPort {
    */
   private colorLabel(label: string, color: string): string {
     const terminalOutput = this.output as TerminalOutput;
-    return terminalOutput.isTTY ? `${color}${label}${ANSI_RESET}` : label;
+    return colorize(label, color, terminalOutput.isTTY === true);
   }
 }
 
@@ -110,6 +106,7 @@ export type ReadFileWrite = (message: string) => void;
 export function writeReadFileResult(
   result: ReadFileResult,
   write: ReadFileWrite,
+  isTTY = false,
 ): void {
   if (result.status === 'cancelled') {
     write('\nRead File cancelado.\n');
@@ -117,7 +114,7 @@ export function writeReadFileResult(
   }
 
   if (result.status === 'rejected') {
-    writeGuardrailRejection(result.guardrail, write);
+    writeGuardrailRejection(result.guardrail, write, isTTY);
     return;
   }
 

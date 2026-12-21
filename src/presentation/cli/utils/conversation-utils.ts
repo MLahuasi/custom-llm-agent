@@ -7,10 +7,7 @@ import type {
 } from '../../../application/index.js';
 import { printLlmUsage } from './usage-utils.js';
 import type { DisplayWrite } from './display-utils.js';
-
-const ANSI_RESET = '\u001B[0m';
-const ANSI_GREEN = '\u001B[32m';
-const ANSI_RED = '\u001B[31m';
+import { CLI_COLORS, colorize } from './colors.js';
 
 /** Writes conversation statistics shared by conversational CLI adapters.
  *
@@ -78,8 +75,7 @@ export function writeHistory(
   for (const message of visibleMessages) {
     const isUser = message.role === 'user';
     const label = isUser ? 'yo:' : 'agente:';
-    const color = isUser ? ANSI_GREEN : ANSI_RED;
-    write(`\n${isTTY ? `${color}${label}${ANSI_RESET}` : label}\n`);
+    write(`\n${colorize(label, isUser ? CLI_COLORS.green : CLI_COLORS.red, isTTY)}\n`);
     write(`${message.content}\n`);
   }
   write('\n');
@@ -90,13 +86,15 @@ export function writeHistory(
  * @param limiter Shared limiter containing request-window state.
  * @param tracker Shared tracker containing process-wide usage totals.
  * @param write Output callback used to render formatted usage lines.
+ * @param isTTY Whether the output supports terminal styling.
  */
 export function writeUsage(
   limiter: LlmUsageLimiterService,
   tracker: LlmUsageTrackerService,
   write: DisplayWrite,
+  isTTY = false,
 ): void {
-  printLlmUsage(limiter, tracker, (line) => write(`${line}\n`));
+  printLlmUsage(limiter, tracker, (line) => write(`${line}\n`), isTTY);
 }
 
 /** Writes a compact local summary when a conversational CLI session exits.

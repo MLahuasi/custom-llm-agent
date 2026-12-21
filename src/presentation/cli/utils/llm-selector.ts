@@ -4,10 +4,6 @@ import {
 } from 'node:readline/promises';
 import type { Readable, Writable } from 'node:stream';
 
-const ANSI_RESET = '\u001B[0m';
-const ANSI_ORANGE = '\u001B[38;5;208m';
-const ANSI_GREEN = '\u001B[32m';
-const ANSI_RED = '\u001B[31m';
 import type {
   LlmCatalogModel,
   LlmCatalogModelType,
@@ -18,6 +14,7 @@ import {
   cliInvalidOptionMessage,
   selectionUnavailableError,
 } from '../../../shared/index.js';
+import { CLI_COLORS, colorize } from './colors.js';
 
 /** Dependencies used to render one independent LLM selection flow. */
 export interface LlmSelectorDependencies {
@@ -210,14 +207,14 @@ async function chooseOption(
 ): Promise<string | null> {
   // Render the stable list on every retry so invalid input does not alter ordering.
   output.write(
-    `\n${color(title, ANSI_ORANGE, isTTY)}\n\n`,
+    `\n${colorize(title, CLI_COLORS.orange, isTTY)}\n\n`,
   );
   options.forEach((option, index) => {
     output.write(
-      `${color(String(index + 1), ANSI_GREEN, isTTY)}. ${option.label}\n`,
+      `${colorize(String(index + 1), CLI_COLORS.green, isTTY)}. ${option.label}\n`,
     );
   });
-  output.write(`${color('0', ANSI_GREEN, isTTY)}. Cancelar\n\n`);
+  output.write(`${colorize('0', CLI_COLORS.green, isTTY)}. Cancelar\n\n`);
 
   while (true) {
     const answer = await askQuestion(readline, closedPromise, 'Opción: ');
@@ -247,7 +244,7 @@ interface SelectorOption {
  * @returns Human-readable model label with prices and tool-calling capability.
  */
 function formatModelOption(model: LlmCatalogModel, isTTY: boolean): string {
-  return `${model.model} ${color('—', ANSI_RED, isTTY)} entrada: ${formatPrice(model.inputPricePerMillion)}, ` +
+  return `${model.model} ${colorize('—', CLI_COLORS.red, isTTY)} entrada: ${formatPrice(model.inputPricePerMillion)}, ` +
     `salida: ${formatPrice(model.outputPricePerMillion)}, ` +
     `tool_calling=${model.toolCalling ? 'yes' : 'no'}`;
 }
@@ -260,10 +257,6 @@ function formatModelOption(model: LlmCatalogModel, isTTY: boolean): string {
  * @param isTTY Whether ANSI styling is supported by the output stream.
  * @returns Plain or colored text.
  */
-function color(value: string, ansiColor: string, isTTY: boolean): string {
-  return isTTY ? `${ansiColor}${value}${ANSI_RESET}` : value;
-}
-
 /** Formats a catalog price per million tokens.
  *
  * @param price Price to display, or null when the catalog has no value.
