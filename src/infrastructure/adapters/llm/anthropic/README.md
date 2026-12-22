@@ -30,7 +30,7 @@ sequenceDiagram
         SDK-->>Client: Siguiente respuesta
     end
     Client->>Limiter: Registrar uso agregado al finalizar
-    Client-->>UC: LlmResponse; stream emite chunks por onChunk
+    Client-->>UC: LlmResponse, stream emite chunks por onChunk
 ```
 
 `AnthropicClient` implementa `LlmClient` mediante inyección por constructor:
@@ -59,6 +59,26 @@ tools. El cuarto argumento permite inyectar limiter y tracker.
   `LLM_MAX_TOOL_CALLS`.
 - Cada llamada física consume el limiter antes de ejecutarse y cada operación
   terminada registra una métrica agregada en el tracker, si fue inyectado.
+
+### Uso de una tool
+
+El caso de uso entrega al cliente la definición neutral y el ejecutor; Anthropic
+las transforma en `input_schema`, recibe un bloque `tool_use` y devuelve el
+resultado como `tool_result` antes de continuar:
+
+```ts
+const response = await client.ask({
+  prompt: 'Busca los archivos TypeScript del proyecto.',
+  tools: [{
+    name: 'list_files',
+    description: 'Lista archivos dentro del directorio permitido.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  }],
+  toolExecutor: {
+    execute: async (call) => fileSystemRegistry.execute(call),
+  },
+});
+```
 
 Los errores del proveedor, las respuestas vacías y los límites se convierten en
 `AppError` con códigos estables. Los payloads, credenciales y detalles internos

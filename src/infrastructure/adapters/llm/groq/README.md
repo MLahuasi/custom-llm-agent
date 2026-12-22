@@ -18,7 +18,7 @@ sequenceDiagram
     Client->>Client: Mapear historial a mensajes del proveedor
     Client->>Limiter: Consumir presupuesto antes de completion
     Client->>SDK: Crear completion o stream
-    SDK-->>Client: Texto / tool calls; en stream pueden llegar fragmentados
+    SDK-->>Client: Texto / tool calls, fragmentados durante stream
     loop Mientras existan tool calls y los límites lo permitan
         Client->>Client: Acumular por índice y parsear argumentos completos
         Client->>Policy: Calls y definitions neutrales
@@ -30,7 +30,7 @@ sequenceDiagram
         SDK-->>Client: Siguiente respuesta
     end
     Client->>Limiter: Registrar uso agregado, incluido x_groq.usage si existe
-    Client-->>UC: LlmResponse; stream emite deltas por onChunk
+    Client-->>UC: LlmResponse, stream emite deltas por onChunk
 ```
 
 `GroqClient` implementa `LlmClient` mediante una instancia configurada de
@@ -62,6 +62,26 @@ y tracker.
 - Cada llamada física consume el limiter y el tracker recibe el uso agregado de
   la operación, incluyendo el uso de `x_groq.usage` durante streaming cuando está
   disponible.
+
+### Uso de una tool
+
+El cliente recibe la definición neutral y el ejecutor desde el caso de uso.
+Groq representa la definición como una función con JSON Schema; si el stream
+fragmenta la llamada, el adaptador reúne sus argumentos antes de ejecutarla:
+
+```ts
+const response = await client.ask({
+  prompt: 'Busca los archivos TypeScript del proyecto.',
+  tools: [{
+    name: 'list_files',
+    description: 'Lista archivos dentro del directorio permitido.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  }],
+  toolExecutor: {
+    execute: async (call) => fileSystemRegistry.execute(call),
+  },
+});
+```
 
 Usage, respuestas vacías, límites y errores del SDK se normalizan mediante el
 contrato común y `AppError`, sin exponer payloads, credenciales ni detalles
