@@ -24,6 +24,12 @@ payloads arbitrarios de excepciones.
 
 ## Organización modular
 
+El recorrido vigente de opciones es: 1 Guardrails, 2 Simple Call, 3 System
+Prompt, 4 Streaming Response, 5 Read File, 6 Chat, 7 Agentic Loop with tools,
+8 Agentic Loop with RAG, 9 Agentic Loop provisional, 10 Orchestrate LLMs,
+11 Dev Assistant y 12 mantenimiento del catálogo LLM. El índice de guías de
+casos de uso está en [`application/use-cases/README.md`](../../application/use-cases/README.md).
+
 ```text
 src/presentation/cli/
 ├── index.ts
@@ -189,4 +195,5 @@ cabeceras, colores, consumo, conversaciones, Guardrails y RAG, están en `utils/
 
 - [← Presentación](../README.md)
 - [↑ README principal](../../../README.md)
+- [Items CLI y orden de las opciones](items/README.md)
 - Siguiente: [Utilidades CLI](utils/README.md)

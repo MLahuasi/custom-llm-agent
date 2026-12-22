@@ -1,7 +1,5 @@
 # System Prompt
 
-[← Volver al README principal](../../../../README.md)
-
 La opción `3. System Prompt` selecciona proveedor/modelo y envía código fijo con
 `CODE_REVIEWER_PROMPT`. Presenta el código una vez y después la respuesta completa;
 el prompt de sistema no se imprime.
@@ -109,3 +107,9 @@ Resumen: El código es ligeramente inseguro debido a la inyección SQL en la fun
 ````
 
 La respuesta es una salida observada del modelo, no una auditoría validada.
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Streaming Response](../streaming-response/README.md)

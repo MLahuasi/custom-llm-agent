@@ -365,3 +365,9 @@ Resumen de la conversación
 La persistencia RAG y la ingesta se documentan en
 [`ingest-rag/README.md`](../ingest-rag/README.md) y
 [`src/infrastructure/adapters/persistence/rag/README.md`](../../../infrastructure/adapters/persistence/rag/README.md).
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Orchestrate LLMs](../orchestrate-llms/README.md) (tras la opción provisional 9)

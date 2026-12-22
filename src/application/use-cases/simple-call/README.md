@@ -1,7 +1,5 @@
 # Simple Call
 
-[← Volver al README principal](../../../../README.md)
-
 La opción `2. Simple Call` muestra una pregunta libre, selecciona proveedor y
 modelo, valida la entrada con Guardrails y ejecuta una sola llamada sin historial,
 system prompt, streaming ni tools.
@@ -28,6 +26,10 @@ flowchart TD
 ```
 
 ## Ejemplo de ejecución
+
+> **Transcripción histórica:** se conserva literalmente la salida observada. En
+> esa ejecución el catálogo LLM aparecía como opción 11; en el menú vigente Dev
+> Assistant es la opción 11 y el mantenimiento del catálogo es la opción 12.
 
 ```text
 --------------------------------------------------
@@ -109,3 +111,9 @@ Agente: El mejor equipo de futbol del mundo puede variar según la opinión de d
 
 Los precios y métricas cambian según selección y catálogo. Una entrada rechazada
 no produce llamada LLM.
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [System Prompt](../system-prompt/README.md)

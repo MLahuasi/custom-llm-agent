@@ -19,6 +19,19 @@ los implementa como casos de uso separados dentro de este módulo y reutiliza lo
 puertos y servicios neutrales existentes. No agrega historial, persistencia,
 proveedores, configuración ni dependencias.
 
+## Flujo de selección
+
+```mermaid
+flowchart TD
+    Menu[Opción 10] --> Choice{Elegir flujo}
+    Choice --> Comparison[Comparación]
+    Choice --> Evaluation[Evaluación automática]
+    Choice --> Dynamic[Selección dinámica]
+    Comparison --> Present[Presentar resultado]
+    Evaluation --> Present
+    Dynamic --> Present
+```
+
 ## Entrada al submenú
 
 ```text
@@ -96,3 +109,9 @@ tokens y costos disponibles pueden cambiar; la longitud o contenido de las
 respuestas también varía entre ejecuciones.
 
 [↑ Volver al índice de casos](#indice-de-casos)
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Dev Assistant](../dev-assistant/README.md)

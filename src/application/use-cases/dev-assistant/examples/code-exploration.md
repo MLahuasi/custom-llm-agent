@@ -3,11 +3,15 @@
 <a id="caso-exploracion-codigo"></a>
 
 [Volver al índice](../README.md#indice-de-ejemplos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: búsqueda en documentación →](documentation-search.md#caso-busqueda-documentacion)
 
 Transcript de una exploración de código usando Gemini
 `gemini-3.1-flash-lite`. La pregunta busca dónde se valida
 `GUARDRAIL_MAX_INPUT_LENGTH`; las respuestas y métricas pueden variar entre modelos.
+
+> **Transcripción histórica:** se conserva la salida de esa ejecución; no representa
+> una ejecución actual ni garantiza los mismos textos o métricas.
 
 ## Cómo funciona
 
@@ -65,4 +69,5 @@ Herramientas utilizadas: read_file
 ```
 
 [↑ Volver al índice](../README.md#indice-de-ejemplos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: búsqueda en documentación →](documentation-search.md#caso-busqueda-documentacion)

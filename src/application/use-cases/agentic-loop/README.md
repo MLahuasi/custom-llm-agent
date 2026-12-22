@@ -1,7 +1,5 @@
 # Agentic Loop with tools
 
-[← Volver al README principal](../../../../README.md)
-
 La opción `7. Agentic Loop with tools` abre una conversación técnica en memoria
 con respuestas en streaming y cuatro herramientas de solo lectura. El proveedor y
 el modelo se eligen una vez por sesión. Las herramientas solo pueden explorar y
@@ -62,14 +60,14 @@ de la aplicación; `/clear` solo limpia la conversación actual.
 
 ## Comandos
 
-| Comando | Efecto |
-| --- | --- |
-| `/clear` | Limpia historial y estadísticas de esta conversación. |
-| `/stats` | Muestra estadísticas locales, incluidos los datos de tools del último turno. |
-| `/tools` | Muestra únicamente los nombres y las descripciones de las tools. |
-| `/usage` | Muestra el consumo global de la sesión. |
-| `/history` | Muestra preguntas sanitizadas y respuestas completas de turnos confirmados. |
-| `/exit`, `/salida` | Muestra el resumen local y regresa al menú. |
+| Comando            | Efecto                                                                       |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `/clear`           | Limpia historial y estadísticas de esta conversación.                        |
+| `/stats`           | Muestra estadísticas locales, incluidos los datos de tools del último turno. |
+| `/tools`           | Muestra únicamente los nombres y las descripciones de las tools.             |
+| `/usage`           | Muestra el consumo global de la sesión.                                      |
+| `/history`         | Muestra preguntas sanitizadas y respuestas completas de turnos confirmados.  |
+| `/exit`, `/salida` | Muestra el resumen local y regresa al menú.                                  |
 
 Los comandos deben escribirse en minúsculas exactas después de quitar espacios.
 No pasan por Guardrails ni se envían al modelo. Las líneas vacías se ignoran y
@@ -78,7 +76,8 @@ los comandos desconocidos muestran ayuda.
 ## Ejemplo completo
 
 La salida depende del proveedor y modelo seleccionados. El siguiente transcript
-documenta una ejecución observada; las respuestas del agente pueden variar.
+documenta una ejecución observada; las respuestas del agente pueden variar y la
+salida del menú puede diferir de la versión vigente.
 
 ```text
 --------------------------------------------------
@@ -275,3 +274,9 @@ Resumen de la conversación
 > El historial no muestra el prompt de sistema ni resultados internos de las
 > herramientas. Las respuestas y métricas del transcript pertenecen a una
 > ejecución concreta y no son resultados garantizados.
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Agentic Loop with RAG](../agentic-loop-rag/README.md)

@@ -4,10 +4,14 @@
 
 [← Anterior: comparación](comparison.md#caso-comparacion) ·
 [Volver al índice](../README.md#indice-de-casos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: selección dinámica →](dynamic-selection.md#caso-seleccion-dinamica)
 
 Transcript de una sesión de conversación con Bilbo en la que una respuesta es
 aceptada y otra recibe una corrección única. Los modelos y resultados pueden variar.
+
+> **Transcripción histórica:** se conserva la salida observada; no garantiza los
+> mismos textos o métricas en otra ejecución.
 
 ## Cómo funciona
 
@@ -193,4 +197,5 @@ yo: /exit
 
 [← Anterior: comparación](comparison.md#caso-comparacion) ·
 [Volver al índice](../README.md#indice-de-casos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: selección dinámica →](dynamic-selection.md#caso-seleccion-dinamica)

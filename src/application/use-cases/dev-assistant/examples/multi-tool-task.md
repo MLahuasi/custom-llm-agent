@@ -4,11 +4,15 @@
 
 [← Anterior: búsqueda en documentación](documentation-search.md#caso-busqueda-documentacion) ·
 [Volver al índice](../README.md#indice-de-ejemplos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: registro de issues →](issue-recording.md#caso-registro-issues)
 
 Transcript de una revisión del flujo de ingesta RAG con Anthropic
 `claude-haiku-5-5`. El modelo produjo mensajes de progreso, pero **no llegó a
 completar el resumen pedido**.
+
+> **Transcripción histórica:** se conserva la salida de esa ejecución; no representa
+> una ejecución actual ni garantiza los mismos textos o métricas.
 
 ## Cómo funciona
 
@@ -67,4 +71,5 @@ fuente documental; pedir una respuesta de tres puntos no limita el contexto leí
 
 [← Anterior: búsqueda en documentación](documentation-search.md#caso-busqueda-documentacion) ·
 [Volver al índice](../README.md#indice-de-ejemplos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: registro de issues →](issue-recording.md#caso-registro-issues)

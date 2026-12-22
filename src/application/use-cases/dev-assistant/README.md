@@ -1,10 +1,24 @@
 # Dev Assistant
 
-`11. Dev Assistant` agrupa cuatro escenarios de una sola tarea: exploración de
+La opción vigente `11. Dev Assistant` agrupa cuatro escenarios de una sola tarea: exploración de
 código, búsqueda documental, investigación multi-tool y registro de issues. Cada
 escenario selecciona su propio modelo de chat, valida la pregunta con Guardrails,
 crea una conversación nueva y transmite la respuesta en streaming. No comparte
 historial entre escenarios.
+
+## Flujo de sesión
+
+```mermaid
+flowchart TD
+    Entry[Entrar a opción 11] --> Config[Validar RAG y seleccionar embeddings]
+    Config --> Index[Abrir índice RAG compartido]
+    Index --> Scenario[Elegir escenario]
+    Scenario --> Guardrails[Validar pregunta]
+    Guardrails --> Tools[Ejecutar tools permitidas]
+    Tools --> Answer[Transmitir respuesta y métricas]
+    Answer --> Scenario
+    Scenario -->|salir| Close[Cerrar índice]
+```
 
 ## Entrada y sesión RAG
 
@@ -108,3 +122,9 @@ métricas por llamada solo después de completar el escenario.
 
 La especificación funcional es
 [`specs/26-caso-de-uso-dev-assistant.md`](../../../../specs/26-caso-de-uso-dev-assistant.md).
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Ingesta RAG](../ingest-rag/README.md) (operación auxiliar)

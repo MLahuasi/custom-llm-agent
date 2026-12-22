@@ -3,10 +3,14 @@
 <a id="caso-comparacion"></a>
 
 [← Volver al índice](../README.md#indice-de-casos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: evaluación automática →](evaluation.md#caso-evaluacion)
 
 Transcript de una ejecución con dos competidores. Las respuestas y métricas son
 observadas y pueden variar según los modelos seleccionados.
+
+> **Transcripción histórica:** se conserva la salida observada; no garantiza los
+> mismos textos, participantes o métricas en otra ejecución.
 
 ## Cómo funciona
 
@@ -195,4 +199,5 @@ Ranking:
 ```
 
 [↑ Volver al índice](../README.md#indice-de-casos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: evaluación automática →](evaluation.md#caso-evaluacion)

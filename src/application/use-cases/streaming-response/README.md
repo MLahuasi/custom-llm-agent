@@ -1,7 +1,5 @@
 # Streaming Response
 
-[← Volver al README principal](../../../../README.md)
-
 La opción `4. Streaming Response` solicita una pregunta técnica y transmite una
 respuesta incremental bajo `agente:`. No usa tools ni presupone acceso a archivos.
 El caso está orientado a mostrar la experiencia de streaming.
@@ -117,3 +115,9 @@ En resumen, TypeScript proporciona una combinación de las ventajas de JavaScrip
 
 > Las comparaciones técnicas son texto generado por el modelo y pueden simplificar
 > diferencias; evalúalas según los requisitos concretos del proyecto.
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Read File](../read-file/README.md)

@@ -4,6 +4,18 @@
 `data/rag/sample_docs/`. El mismo caso de uso se invoca desde `npm run ingest` y
 desde el comando interactivo `/ingest`; no hay un segundo flujo de persistencia.
 
+## Flujo de ingesta
+
+```mermaid
+flowchart TD
+    Reader[Leer corpus Markdown fijo] --> Chunk[Dividir y agrupar secciones]
+    Chunk --> Embed[Generar embeddings]
+    Embed --> Validate[Validar cantidad, dimensiones y valores]
+    Validate -->|lote válido| Replace[Solicitar reemplazo atómico]
+    Validate -->|vacío o error| Preserve[Conservar índice previo]
+    Replace --> Done[Ingesta completada]
+```
+
 ## Ejecución
 
 Configura `OPENAI_API_KEY` en `.env` y ejecuta:
@@ -72,3 +84,9 @@ sin duplicar fragmentos.
 
 Consulta [`src/infrastructure/adapters/persistence/rag/README.md`](../../../infrastructure/adapters/persistence/rag/README.md)
 para el esquema, la atomicidad y el ciclo de vida SQLite.
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- [↑ Agentic Loop with RAG](../agentic-loop-rag/README.md)

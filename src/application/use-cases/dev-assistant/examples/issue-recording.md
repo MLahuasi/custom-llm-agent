@@ -3,11 +3,15 @@
 <a id="caso-registro-issues"></a>
 
 [← Anterior: tarea multi-tool](multi-tool-task.md#caso-tarea-multi-tool) ·
-[Volver al índice](../README.md#indice-de-ejemplos)
+[Volver al índice](../README.md#indice-de-ejemplos) ·
+[README principal](../../../../../README.md)
 
 Transcript de una investigación sobre `GUARDRAIL_MAX_INPUT_LENGTH` con OpenAI
 `gpt-6-luna`. La respuesta `s` a la confirmación autorizó crear
 `data/dev-assistant/issues/issue-001.md`.
+
+> **Transcripción histórica:** se conserva la salida de esa ejecución; no representa
+> una ejecución actual ni garantiza los mismos textos o métricas.
 
 ## Cómo funciona
 
@@ -81,4 +85,5 @@ Los issues se escriben exclusivamente en `data/dev-assistant/issues/`; el modelo
 no controla la ruta y los archivos existentes no se sobrescriben.
 
 [← Anterior: tarea multi-tool](multi-tool-task.md#caso-tarea-multi-tool) ·
-[Volver al índice](../README.md#indice-de-ejemplos)
+[Volver al índice](../README.md#indice-de-ejemplos) ·
+[README principal](../../../../../README.md)

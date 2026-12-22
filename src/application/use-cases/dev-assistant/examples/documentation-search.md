@@ -4,10 +4,14 @@
 
 [← Anterior: exploración de código](code-exploration.md#caso-exploracion-codigo) ·
 [Volver al índice](../README.md#indice-de-ejemplos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: tarea multi-tool →](multi-tool-task.md#caso-tarea-multi-tool)
 
 Transcript de una consulta sobre `RAG_TOP_K` con Groq
 `openai/gpt-oss-safeguard-20b`. Las respuestas y métricas pueden variar.
+
+> **Transcripción histórica:** se conserva la salida de esa ejecución; no representa
+> una ejecución actual ni garantiza los mismos textos o métricas.
 
 ## Cómo funciona
 
@@ -70,4 +74,5 @@ también cuentan instrucciones y contexto enviados al modelo.
 
 [← Anterior: exploración de código](code-exploration.md#caso-exploracion-codigo) ·
 [Volver al índice](../README.md#indice-de-ejemplos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: tarea multi-tool →](multi-tool-task.md#caso-tarea-multi-tool)

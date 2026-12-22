@@ -1,7 +1,5 @@
 # Chat
 
-[← Volver al README principal](../../../../README.md)
-
 La opción `6. Chat` abre una conversación técnica en memoria. Proveedor y modelo
 se seleccionan una vez; cada turno válido se transmite y se añade al historial
 solo si termina correctamente. Los comandos no pasan por Guardrails ni se envían
@@ -49,6 +47,7 @@ Comandos:
 **Usuario:** `/stats`
 
 📊 **Estadísticas de la conversación**
+
 - Turnos: 0
 - Requests físicos: 0
 - Tokens entrada: 0
@@ -60,11 +59,13 @@ Comandos:
 **Usuario:** `/usage`
 
 📊 **Requests**
+
 - Requests sesión: 0
 - Requests últimos 10m: 0
 - Requests disponibles: 20
 
 🧠 **Consumo acumulado**
+
 - Tokens entrada: 0
 - Tokens salida: 0
 - Tokens totales: 0
@@ -78,12 +79,12 @@ Comandos:
 C# y JavaScript son lenguajes de programación, pero se usan en contextos distintos
 y tienen modelos diferentes:
 
-| Aspecto | C# | JavaScript |
-|---|---|---|
-| **Tipado** | Estático: normalmente declaras el tipo de las variables y los errores de tipo suelen detectarse al compilar. | Dinámico: los tipos se determinan durante la ejecución. |
-| **Ejecución** | Habitualmente se compila a código intermedio y se ejecuta en .NET. | Se ejecuta en navegadores y también en servidores mediante entornos como Node.js. |
-| **Usos frecuentes** | Aplicaciones de escritorio, servicios web, videojuegos con Unity y sistemas empresariales. | Interactividad en páginas web, aplicaciones web y servicios del lado del servidor. |
-| **Herramientas** | Usa el ecosistema .NET. | Usa el ecosistema web y herramientas como Node.js. |
+| Aspecto             | C#                                                                                                           | JavaScript                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| **Tipado**          | Estático: normalmente declaras el tipo de las variables y los errores de tipo suelen detectarse al compilar. | Dinámico: los tipos se determinan durante la ejecución.                            |
+| **Ejecución**       | Habitualmente se compila a código intermedio y se ejecuta en .NET.                                           | Se ejecuta en navegadores y también en servidores mediante entornos como Node.js.  |
+| **Usos frecuentes** | Aplicaciones de escritorio, servicios web, videojuegos con Unity y sistemas empresariales.                   | Interactividad en páginas web, aplicaciones web y servicios del lado del servidor. |
+| **Herramientas**    | Usa el ecosistema .NET.                                                                                      | Usa el ecosistema web y herramientas como Node.js.                                 |
 
 En resumen: **C# suele ofrecer más estructura y comprobaciones de tipos**, mientras
 que **JavaScript es fundamental para la programación web y permite empezar con
@@ -120,6 +121,7 @@ Comandos disponibles: `/clear` `/stats` `/usage` `/exit`
 **Usuario:** `/stats`
 
 📊 **Estadísticas de la conversación**
+
 - Turnos: 2
 - Requests físicos: 2
 - Tokens entrada: 670
@@ -166,3 +168,9 @@ $0.000375 USD.
 
 > Las respuestas y métricas son la salida de una ejecución observada; pueden
 > cambiar con el modelo y proveedor seleccionados.
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Agentic Loop with tools](../agentic-loop/README.md)

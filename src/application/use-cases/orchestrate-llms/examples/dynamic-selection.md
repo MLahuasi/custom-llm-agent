@@ -3,11 +3,15 @@
 <a id="caso-seleccion-dinamica"></a>
 
 [← Anterior: evaluación automática](evaluation.md#caso-evaluacion) ·
-[Volver al índice](../README.md#indice-de-casos)
+[Volver al índice](../README.md#indice-de-casos) ·
+[README principal](../../../../../README.md)
 
 Transcript con una pregunta general, una consulta de código y una petición de
 razonamiento. El router elige la categoría y solo se llama al respondedor elegido.
 Las salidas pueden variar según los modelos seleccionados.
+
+> **Transcripción histórica:** se conserva la salida observada; no garantiza los
+> mismos textos o métricas en otra ejecución.
 
 ## Cómo funciona
 
@@ -249,4 +253,5 @@ yo: /exit
 ```
 
 [← Anterior: evaluación automática](evaluation.md#caso-evaluacion) ·
-[Volver al índice](../README.md#indice-de-casos)
+[Volver al índice](../README.md#indice-de-casos) ·
+[README principal](../../../../../README.md)
