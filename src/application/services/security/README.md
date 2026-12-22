@@ -1,4 +1,18 @@
-# Seguridad de entrada y Guardrails
+# 🛡️ Seguridad de entrada y Guardrails
+
+## 🎯 Objetivo
+
+Consulta esta guía para aplicar la protección heurística de prompts antes de
+procesarlos con un LLM.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    UseCase["Caso de uso"] --> Guardrails["GuardrailsService inyectado"]
+    Guardrails --> Validation["Validación y sanitización"]
+    Validation --> Presenter["Presentador CLI seguro"]
+```
 
 Este módulo contiene la capa básica de protección de entrada de la aplicación.
 Sus reglas son reutilizables por todos los casos de uso que reciban prompts y
@@ -57,3 +71,9 @@ dependencias externas, persistencia ni servicios de moderación.
 
 Estas políticas son independientes del limiter de consumo LLM
 (`LLM_MAX_REQUESTS` y `LLM_USAGE_WINDOW_MS`).
+
+## 🧭 Navegación
+
+- [← Servicios de aplicación](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Servicio Guardrails](guardrails/README.md)

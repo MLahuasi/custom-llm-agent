@@ -4,6 +4,36 @@ Esta capa orquesta las acciones que la aplicación puede ejecutar.
 
 Cada ejemplo de agente LLM, RAG, Function Calling o Tools deberá implementarse como un caso de uso independiente.
 
+## Orden del menú
+
+Las guías funcionales siguen las opciones vigentes de `menu.ts`. Las opciones
+auxiliares aparecen al final, después de los casos de uso interactivos:
+
+1. [Security - Guardrails](security/README.md)
+2. [Simple Call](simple-call/README.md)
+3. [System Prompt](system-prompt/README.md)
+4. [Streaming Response](streaming-response/README.md)
+5. [Read file and call LLM](read-file/README.md)
+6. [Chat](chat/README.md)
+7. [Agentic Loop with tools](agentic-loop/README.md)
+8. [Agentic Loop with RAG](agentic-loop-rag/README.md)
+9. [Orchestrate LLMs](orchestrate-llms/README.md)
+10. [Dev Assistant](dev-assistant/README.md)
+11. Mantenimiento: catálogo LLM (documentado en la guía de [presentación CLI](../../presentation/cli/README.md))
+
+La ingesta RAG es una operación auxiliar reutilizada por `/ingest` y `npm run
+ingest`; no ocupa una opción propia del menú.
+
+## Recorrido de ejecución
+
+```mermaid
+flowchart TD
+    Menu[Menú CLI] -->|selecciona una opción| UseCase[Caso de uso]
+    UseCase -->|valida y coordina| Policies[Servicios y puertos]
+    Policies -->|resultado tipado| UseCase
+    UseCase -->|resultado para presentar| CLI[Item CLI]
+```
+
 ## Responsabilidades
 
 - Coordinar reglas de dominio y puertos de entrada/salida.
@@ -97,7 +127,27 @@ opción 8 y se cierra al terminar la sesión. El caso no envía tools ni executo
 Consulta [`agentic-loop-rag/README.md`](agentic-loop-rag/README.md) para el flujo,
 configuración y ejemplo ilustrativo.
 
+## Orchestrate LLMs
+
+### Opción 9
+
+La opción 9 agrupa tres casos de uso independientes documentados en
+[`orchestrate-llms/README.md`](orchestrate-llms/README.md): comparación de modelos,
+evaluación automática y selección dinámica. Cada rol selecciona un modelo y crea
+un cliente independiente mediante `LlmClientFactory`; los casos reciben el
+`GuardrailsService` compartido y no contienen interacción de consola.
+
+La comparación admite de dos a cinco competidores secuenciales y transmite la
+pregunta, cada respuesta y la respuesta del juez en streaming; solo configura e
+invoca al juez si hay al menos dos respuestas válidas. La evaluación conserva el escenario de Bilbo y permite como máximo una
+corrección no reevaluada. El router solo admite `general`, `code` y `reasoning` e
+invoca únicamente al respondedor seleccionado. Las métricas por llamada y los
+comandos interactivos delegan en los helpers CLI compartidos; no se añade
+historial ni persistencia.
+
 ## Dev Assistant
+
+### Opción 10
 
 `DevAssistantUseCase` coordina cuatro escenarios independientes conectados a la
 opción 11. Cada escenario selecciona su modelo de chat, valida una pregunta libre
@@ -115,23 +165,9 @@ costos/tokens se agregan al tracker compartido. Consulta
 [`dev-assistant/examples/`](dev-assistant/examples/) para las salidas completas de
 consola y el flujo Mermaid de cada escenario.
 
-## Orchestrate LLMs
-
-La opción 10 agrupa tres casos de uso independientes documentados en
-[`orchestrate-llms/README.md`](orchestrate-llms/README.md): comparación de modelos,
-evaluación automática y selección dinámica. Cada rol selecciona un modelo y crea
-un cliente independiente mediante `LlmClientFactory`; los casos reciben el
-`GuardrailsService` compartido y no contienen interacción de consola.
-
-La comparación admite de dos a cinco competidores secuenciales y transmite la
-pregunta, cada respuesta y la respuesta del juez en streaming; solo configura e
-invoca al juez si hay al menos dos respuestas válidas. La evaluación conserva el escenario de Bilbo y permite como máximo una
-corrección no reevaluada. El router solo admite `general`, `code` y `reasoning` e
-invoca únicamente al respondedor seleccionado. Las métricas por llamada y los
-comandos interactivos delegan en los helpers CLI compartidos; no se añade
-historial ni persistencia.
-
 ## Ingesta RAG
+
+### Operación auxiliar
 
 `IngestRagUseCase` lee el corpus fijo mediante `RagDocumentReader`, aplica el
 chunker neutral, solicita embeddings mediante `EmbeddingClient`, valida cantidad,
@@ -146,3 +182,11 @@ el índice previo. El CLI y `/ingest` reutilizan este caso. Consulta
 - No importa SDKs concretos de proveedores.
 - Depende de abstracciones declaradas en `application/ports`.
 - No contiene lógica específica de la consola.
+
+El mantenimiento del catálogo de la opción 11 se describe junto a su adaptador de
+presentación.
+
+## 🧭 Navegación
+
+- [← Aplicación](../README.md)
+- [↑ README principal](../../../README.md)

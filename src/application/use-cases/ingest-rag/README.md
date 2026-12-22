@@ -1,8 +1,22 @@
 # Ingesta RAG
 
+## 🎯 Objetivo
+
 `IngestRagUseCase` prepara y reemplaza el índice completo del corpus fijo
 `data/rag/sample_docs/`. El mismo caso de uso se invoca desde `npm run ingest` y
 desde el comando interactivo `/ingest`; no hay un segundo flujo de persistencia.
+
+## Flujo de ingesta
+
+```mermaid
+flowchart TD
+    Reader[Leer corpus Markdown fijo] --> Chunk[Dividir y agrupar secciones]
+    Chunk --> Embed[Generar embeddings]
+    Embed --> Validate[Validar cantidad, dimensiones y valores]
+    Validate -->|lote válido| Replace[Solicitar reemplazo atómico]
+    Validate -->|vacío o error| Preserve[Conservar índice previo]
+    Replace --> Done[Ingesta completada]
+```
 
 ## Ejecución
 
@@ -10,6 +24,17 @@ Configura `OPENAI_API_KEY` en `.env` y ejecuta:
 
 ```bash
 npm run ingest
+```
+
+## ▶️ Ejemplo de ejecución
+
+```txt
+npm run ingest
+
+> custom-llm-agent@1.0.0 ingest
+> tsx src/scripts/rag/ingest.cli.ts
+
+Ingesta RAG completada: 3 documentos, 30 fragmentos (1536 dimensiones, esquema 1).
 ```
 
 El script `src/scripts/rag/ingest.cli.ts` compone `FixedRagCorpusReader`,
@@ -72,3 +97,16 @@ sin duplicar fragmentos.
 
 Consulta [`src/infrastructure/adapters/persistence/rag/README.md`](../../../infrastructure/adapters/persistence/rag/README.md)
 para el esquema, la atomicidad y el ciclo de vida SQLite.
+
+## ⚙️ Decisiones técnicas
+
+- Leer y validar el corpus completo y todos los embeddings antes de pedir el
+  reemplazo del índice.
+- No mantener una transacción abierta durante llamadas al proveedor.
+- Preservar el índice previo ante entrada vacía o fallos anteriores a persistir.
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- [↑ Agentic Loop with RAG](../agentic-loop-rag/README.md)

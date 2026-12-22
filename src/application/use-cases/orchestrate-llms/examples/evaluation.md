@@ -4,10 +4,14 @@
 
 [← Anterior: comparación](comparison.md#caso-comparacion) ·
 [Volver al índice](../README.md#indice-de-casos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: selección dinámica →](dynamic-selection.md#caso-seleccion-dinamica)
 
 Transcript de una sesión de conversación con Bilbo en la que una respuesta es
 aceptada y otra recibe una corrección única. Los modelos y resultados pueden variar.
+
+La salida de una versión anterior se conserva tal como se capturó; no garantiza
+los mismos textos o métricas en otra ejecución.
 
 ## Cómo funciona
 
@@ -38,9 +42,9 @@ flowchart TD
     P --> U
 ```
 
-## Transcript
+## ▶️ Ejemplo de ejecución
 
-```text
+```txt
 __________________________________________________
 ╔══════════════════════════╗
 ║ 2. Evaluación automática ║
@@ -193,4 +197,5 @@ yo: /exit
 
 [← Anterior: comparación](comparison.md#caso-comparacion) ·
 [Volver al índice](../README.md#indice-de-casos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: selección dinámica →](dynamic-selection.md#caso-seleccion-dinamica)

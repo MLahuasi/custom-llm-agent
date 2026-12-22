@@ -1,4 +1,20 @@
-# Adaptadores de persistencia
+# 🗃️ Adaptadores de persistencia
+
+## 🎯 Objetivo
+
+Usa esta guía para localizar los adaptadores que guardan o recuperan datos de la
+aplicación.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    Port["Puerto de persistencia"]
+    Adapter["Adaptador SQLite o Markdown"]
+    Storage["Catálogo, índice RAG o issues"]
+    Adapter --> Port
+    Adapter --> Storage
+```
 
 Esta carpeta contiene las implementaciones de persistencia para datos de la aplicación.
 
@@ -50,6 +66,18 @@ atomicidad y la política de incompatibilidad.
 directorio permanezca dentro de esa raíz. Los nombres `issue-NNN.md` se asignan
 secuencialmente y se crean con apertura exclusiva (`wx`); las colisiones avanzan
 al siguiente número y nunca sobrescriben un archivo existente.
+
+## 📚 Guías de módulos
+
+- [Catálogo LLM](llm-catalog/README.md)
+- [Issues locales](issues/README.md)
+- [Índice RAG](rag/README.md)
+
+## 🧭 Navegación
+
+- [← Adaptadores](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Índice RAG](rag/README.md)
 
 ## Reglas
 

@@ -1,4 +1,18 @@
-# Shared
+# 🧩 Shared
+
+## 🎯 Objetivo
+
+Consulta esta capa para identificar configuración, errores y utilidades
+transversales reutilizadas por el resto de la aplicación.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    Config["config/"] --> Consumers["Capas consumidoras"]
+    Errors["errors/"] --> Consumers
+    Utils["utils/"] --> Consumers
+```
 
 Esta capa contiene utilidades transversales que pueden ser utilizadas por las demás capas sin introducir dependencias hacia un proveedor concreto.
 
@@ -21,3 +35,15 @@ Esta capa contiene utilidades transversales que pueden ser utilizadas por las de
 - Los errores, códigos, factories, normalización y resúmenes seguros se mantienen
   en [`errors/README.md`](errors/README.md); no se definen errores de producción
   fuera de ese módulo.
+
+## 📚 Módulos
+
+- [Configuración](config/README.md): carga y validación centralizada del entorno.
+- [Errores](errors/README.md): tipos, códigos, normalización y resúmenes seguros.
+- [Utilidades](utils/README.md): helpers técnicos neutrales.
+
+## 🧭 Navegación
+
+- [← Código fuente](../README.md)
+- [↑ README principal](../../README.md)
+- Siguiente: [Configuración](config/README.md)

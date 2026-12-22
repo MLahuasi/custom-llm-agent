@@ -1,4 +1,20 @@
-# Adaptadores de infraestructura
+# 🔌 Adaptadores de infraestructura
+
+## 🎯 Objetivo
+
+Consulta esta guía para entender cómo los adaptadores implementan contratos de
+aplicación y aíslan tecnologías externas.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    Application["Puertos de aplicación"]
+    Adapter["Adaptador de infraestructura"]
+    External["SDK, archivos o persistencia"]
+    Adapter --> Application
+    Adapter --> External
+```
 
 Esta carpeta contiene implementaciones de puertos para sistemas externos.
 
@@ -10,14 +26,17 @@ Esta carpeta contiene implementaciones de puertos para sistemas externos.
   almacenamiento vectorial RAG.
 - [`persistence/rag/README.md`](persistence/rag/README.md): esquema, compatibilidad,
   búsqueda y ciclo de vida del índice RAG.
-- [`persistence/issues/`](persistence/README.md#issues-de-dev-assistant):
+- [`persistence/issues/README.md`](persistence/issues/README.md):
   persistencia local exclusiva y acotada para issues de Dev Assistant.
 - [`tools/README.md`](tools/README.md): estructura de acciones, definiciones,
   bindings y compositores de catálogos LLM.
 - [`tools/actions/filesystem/README.md`](tools/actions/filesystem/README.md):
   acciones de filesystem acotadas por una raíz y límites inyectados.
-- [`rag/`](rag/): lectura del corpus Markdown fijo con contención de symlinks.
-- [`use-case/readfile/`](use-case/readfile/): lector UTF-8 del asset de código
+- [`rag/README.md`](rag/README.md): lectura del corpus Markdown fijo con
+  contención de symlinks.
+- [`filesystem/README.md`](filesystem/README.md): capacidad interna de contención
+  de rutas.
+- [`use-case/readfile/README.md`](use-case/readfile/README.md): lector UTF-8 del asset de código
   fijo que consume el caso de uso Read File.
 
 Cada módulo mantiene aislados los tipos del SDK o de la tecnología externa y
@@ -37,6 +56,12 @@ los fallos sin exponer rutas absolutas.
 corpus inyectado, los ordena por nombre y usa `realpath` para rechazar symlinks
 que escapen de la raíz. Un error de lectura invalida la lectura completa, sin
 devolver una colección parcial.
+
+## 🧭 Navegación
+
+- [← Infraestructura](../README.md)
+- [↑ README principal](../../../README.md)
+- Siguiente: [Adaptadores LLM](llm/README.md)
 
 ## Custom tools de filesystem
 

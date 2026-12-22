@@ -1,6 +1,33 @@
-# Puertos de aplicación
+# 🔌 Puertos de aplicación
+
+## 🎯 Objetivo
+
+Consulta esta guía para identificar los contratos neutrales que conectan los
+casos de uso con la presentación y la infraestructura.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    UseCase["Caso de uso"] --> Port["Puerto neutral"]
+    Adapter["Adaptador"] -. "implementa o consume" .-> Port
+```
 
 Esta carpeta contiene las interfaces que desacoplan los casos de uso de los adaptadores externos.
+
+## 📚 Módulos
+
+- [Contrato LLM](llm/README.md)
+- [Catálogo LLM](llm-catalog/README.md)
+- [RAG](rag/README.md)
+- [Chat](chat/README.md)
+- [Agentic Loop](agentic-loop/README.md) y
+  [Agentic Loop con RAG](agentic-loop-rag/README.md)
+- [Dev Assistant](dev-assistant/README.md) y
+  [Orchestrate LLMs](orchestrate-llms/README.md)
+- [Read File](read-file/README.md), [Simple Call](simple-call/README.md),
+  [Streaming Response](streaming-response/README.md) y
+  [System Prompt](system-prompt/README.md)
 
 ## Contrato LLM
 
@@ -131,3 +158,9 @@ no contienen tipos SQLite ni SDK. `AgenticLoopRagInteractionPort` mantiene fuera
 de aplicación la selección CLI, readline y presentación de fuentes, comandos,
 historial y consumo. Toda conexión, SQL y extracción de filas permanece en
 infraestructura.
+
+## 🧭 Navegación
+
+- [← Aplicación](../README.md)
+- [↑ README principal](../../../README.md)
+- Siguiente: [Servicios](../services/README.md)

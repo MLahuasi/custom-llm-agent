@@ -2,9 +2,9 @@
 
 ## Project status
 
-This repository contains a private Node.js ESM console application written in TypeScript. Its current entrypoint is `src/main.ts`, and the compiled entrypoint is `dist/main.js`.
+This repository contains a private Node.js ESM console application written in TypeScript. Its current entrypoint is `src/main.ts`, and the compiled entrypoint is `dist/main.js`. Read [`ARCHITECTURE.md`](ARCHITECTURE.md) for global dependency boundaries and the technical decision protocol; use the local README guides linked there for module-specific behavior.
 
-The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, centralized error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with the approved Chat, Agentic Loop with tools, Agentic Loop with RAG, Simple Call, System Prompt, Streaming Response and Read File use cases plus provisional options.
+The project provides the bootstrap, the hexagonal/DDD directory structure, environment utilities, centralized error handling, provider-neutral LLM ports, provider adapters, the versioned LLM catalog persisted in SQLite, application services for guardrails, LLM selection, in-memory LLM usage control and reusable conversations, and a CLI menu with Security/Guardrails, Simple Call, System Prompt, Streaming Response, Read File, Chat, Agentic Loop with tools, Agentic Loop with RAG, Orchestrate LLMs, Dev Assistant, and catalog maintenance.
 
 ## Runtime and package manager
 
@@ -70,7 +70,7 @@ Read `ARCHITECTURE.md` before changing boundaries, dependencies, providers, pers
 - Guardrails is heuristic and does not replace complete security policies, authentication, authorization, secret detection, or specialized moderation. Read [`src/application/services/security/README.md`](src/application/services/security/README.md) for its scope and composition rules.
 - Keep `validatePrompt`, `writeGuardrailResult`, and `preview` in the reusable security module. Presentation code must not expose complete user prompts, regexes, credentials, or internal exception details.
 - `LlmUsageTrackerService` must preserve unknown costs as `null`, not zero, and must freeze catalog prices in each in-memory usage record.
-- RAG configuration is validated only when the RAG command or option 8 is used; unrelated menu cases remain usable without OpenAI credentials or a compatible vector index.
+- RAG configuration is validated only when the RAG command, menu option 8 (Agentic Loop with RAG), or menu option 10 (Dev Assistant) is used; unrelated menu cases remain usable without OpenAI credentials or a compatible vector index.
 - The RAG corpus is fixed at `data/rag/sample_docs/`, with only top-level `.md` files. Resolve its location and relative `RAG_DB_PATH` from the stable project root, never from `process.cwd()`; do not introduce `RAG_DOCS_PATH` or recursive ingestion.
 - Use only `text-embedding-3-small` with 1536 dimensions. Keep `RAG_DB_PATH`, `RAG_TOP_K`, `RAG_SEPARATOR`, `RAG_EXTENSION`, `RAG_TARGET_CHUNK_SIZE` and `RAG_CHUNK_SIZE_TOLERANCE` documented in `.env.template`; preserve the separate RAG and LLM catalog databases.
 - `/ingest` and `npm run ingest` must invoke the same `IngestRagUseCase`. Read and chunk the entire corpus, generate and validate all embeddings before requesting atomic full-index replacement; empty input or an earlier failure must preserve the previous index. Never hold an SQLite transaction open during provider calls.

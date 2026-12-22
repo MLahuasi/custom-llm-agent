@@ -1,10 +1,26 @@
 # Dev Assistant
 
-`11. Dev Assistant` agrupa cuatro escenarios de una sola tarea: exploración de
+## 🎯 Objetivo
+
+La opción vigente `10. Dev Assistant` agrupa cuatro escenarios de una sola tarea: exploración de
 código, búsqueda documental, investigación multi-tool y registro de issues. Cada
 escenario selecciona su propio modelo de chat, valida la pregunta con Guardrails,
 crea una conversación nueva y transmite la respuesta en streaming. No comparte
 historial entre escenarios.
+
+## Flujo de sesión
+
+```mermaid
+flowchart TD
+    Entry[Entrar a opción 10] --> Config[Validar RAG y seleccionar embeddings]
+    Config --> Index[Abrir índice RAG compartido]
+    Index --> Scenario[Elegir escenario]
+    Scenario --> Guardrails[Validar pregunta]
+    Guardrails --> Tools[Ejecutar tools permitidas]
+    Tools --> Answer[Transmitir respuesta y métricas]
+    Answer --> Scenario
+    Scenario -->|salir| Close[Cerrar índice]
+```
 
 ## Entrada y sesión RAG
 
@@ -17,8 +33,8 @@ tracker. Dev Assistant tiene un limiter propio de 40 llamadas LLM por la ventana
 compartida de `LLM_USAGE_WINDOW_MS`; cubre chat, búsqueda/ingesta de embeddings y
 no modifica el presupuesto global de los demás casos de uso.
 
-```text
-11. Dev Assistant
+```txt
+10. Dev Assistant
   ├─ seleccionar embeddings
   ├─ abrir el índice RAG compartido
   └─ submenú
@@ -33,7 +49,7 @@ no modifica el presupuesto global de los demás casos de uso.
 Si el índice está vacío, solo se ofrecen ingesta y retorno. La ingesta usa el caso
 compartido y reemplaza el índice de forma atómica; un fallo conserva el contenido
 anterior. Al salir o ante un fallo, se cierra la conexión al índice. La
-configuración y las credenciales RAG se validan al entrar a las opciones 8 u 11,
+configuración y las credenciales RAG se validan al entrar a las opciones 8 o 10,
 no durante el arranque del menú.
 
 <a id="indice-de-ejemplos"></a>
@@ -53,13 +69,18 @@ para el modelo seleccionado y ejecuta una tarea independiente.
 | Registro de issues | Analiza un hallazgo y propone un issue local. |
 
 Las rutas que el modelo pasa a las tools son relativas a la raíz `src/`; usa
-`shared/config/environment.ts`, no `src/shared/config/environment.ts`. Las salidas
-completas observadas en consola y sus diagramas Mermaid están en `examples/`:
+`shared/config/environment.ts`, no `src/shared/config/environment.ts`.
 
-- [Exploración de código](examples/code-exploration.md)
-- [Búsqueda en documentación](examples/documentation-search.md)
-- [Tarea multi-tool](examples/multi-tool-task.md)
-- [Registro de issues](examples/issue-recording.md)
+## ▶️ Ejemplo de ejecución
+
+Cada README de escenario contiene la transcripción real de ese subcaso, incluida
+su cabecera, las opciones seleccionadas, el prompt y la salida observada. Consulta
+el escenario que quieras revisar:
+
+- [Exploración de código](examples/code-exploration.md#caso-exploracion-codigo)
+- [Búsqueda en documentación](examples/documentation-search.md#caso-busqueda-documentacion)
+- [Tarea multi-tool](examples/multi-tool-task.md#caso-tarea-multi-tool)
+- [Registro de issues](examples/issue-recording.md#caso-registro-issues)
 
 Cada escenario recibe las mismas seis tools:
 
@@ -108,3 +129,17 @@ métricas por llamada solo después de completar el escenario.
 
 La especificación funcional es
 [`specs/26-caso-de-uso-dev-assistant.md`](../../../../specs/26-caso-de-uso-dev-assistant.md).
+
+## ⚙️ Decisiones técnicas
+
+- Componer las seis tools explícitamente: cuatro filesystem de solo lectura,
+  `search_docs` y `create_issue`.
+- Reutilizar el índice RAG, validar consultas y limitar el filesystem a `src/`.
+- Exigir confirmación para persistir issues y no habilitar edición arbitraria,
+  comandos ni red.
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Ingesta RAG](../ingest-rag/README.md) (operación auxiliar)

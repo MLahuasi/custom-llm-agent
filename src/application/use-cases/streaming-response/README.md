@@ -1,12 +1,12 @@
 # Streaming Response
 
-[← Volver al README principal](../../../../README.md)
+## 🎯 Objetivo
 
 La opción `4. Streaming Response` solicita una pregunta técnica y transmite una
 respuesta incremental bajo `agente:`. No usa tools ni presupone acceso a archivos.
 El caso está orientado a mostrar la experiencia de streaming.
 
-## Cómo funciona
+## 📝 Descripción y flujo
 
 Después de seleccionar el modelo, la pregunta se valida con Guardrails. Si pasa,
 el caso crea el cliente y realiza exactamente una llamada `stream()` con el prompt
@@ -27,9 +27,9 @@ flowchart TD
     I -->|métricas de llamada| U
 ```
 
-## Ejemplo de ejecución
+## ▶️ Ejemplo de ejecución
 
-```text
+```txt
 --------------------------------------------------
 ╔══════════════════╗
 ║        IA Agents         ║
@@ -117,3 +117,16 @@ En resumen, TypeScript proporciona una combinación de las ventajas de JavaScrip
 
 > Las comparaciones técnicas son texto generado por el modelo y pueden simplificar
 > diferencias; evalúalas según los requisitos concretos del proyecto.
+
+## ⚙️ Decisiones técnicas
+
+- Validar la pregunta antes de crear el cliente.
+- Ejecutar exactamente una llamada `stream()` sin historial ni tools.
+- Escribir cada chunk una sola vez y conservar la salida parcial si el proveedor
+  falla después de iniciar el stream.
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Read File](../read-file/README.md)

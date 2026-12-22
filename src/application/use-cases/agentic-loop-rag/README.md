@@ -1,5 +1,7 @@
 # Agentic Loop with RAG
 
+## 🎯 Objetivo
+
 La opción `8. Agentic Loop with RAG` permite consultar semánticamente el corpus
 Markdown local y responder en streaming con citas de archivo y sección. Usa OpenAI
 para embeddings y permite elegir cualquier modelo de chat disponible entre los
@@ -32,15 +34,15 @@ proyecto, no desde `process.cwd()`.
 
 ## Variables RAG
 
-| Variable | Predeterminado | Restricción |
-| --- | --- | --- |
-| `OPENAI_EMBEDDING_MODEL` | `text-embedding-3-small` | Valor predeterminado de `npm run ingest`; la sesión interactiva consulta el catálogo y permite elegir un modelo OpenAI activo de tipo `embedding`. |
-| `RAG_DB_PATH` | `data/rag/rag-vectors.sqlite` | Archivo SQLite local no versionado. |
-| `RAG_TOP_K` | `5` | Entero positivo de resultados máximos. |
-| `RAG_SEPARATOR` | `##` | Único separador de sección aceptado. |
-| `RAG_EXTENSION` | `.md` | Única extensión aceptada. |
-| `RAG_TARGET_CHUNK_SIZE` | `2000` | Caracteres por fragmento objetivo. |
-| `RAG_CHUNK_SIZE_TOLERANCE` | `0.1` | Valor entre `0` y `1`. |
+| Variable                   | Predeterminado                | Restricción                                                                                                                                        |
+| -------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENAI_EMBEDDING_MODEL`   | `text-embedding-3-small`      | Valor predeterminado de `npm run ingest`; la sesión interactiva consulta el catálogo y permite elegir un modelo OpenAI activo de tipo `embedding`. |
+| `RAG_DB_PATH`              | `data/rag/rag-vectors.sqlite` | Archivo SQLite local no versionado.                                                                                                                |
+| `RAG_TOP_K`                | `5`                           | Entero positivo de resultados máximos.                                                                                                             |
+| `RAG_SEPARATOR`            | `##`                          | Único separador de sección aceptado.                                                                                                               |
+| `RAG_EXTENSION`            | `.md`                         | Única extensión aceptada.                                                                                                                          |
+| `RAG_TARGET_CHUNK_SIZE`    | `2000`                        | Caracteres por fragmento objetivo.                                                                                                                 |
+| `RAG_CHUNK_SIZE_TOLERANCE` | `0.1`                         | Valor entre `0` y `1`.                                                                                                                             |
 
 Se valida esta configuración al entrar en RAG. Los demás casos de uso no abren el
 índice ni requieren configuración RAG. La opción 8 crea y cierra el adaptador
@@ -108,15 +110,15 @@ transmitidos permanecen visibles, pero un turno fallido no se confirma.
 
 ## Comandos
 
-| Comando | Efecto |
-| --- | --- |
-| `/ingest` | Reconstruye el índice fijo con el mismo caso de uso del CLI independiente. |
-| `/ingest <argumentos>` | Muestra `Uso: /ingest`; no ejecuta la ingesta. |
-| `/clear` | Limpia solo historial y estadísticas locales de la conversación. |
-| `/stats` | Presenta estadísticas conversacionales, no totales globales. |
-| `/usage` | Muestra consumo global; incluye embeddings y llamadas de chat. |
-| `/history` | Muestra únicamente preguntas sanitizadas y respuestas confirmadas. |
-| `/exit`, `/salida` | Muestra el resumen y regresa al menú. |
+| Comando                | Efecto                                                                     |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `/ingest`              | Reconstruye el índice fijo con el mismo caso de uso del CLI independiente. |
+| `/ingest <argumentos>` | Muestra `Uso: /ingest`; no ejecuta la ingesta.                             |
+| `/clear`               | Limpia solo historial y estadísticas locales de la conversación.           |
+| `/stats`               | Presenta estadísticas conversacionales, no totales globales.               |
+| `/usage`               | Muestra consumo global; incluye embeddings y llamadas de chat.             |
+| `/history`             | Muestra únicamente preguntas sanitizadas y respuestas confirmadas.         |
+| `/exit`, `/salida`     | Muestra el resumen y regresa al menú.                                      |
 
 Los comandos se reconocen exactamente en minúsculas después de `trim`; los
 comandos desconocidos muestran ayuda y no llaman a Guardrails ni al modelo.
@@ -138,12 +140,12 @@ conversación.
 - El consumo de embeddings no se revierte si una etapa posterior falla; no hay
   reintentos automáticos.
 
-## Ejemplo completo de ejecución
+## ▶️ Ejemplo de ejecución
 
-Transcripción de una ejecución proporcionada por el usuario con el corpus de
-muestra. Las respuestas, fuentes y métricas pueden variar entre ejecuciones:
+La siguiente salida corresponde a una ejecución real; se conserva el texto y las
+opciones seleccionadas.
 
-```text
+```txt
 --------------------------------------------------
 ╔═══════════════════════╗
 ║ Agentic Loop with RAG ║
@@ -195,163 +197,128 @@ Comandos:
 /history: muestra el historial confirmado
 /exit: regresa al menú ('/salida' también).
 
-yo: explica tu funcionalidad
-
-El índice RAG está vacío. Ejecuta /ingest o npm run ingest para indexar la documentación.
 yo: /ingest
 
-Ingesta RAG completada: 3 documentos, 29 fragmentos indexados.
-yo: explica tu funcionalidad
+Ingesta RAG completada: 3 documentos, 30 fragmentos indexados.
+yo: De que se trata el proyecto?
 
 Fuentes consultadas:
-  • README.md — Features principales
+  • api-reference.md — Proyectos
+  • README.md — Contribución
   • README.md — Estructura del proyecto
   • api-reference.md — Tareas
-  • README.md — Licencia
-  • README.md — Soporte
-
-agente: No tengo esa información en la documentación disponible
-
-Comandos: /ingest  /clear  /stats  /usage  /history  /exit
-
-yo: de que se trata la aplicación?
-
-Fuentes consultadas:
-  • README.md — Soporte
-  • README.md — Licencia
   • README.md — Features principales
-  • README.md — Sin sección
-  • getting-started.md — Quick Start — 5 minutos
 
-agente: TaskFlow es una API REST para integrar en aplicaciones la gestión de tareas y proyectos en equipo. Incluye funciones para organizar tareas, colaborar y recibir notificaciones. (README.md, «Sin sección» y «Features principales»)
+agente: TaskFlow es una API para gestionar tareas y proyectos, colaborar mediante asignaciones, comentarios y notificaciones, e integrarse con sistemas externos mediante webhooks. 【README.md, «Features principales»】
 
 Comandos: /ingest  /clear  /stats  /usage  /history  /exit
 
-yo: como se manejan los keys?
+yo: Cual es su stack?
 
 Fuentes consultadas:
-  • README.md — Licencia
-  • getting-started.md — Quick Start — 5 minutos
-  • api-reference.md — Autenticación
+  • README.md — Tech Stack
   • README.md — Variables de entorno
-  • getting-started.md — Preguntas Frecuentes (FAQ)
+  • README.md — Requisitos previos
+  • README.md — Estructura del proyecto
+  • README.md — Features principales
 
-agente: Para crear una API Key, inicia sesión, ve a **Settings → API Keys** y selecciona **“Crear nueva API Key”**. Guárdala en un lugar seguro: no se volverá a mostrar. *(getting-started.md, «Quick Start — 5 minutos»)*
+agente: El stack de TaskFlow incluye:
 
-Para los endpoints protegidos, la documentación indica que se autentican con un token JWT en el encabezado `Authorization: Bearer …`. *(api-reference.md, «Autenticación»)*
+- **Runtime:** Node.js v24.18.0 LTS; **framework:** Express 4.x.
+- **Base de datos:** PostgreSQL 15 con pg_vector; **caché:** Redis 7.
+- **Autenticación:** JWT (RS256) y refresh tokens.
+- **Documentación de API:** OpenAPI 3.1; **pruebas:** Jest y Supertest.
+- **CI/CD:** GitHub Actions.
 
-Comandos: /ingest  /clear  /stats  /usage  /history  /exit
-
-yo: Que variables de entorno estan definidas?
-
-Fuentes consultadas:
-  • README.md — Variables de entorno
-  • README.md — Licencia
-  • README.md — Scripts disponibles
-  • README.md — Correr en producción
-  • README.md — Contribución
-
-agente: En `README.md`, sección **«Variables de entorno»**, están definidas:
-
-`NODE_ENV`, `PORT`, `DATABASE_URL`, `REDIS_URL`, `JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_KEY_PATH`, `JWT_ACCESS_TOKEN_EXPIRY`, `JWT_REFRESH_TOKEN_EXPIRY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `FROM_EMAIL`, `WEBHOOK_SECRET`, `RATE_LIMIT_WINDOW_MS` y `RATE_LIMIT_MAX_REQUESTS`.
+【README.md, «Tech Stack»】
 
 Comandos: /ingest  /clear  /stats  /usage  /history  /exit
 
 yo: /stats
 
 📊 Estadísticas de la conversación
-   • Turnos: 4
-   • Requests físicos: 4
-   • Tokens entrada: 5704
-   • Tokens salida: 490
-   • Contexto estimado: 480 tokens
+   • Turnos: 2
+   • Requests físicos: 2
+   • Tokens entrada: 2530
+   • Tokens salida: 158
+   • Contexto estimado: 343 tokens
    • Tools último turno: 0
    • Nombres de tools: ninguna
 
 yo: /usage
 
 📊 Requests
-   • Requests sesión: 9
-   • Requests últimos 10m: 9
-   • Requests disponibles: 11
+   • Requests sesión: 5
+   • Requests últimos 10m: 5
+   • Requests disponibles: 15
 
 🧠 Consumo acumulado
-   • Tokens entrada: 12277
-   • Tokens salida: 490
-   • Tokens totales: 12767
+   • Tokens entrada: 9117
+   • Tokens salida: 158
+   • Tokens totales: 9275
 
 💰 Costo estimado
-   • Total sesión: $0.000947 USD
+   • Total sesión: $0.000464 USD
 
 🤖 Consumo por modelo
    • openai / text-embedding-3-small
-     Requests sesión: 5
-     Tokens: 6573 entrada / 0 salida
-     Costo: $0.000131 USD
+     Requests sesión: 3
+     Tokens: 6587 entrada / 0 salida
+     Costo: $0.000132 USD
    • openai / gpt-6-luna
-     Requests sesión: 4
-     Tokens: 5704 entrada / 490 salida
-     Costo: $0.000815 USD
+     Requests sesión: 2
+     Tokens: 2530 entrada / 158 salida
+     Costo: $0.000332 USD
 
 yo: /history
 
 Historial confirmado
 
 yo:
-explica tu funcionalidad
+De que se trata el proyecto?
 
 agente:
-No tengo esa información en la documentación disponible
+TaskFlow es una API para gestionar tareas y proyectos, colaborar mediante asignaciones, comentarios y notificaciones, e integrarse con sistemas externos mediante webhooks. 【README.md, «Features principales»】
 
 yo:
-de que se trata la aplicación?
+Cual es su stack?
 
 agente:
-TaskFlow es una API REST para integrar en aplicaciones la gestión de tareas y proyectos en equipo. Incluye funciones para organizar tareas, colaborar y recibir notificaciones. (README.md, «Sin sección» y «Features principales»)
+El stack de TaskFlow incluye: - **Runtime:** Node.js v24.18.0 LTS; **framework:** Express 4.x. - **Base de datos:** PostgreSQL 15 con pg_vector; **caché:** Redis 7. - **Autenticación:** JWT (RS256) y refresh tokens. - **Documentación de API:** OpenAPI 3.1; **pruebas:** Jest y Supertest. - **CI/CD:** GitHub Actions. 【README.md, «Tech Stack»】
 
-yo:
-como se manejan los keys?
+yo: /clear
 
-agente:
-Para crear una API Key, inicia sesión, ve a **Settings → API Keys** y selecciona **“Crear nueva API Key”**. Guárdala en un lugar seguro: no se volverá a mostrar. *(getting-started.md, «Quick Start — 5 minutos»)* Para los endpoints protegidos, la documentación indica que se autentican con un token JWT en el encabezado `Authorization: Bearer …`. *(api-reference.md, «Autenticación»)*
-
-yo:
-Que variables de entorno estan definidas?
-
-agente:
-En `README.md`, sección **«Variables de entorno»**, están definidas: `NODE_ENV`, `PORT`, `DATABASE_URL`, `REDIS_URL`, `JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_KEY_PATH`, `JWT_ACCESS_TOKEN_EXPIRY`, `JWT_REFRESH_TOKEN_EXPIRY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `FROM_EMAIL`, `WEBHOOK_SECRET`, `RATE_LIMIT_WINDOW_MS` y `RATE_LIMIT_MAX_REQUESTS`.
-
+La conversación y sus estadísticas fueron limpiadas.
 yo: /exit
 
 Resumen de la conversación
-   • Turnos: 4
-   • Tokens entrada: 5704
-   • Tokens salida: 490
+   • Turnos: 0
+   • Tokens entrada: 0
+   • Tokens salida: 0
 
 
 📊 Requests
-   • Requests sesión: 9
-   • Requests últimos 10m: 9
-   • Requests disponibles: 11
+   • Requests sesión: 5
+   • Requests últimos 10m: 5
+   • Requests disponibles: 15
 
 🧠 Consumo acumulado
-   • Tokens entrada: 12277
-   • Tokens salida: 490
-   • Tokens totales: 12767
+   • Tokens entrada: 9117
+   • Tokens salida: 158
+   • Tokens totales: 9275
 
 💰 Costo estimado
-   • Total sesión: $0.000947 USD
+   • Total sesión: $0.000464 USD
 
 🤖 Consumo por modelo
    • openai / text-embedding-3-small
-     Requests sesión: 5
-     Tokens: 6573 entrada / 0 salida
-     Costo: $0.000131 USD
+     Requests sesión: 3
+     Tokens: 6587 entrada / 0 salida
+     Costo: $0.000132 USD
    • openai / gpt-6-luna
-     Requests sesión: 4
-     Tokens: 5704 entrada / 490 salida
-     Costo: $0.000815 USD
-
+     Requests sesión: 2
+     Tokens: 2530 entrada / 158 salida
+     Costo: $0.000332 USD
 ```
 
 ## Componentes
@@ -365,3 +332,18 @@ Resumen de la conversación
 La persistencia RAG y la ingesta se documentan en
 [`ingest-rag/README.md`](../ingest-rag/README.md) y
 [`src/infrastructure/adapters/persistence/rag/README.md`](../../../infrastructure/adapters/persistence/rag/README.md).
+
+## ⚙️ Decisiones técnicas
+
+- Validar Guardrails y comprobar el índice antes de generar el embedding de
+  consulta.
+- Añadir fragmentos recuperados solo a la petición actual; no confirmarlos en el
+  historial ni exponer tools.
+- Conservar el índice previo ante ingesta vacía o fallida y cerrar explícitamente
+  la conexión SQLite.
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Orchestrate LLMs](../orchestrate-llms/README.md) (opción 9)

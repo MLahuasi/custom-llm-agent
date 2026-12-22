@@ -4,10 +4,11 @@
 
 [← Anterior: exploración de código](code-exploration.md#caso-exploracion-codigo) ·
 [Volver al índice](../README.md#indice-de-ejemplos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: tarea multi-tool →](multi-tool-task.md#caso-tarea-multi-tool)
 
-Transcript de una consulta sobre `RAG_TOP_K` con Groq
-`openai/gpt-oss-safeguard-20b`. Las respuestas y métricas pueden variar.
+Transcripción de la opción **2. Búsqueda en documentación**, ejecutada con OpenAI
+`gpt-6-luna`. La pregunta consulta de qué trata el proyecto y devuelve fuentes.
 
 ## Cómo funciona
 
@@ -31,43 +32,93 @@ flowchart TD
     I --> J[Volver al submenú]
 ```
 
-## Transcript
+## ▶️ Ejemplo de ejecución
 
-````text
-yo: Busca RAG_TOP_K en la documentación. Devuelve su valor predeterminado y la fuente. Usa top_k=1.
-agente: **Valor predeterminado de `RAG_TOP_K`**
+```txt
+--------------------------------------------------
+╔═══════════════╗
+║ Dev Assistant ║
+╚═══════════════╝
 
-- **Valor**: `5`  
-- **Fuente**: `shared/config/environment.ts`
 
-> ```
-> export const DEFAULT_RAG_TOP_K = 5;
-> ```
+🧰 Asistente de desarrollo con exploración de código, documentación e issues locales.
 
-Esta constante define el número máximo de fragmentos que se recuperan cuando se realiza una búsqueda de RAG (Retrieval-Augmented Generation). La documentación del caso de uso también confirma que el valor predeterminado es 5 (ver la tabla en `application/use-cases/agentic-loop-rag/README.md`).
-Herramientas utilizadas: search_docs, search_file_content
+Selecciona un proveedor (embedding):
+
+1. openai
+0. Cancelar
+
+Opción: 1
+
+Selecciona un modelo (embedding):
+
+1. text-embedding-3-small — entrada: $0.020000/M tokens, salida: $0.000000/M tokens, tool_calling=no
+2. text-embedding-3-large — entrada: $0.130000/M tokens, salida: $0.000000/M tokens, tool_calling=no
+0. Cancelar
+
+Opción: 1
+
+Dev Assistant
+────────────────────────────────────────
+1. Exploración de código
+2. Búsqueda en documentación
+3. Tarea multi-tool
+4. Registro de issues
+5. Ingestar documentación
+6. Volver
+Selecciona una opción: 2
+
+╔══════════════════════════════╗
+║ 2. Búsqueda en documentación ║
+╚══════════════════════════════╝
+Consulta documentación local indexada y responde con fuentes.
+
+Selecciona un proveedor:
+
+1. anthropic
+2. gemini
+3. groq
+4. ollama
+5. openai
+0. Cancelar
+
+Opción: 5
+
+Selecciona un modelo:
+
+1. gpt-6-luna — entrada: $0.100000/M tokens, salida: $0.500000/M tokens, tool_calling=yes
+2. gpt-5.6-luna — entrada: $0.200000/M tokens, salida: $1.200000/M tokens, tool_calling=yes
+0. Cancelar
+
+Opción: 1
+yo: de que se trata el proyecto?
+agente: El proyecto es **TaskFlow API**, una API para gestionar tareas y proyectos. Permite crear y organizar tareas con prioridades, fechas límite, etiquetas y estados; agruparlas en proyectos con miembros y permisos; y colaborar asignando tareas, comentando y recibiendo notificaciones en tiempo real. También ofrece webhooks y SDKs para JavaScript/TypeScript y Python.
+
+**Fuentes:** `README.md`, sección «Features principales»; `api-reference.md`, secciones «Proyectos» y «Tareas».
+Herramientas utilizadas: search_docs
 
 📊 Estadísticas de la conversación
    • Turnos: 1
-   • Requests físicos: 3
-   • Tokens entrada: 3058
-   • Tokens salida: 314
-   • Contexto estimado: 277 tokens
-   • Tools último turno: 2
-   • Nombres de tools: search_docs, search_file_content
+   • Requests físicos: 2
+   • Tokens entrada: 3310
+   • Tokens salida: 148
+   • Contexto estimado: 267 tokens
+   • Tools último turno: 1
+   • Nombres de tools: search_docs
 
 --------------------------------------------------
-🧾 Tokens Entrada: 3058
-🧾 Tokens Salida: 314
-🏢 Proveedor: groq
-🤖 Modelo: openai/gpt-oss-safeguard-20b
-📡 Requests físicos: 3
+🧾 Tokens Entrada: 3310
+🧾 Tokens Salida: 148
+🏢 Proveedor: openai
+🤖 Modelo: gpt-6-luna
+📡 Requests físicos: 2
 --------------------------------------------------
-````
+```
 
 `top_k=1` reduce fragmentos recuperados, pero no garantiza una solicitud pequeña:
 también cuentan instrucciones y contexto enviados al modelo.
 
 [← Anterior: exploración de código](code-exploration.md#caso-exploracion-codigo) ·
 [Volver al índice](../README.md#indice-de-ejemplos) ·
+[README principal](../../../../../README.md) ·
 [Siguiente: tarea multi-tool →](multi-tool-task.md#caso-tarea-multi-tool)

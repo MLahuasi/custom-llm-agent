@@ -1,4 +1,19 @@
-# Errores centralizados
+# 🚨 Errores centralizados
+
+## 🎯 Objetivo
+
+Usa este módulo como única ubicación de producción para crear, normalizar y
+presentar errores de aplicación de forma segura.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    Failure["Fallo interno o externo"] --> Factory["Factory por responsabilidad"]
+    Factory --> AppError["AppError con código estable"]
+    AppError --> Summary["Resumen seguro"]
+    AppError --> Handler["handleError()"]
+```
 
 Este módulo es la única ubicación de producción para definir y construir errores
 de aplicación, mantener códigos estables, normalizar fallos externos y producir
@@ -62,3 +77,9 @@ arquitectónicas. Las pruebas de regresión en `tests/shared/utils/` verifican e
 registro y los resúmenes seguros. Las comprobaciones de arquitectura rechazan
 construcción explícita de errores de producción fuera de este módulo y el regreso
 de la ruta legacy `src/shared/utils/errors/`.
+
+## 🧭 Navegación
+
+- [← Shared](../README.md)
+- [↑ README principal](../../../README.md)
+- Siguiente: [Utilidades compartidas](../utils/README.md)

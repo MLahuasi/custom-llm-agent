@@ -1,12 +1,12 @@
 # System Prompt
 
-[← Volver al README principal](../../../../README.md)
+## 🎯 Objetivo
 
 La opción `3. System Prompt` selecciona proveedor/modelo y envía código fijo con
 `CODE_REVIEWER_PROMPT`. Presenta el código una vez y después la respuesta completa;
 el prompt de sistema no se imprime.
 
-## Cómo funciona
+## 📝 Descripción y flujo
 
 El caso de uso solicita la selección del modelo y valida con Guardrails el prompt
 fijo de revisión antes de crear el cliente. Luego realiza una sola llamada al LLM,
@@ -26,9 +26,9 @@ flowchart TD
     I -->|respuesta y métricas| U
 ```
 
-## Ejemplo de ejecución
+## ▶️ Ejemplo de ejecución
 
-````text
+````txt
 --------------------------------------------------
 ╔══════════════════╗
 ║        IA Agents         ║
@@ -109,3 +109,16 @@ Resumen: El código es ligeramente inseguro debido a la inyección SQL en la fun
 ````
 
 La respuesta es una salida observada del modelo, no una auditoría validada.
+
+## ⚙️ Decisiones técnicas
+
+- Validar el prompt fijo con Guardrails antes de crear el cliente.
+- Enviar `CODE_REVIEWER_PROMPT` en la solicitud; no configurarlo como valor
+  predeterminado del cliente.
+- Ejecutar una llamada sin historial ni tools y no imprimir el prompt de sistema.
+
+## 🧭 Navegación
+
+- [← Casos de uso](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Streaming Response](../streaming-response/README.md)

@@ -1,4 +1,18 @@
-# Custom tools de filesystem
+# 📁 Custom tools de filesystem
+
+## 🎯 Objetivo
+
+Consulta este módulo para conocer las acciones read-only que permiten explorar
+archivos bajo una raíz configurada.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    Binding["Binding de filesystem"] --> Action["Acción tipada"]
+    Action --> Context["Contexto y límites seguros"]
+    Context --> Root["Raíz de proyecto"]
+```
 
 El adaptador compone cuatro tools read-only:
 
@@ -64,3 +78,9 @@ con la raíz absoluta `src/` relativa al módulo ESM de entrada, no al directori
 actual del proceso, y usa los límites de 1 MiB, 100 coincidencias, 1000 entradas
 y 2 líneas de contexto. La opción 7 inyecta ese registro al caso de uso; Chat no
 recibe herramientas.
+
+## 🧭 Navegación
+
+- [← Acciones de tools](../README.md)
+- [↑ README principal](../../../../../../README.md)
+- Siguiente: [Definiciones filesystem](../../definitions/README.md)

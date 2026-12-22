@@ -1,4 +1,37 @@
-# Adaptador OpenAI
+# 🔷 Adaptador OpenAI
+
+## 🎯 Objetivo
+
+Consulta esta guía para conocer el adaptador de chat y embeddings OpenAI y sus
+contratos neutrales.
+
+## 🏗️ Arquitectura
+
+```mermaid
+sequenceDiagram
+    participant UC as Caso de uso
+    participant Client as OpenAiClient
+    participant Limiter as Limiter y tracker
+    participant SDK as SDK OpenAI
+    participant Policy as executeToolCalls
+    participant Tool as Executor inyectado
+    UC->>Client: ask(request) o stream(request)
+    Client->>Client: Mapear historial a ResponseInput e instructions
+    Client->>Limiter: Consumir presupuesto antes de llamada física
+    Client->>SDK: Responses API
+    SDK-->>Client: Texto / function calls
+    loop Mientras existan function calls y los límites lo permitan
+        Client->>Policy: Calls y definitions neutrales
+        Policy->>Tool: Despachar llamadas válidas
+        Tool-->>Policy: Resultados en orden original
+        Policy-->>Client: Resultados asociados por call_id
+        Client->>Limiter: Consumir presupuesto de la siguiente request
+        Client->>SDK: Continuar con output items y resultados
+        SDK-->>Client: Siguiente respuesta
+    end
+    Client->>Limiter: Registrar uso agregado al finalizar
+    Client-->>UC: LlmResponse; stream emite response.output_text.delta
+```
 
 `OpenAiClient` implementa `LlmClient` y `EmbeddingClient` mediante una instancia
 configurada de `OpenAI` inyectada por constructor:
@@ -18,10 +51,11 @@ sobrescribir el límite de chat por operación y `maxTokensTools` controla las
 iteraciones con function calls. El quinto argumento permite inyectar limiter y
 tracker.
 
-Composition roots that need embeddings without chat use
-`createOpenAiEmbeddingClient({ apiKey, embeddingModel, dependencies })`. This
-infrastructure factory constructs the SDK and returns only the neutral
-`EmbeddingClient` port, so application entrypoints do not import `openai`.
+Los puntos de composición que necesitan embeddings sin chat usan
+`createOpenAiEmbeddingClient({ apiKey, embeddingModel, dependencies })`. Esta
+fábrica de infraestructura construye el SDK y devuelve únicamente el puerto
+neutral `EmbeddingClient`, por lo que los puntos de entrada de aplicación no
+importan `openai`.
 
 ## Chat
 
@@ -37,6 +71,26 @@ infrastructure factory constructs the SDK and returns only the neutral
   métrica agregada en el tracker.
 
 ## Embeddings
+
+El flujo de embeddings es independiente del ciclo de chat/tools:
+
+```mermaid
+sequenceDiagram
+    participant UseCase as Caso de uso
+    participant Factory as Fábrica de embeddings
+    participant Client as EmbeddingClient
+    participant Limiter as Limiter y tracker
+    participant SDK as SDK OpenAI
+    UseCase->>Factory: Configuración y dependencias
+    Factory-->>UseCase: Puerto neutral EmbeddingClient
+    UseCase->>Client: generateEmbedding(s)(textos)
+    Client->>Client: Validar textos y modelo configurado
+    Client->>Limiter: Consumir una request
+    Client->>SDK: Solicitar embeddings
+    SDK-->>Client: Vectores y uso de tokens
+    Client->>Limiter: Registrar tokens de entrada
+    Client-->>UseCase: number[] / number[][]
+```
 
 - `generateEmbedding` genera un vector para un texto.
 - `generateEmbeddings` conserva el orden original mediante el índice devuelto por
@@ -62,3 +116,9 @@ con la excepción original y el último evento Responses recibido. Fuera de ese
 ambiente no se imprime esta traza.
 
 Las pruebas usan un SDK simulado y no realizan llamadas de red.
+
+## 🧭 Navegación
+
+- [← Adaptadores LLM](../README.md)
+- [↑ README principal](../../../../../README.md)
+- Anterior: [Ollama](../ollama/README.md)

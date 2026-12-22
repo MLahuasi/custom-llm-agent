@@ -1,4 +1,37 @@
-# Adaptador Anthropic
+# 🟣 Adaptador Anthropic
+
+## 🎯 Objetivo
+
+Consulta esta guía para entender la implementación Anthropic del contrato LLM
+neutral.
+
+## 🏗️ Arquitectura
+
+```mermaid
+sequenceDiagram
+    participant UC as Caso de uso
+    participant Client as AnthropicClient
+    participant Limiter as Limiter y tracker
+    participant SDK as SDK Anthropic
+    participant Policy as executeToolCalls
+    participant Tool as Executor inyectado
+    UC->>Client: ask(request) o stream(request)
+    Client->>Client: Mapear historial, system y tools
+    Client->>Limiter: Consumir presupuesto antes de llamada física
+    Client->>SDK: messages.create o messages.stream
+    SDK-->>Client: Bloques de texto / tool_use
+    loop Mientras existan tool_use y los límites lo permitan
+        Client->>Policy: Calls y definitions neutrales
+        Policy->>Tool: Despachar llamadas válidas
+        Tool-->>Policy: Resultados en orden original
+        Policy-->>Client: Resultados seguros
+        Client->>Limiter: Consumir presupuesto de la siguiente llamada
+        Client->>SDK: Continuar con assistant blocks y tool_result
+        SDK-->>Client: Siguiente respuesta
+    end
+    Client->>Limiter: Registrar uso agregado al finalizar
+    Client-->>UC: LlmResponse; stream emite chunks por onChunk
+```
 
 `AnthropicClient` implementa `LlmClient` mediante inyección por constructor:
 
@@ -33,3 +66,9 @@ no se exponen al modelo ni al consumidor. La normalización reutiliza
 [`src/shared/errors/`](../../../../shared/errors/README.md).
 
 Las pruebas del adaptador usan un SDK simulado y no realizan llamadas de red.
+
+## 🧭 Navegación
+
+- [← Adaptadores LLM](../README.md)
+- [↑ README principal](../../../../../README.md)
+- Siguiente: [Gemini](../gemini/README.md)
