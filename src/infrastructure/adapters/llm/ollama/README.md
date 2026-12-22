@@ -18,7 +18,7 @@ sequenceDiagram
     UC->>Client: ask(request) o stream(request)
     Client->>Client: Mapear historial y opciones de generación
     Client->>Limiter: Consumir presupuesto antes de chat
-    Client->>Host: ollama.chat; Authorization opcional
+    Client->>Host: ollama.chat con Authorization opcional
     Host-->>Client: Texto / tool calls
     loop Mientras existan tool calls y los límites lo permitan
         Client->>Client: Acumular argumentos por posición en streaming
@@ -31,7 +31,7 @@ sequenceDiagram
         Host-->>Client: Siguiente respuesta
     end
     Client->>Limiter: Registrar uso agregado de tokens si termina
-    Client-->>UC: LlmResponse; stream emite chunks por onChunk
+    Client-->>UC: LlmResponse, stream emite chunks por onChunk
 ```
 
 `OllamaClient` implementa `LlmClient` usando el cliente oficial `ollama` y un
@@ -77,6 +77,26 @@ resúmenes seguros; consulta
   si faltan, el valor es `0`.
 - Cada llamada física consume el limiter y cada ejecución finalizada registra el
   uso agregado en el tracker, si fue configurado.
+
+### Uso de una tool
+
+El caso de uso pasa la definición neutral y el ejecutor al cliente. Ollama los
+adapta al formato de funciones del proveedor y, después del tool call, conserva
+la respuesta del asistente y el resultado `role: 'tool'` para la siguiente vuelta:
+
+```ts
+const response = await client.ask({
+  prompt: 'Busca los archivos TypeScript del proyecto.',
+  tools: [{
+    name: 'list_files',
+    description: 'Lista archivos dentro del directorio permitido.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  }],
+  toolExecutor: {
+    execute: async (call) => fileSystemRegistry.execute(call),
+  },
+});
+```
 
 El servidor Ollama debe estar iniciado y el modelo debe existir en el host
 configurado. Las pruebas inyectan un `fetch` simulado y no requieren un servidor

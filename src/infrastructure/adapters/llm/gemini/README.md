@@ -29,7 +29,7 @@ sequenceDiagram
         SDK-->>Client: Siguiente respuesta
     end
     Client->>Limiter: Registrar requests y tokens agregados
-    Client-->>UC: LlmResponse; stream emite deltas por onChunk
+    Client-->>UC: LlmResponse, stream emite deltas por onChunk
 ```
 
 `GeminiClient` implementa `LlmClient` mediante una instancia configurada de
@@ -60,6 +60,26 @@ permite inyectar limiter y tracker.
   continuar la conversación.
 - Cada llamada física consume el limiter y cada ejecución terminada registra
   requests y tokens agregados en el tracker, si fue inyectado.
+
+### Uso de una tool
+
+El caso de uso entrega una definición y ejecutor neutrales. El adaptador los
+convierte en `functionDeclarations`; tras recibir una function call ejecuta la
+tool y envía su resultado como `functionResponse`:
+
+```ts
+const response = await client.ask({
+  prompt: 'Busca los archivos TypeScript del proyecto.',
+  tools: [{
+    name: 'list_files',
+    description: 'Lista archivos dentro del directorio permitido.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  }],
+  toolExecutor: {
+    execute: async (call) => fileSystemRegistry.execute(call),
+  },
+});
+```
 
 Los tokens ausentes se normalizan a cero. Las respuestas vacías, métricas
 inválidas y errores del SDK se convierten en `AppError` sin exponer payloads,

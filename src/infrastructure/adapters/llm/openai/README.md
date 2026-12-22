@@ -30,7 +30,7 @@ sequenceDiagram
         SDK-->>Client: Siguiente respuesta
     end
     Client->>Limiter: Registrar uso agregado al finalizar
-    Client-->>UC: LlmResponse; stream emite response.output_text.delta
+    Client-->>UC: LlmResponse, stream emite response.output_text.delta
 ```
 
 `OpenAiClient` implementa `LlmClient` y `EmbeddingClient` mediante una instancia
@@ -69,6 +69,26 @@ importan `openai`.
 - Los items de output se conservan para continuar el bucle de tools.
 - Cada llamada física consume el limiter y cada ejecución finalizada registra una
   métrica agregada en el tracker.
+
+### Uso de una tool
+
+El caso de uso entrega una definición neutral y un ejecutor. OpenAI la convierte
+en una function tool; el adaptador ejecuta las llamadas y asocia cada resultado
+con su `call_id` para continuar la Responses API:
+
+```ts
+const response = await client.ask({
+  prompt: 'Busca los archivos TypeScript del proyecto.',
+  tools: [{
+    name: 'list_files',
+    description: 'Lista archivos dentro del directorio permitido.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  }],
+  toolExecutor: {
+    execute: async (call) => fileSystemRegistry.execute(call),
+  },
+});
+```
 
 ## Embeddings
 
