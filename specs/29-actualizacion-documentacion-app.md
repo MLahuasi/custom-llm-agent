@@ -1,6 +1,6 @@
 # SPEC 29 — Actualización de la documentación de la aplicación
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 27 y SPEC 28
 > **Fecha:** 2026-12-22
 > **Objetivo:** Organizar y actualizar la documentación de la aplicación mediante READMEs coherentes, navegables y alineados con las responsabilidades y el comportamiento actual del código.
@@ -143,21 +143,21 @@ Cada paso debe dejar la documentación navegable y la aplicación sin cambios fu
 
 ## Criterios de aceptación
 
-- [ ] El README raíz contiene todas las secciones acordadas.
-- [ ] Las variables de `.env.template` están explicadas sin exponer secretos.
-- [ ] Las capas y módulos con responsabilidad propia tienen una guía accesible desde su README padre.
-- [ ] Las carpetas auxiliares quedan explicadas desde su módulo.
-- [ ] Los READMEs mantienen la estructura correspondiente a arquitectura o caso de uso.
-- [ ] Las guías están en español, usan trato de tú y contienen apoyo visual con emojis.
+- [x] El README raíz contiene todas las secciones acordadas.
+- [x] Las variables de `.env.template` están explicadas sin exponer secretos.
+- [x] Las capas y módulos con responsabilidad propia tienen una guía accesible desde su README padre.
+- [x] Las carpetas auxiliares quedan explicadas desde su módulo.
+- [x] Los READMEs mantienen la estructura correspondiente a arquitectura o caso de uso.
+- [x] Las guías están en español, usan trato de tú y contienen apoyo visual con emojis.
 - [ ] Los diagramas Mermaid se renderizan y corresponden al código actual.
-- [ ] Los enlaces relativos y destinos de navegación existen.
-- [ ] Las guías funcionales respetan el orden del menú CLI y distinguen opciones provisionales.
-- [ ] Las transcripciones conservadas permanecen literales y las antiguas están identificadas como históricas.
-- [ ] La ausencia de capturas actuales queda declarada, sin resultados inventados.
-- [ ] La información vigente se conserva o se traslada con un enlace válido.
-- [ ] `ARCHITECTURE.md` mantiene reglas globales y delega detalles en guías locales.
-- [ ] `AGENTS.md` referencia `ARCHITECTURE.md` sin perder instrucciones vigentes.
-- [ ] No se modifican archivos fuera del alcance ni carpetas de prompts.
+- [x] Los enlaces relativos y destinos de navegación existen.
+- [x] Las guías funcionales respetan el orden del menú CLI y distinguen opciones provisionales.
+- [x] Las transcripciones conservadas permanecen literales y las antiguas están identificadas como históricas.
+- [x] La ausencia de capturas actuales queda declarada, sin resultados inventados.
+- [x] La información vigente se conserva o se traslada con un enlace válido.
+- [x] `ARCHITECTURE.md` mantiene reglas globales y delega detalles en guías locales.
+- [x] `AGENTS.md` referencia `ARCHITECTURE.md` sin perder instrucciones vigentes.
+- [x] No se modifican archivos fuera del alcance ni carpetas de prompts.
 
 ## Decisiones
 

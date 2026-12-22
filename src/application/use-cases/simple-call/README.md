@@ -1,10 +1,12 @@
 # Simple Call
 
+## 🎯 Objetivo
+
 La opción `2. Simple Call` muestra una pregunta libre, selecciona proveedor y
 modelo, valida la entrada con Guardrails y ejecuta una sola llamada sin historial,
 system prompt, streaming ni tools.
 
-## Cómo funciona
+## 📝 Descripción y flujo
 
 El usuario elige un proveedor/modelo y escribe una pregunta. El caso de uso valida
 el prompt con Guardrails; si se acepta, la fábrica crea el cliente seleccionado y
@@ -25,13 +27,14 @@ flowchart TD
     I -->|consumo global| U
 ```
 
-## Ejemplo de ejecución
+## ▶️ Ejemplo de ejecución
 
-> **Transcripción histórica:** se conserva literalmente la salida observada. En
-> esa ejecución el catálogo LLM aparecía como opción 11; en el menú vigente Dev
-> Assistant es la opción 11 y el mantenimiento del catálogo es la opción 12.
+La siguiente salida observada se conserva tal como se capturó y corresponde a un
+menú anterior: allí el catálogo aparecía como opción 11. En el menú vigente, Dev
+Assistant es la opción 10 y el mantenimiento del catálogo es la opción 11. Si
+necesitas una captura actual, proporciona una ejecución real para reemplazarla.
 
-```text
+```txt
 --------------------------------------------------
 ╔══════════════════╗
 ║        IA Agents         ║
@@ -111,6 +114,12 @@ Agente: El mejor equipo de futbol del mundo puede variar según la opinión de d
 
 Los precios y métricas cambian según selección y catálogo. Una entrada rechazada
 no produce llamada LLM.
+
+## ⚙️ Decisiones técnicas
+
+- Validar la pregunta antes de crear el cliente o llamar al proveedor.
+- No conservar historial ni activar prompt de sistema, streaming o tools.
+- Presentar métricas por llamada solo después de completar la respuesta.
 
 ## 🧭 Navegación
 

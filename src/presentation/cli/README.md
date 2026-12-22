@@ -26,8 +26,8 @@ payloads arbitrarios de excepciones.
 
 El recorrido vigente de opciones es: 1 Guardrails, 2 Simple Call, 3 System
 Prompt, 4 Streaming Response, 5 Read File, 6 Chat, 7 Agentic Loop with tools,
-8 Agentic Loop with RAG, 9 Agentic Loop provisional, 10 Orchestrate LLMs,
-11 Dev Assistant y 12 mantenimiento del catálogo LLM. El índice de guías de
+8 Agentic Loop with RAG, 9 Orchestrate LLMs, 10 Dev Assistant y 11 mantenimiento
+del catálogo LLM. El índice de guías de
 casos de uso está en [`application/use-cases/README.md`](../../application/use-cases/README.md).
 
 ```text
@@ -44,7 +44,6 @@ src/presentation/cli/
 │   ├── chat/
 │   ├── agentic-loop-tools/
 │   ├── agentic-loop-rag/
-│   ├── agentic-loop/
 │   ├── orchestrate-llms/
 │   ├── dev-assistant/
 │   └── llm-catalog/
@@ -69,11 +68,11 @@ cabeceras, colores, consumo, conversaciones, Guardrails y RAG, están en `utils/
 - Invocar casos de uso mediante sus puertos de entrada.
 - Formatear resultados y mensajes para la consola.
 - Presentar errores sin exponer secretos ni detalles internos innecesarios.
-- Mantener el menú provisional en `menu.ts` con una sola interfaz de
+- Mantener el menú en `menu.ts` con una sola interfaz de
   `readline/promises` compartida por el menú principal y sus submenús.
 - Mostrar el consumo de la sesión mediante `utils/usage-utils.ts`, que recibe el
   limiter y tracker explícitamente.
-- Presentar las opciones 1–12 desde `menu.ts` con una cabecera morada que muestra
+- Presentar las opciones 1–11 desde `menu.ts` con una cabecera morada que muestra
   el nombre de la opción activa, descripción y separador común antes de invocar
   el flujo correspondiente desde `items/`.
 - Resumir en las descripciones el enfoque de los prompts especializados y advertir
@@ -129,13 +128,13 @@ cabeceras, colores, consumo, conversaciones, Guardrails y RAG, están en `utils/
 - Conectar la opción 7 a `items/agentic-loop-tools/` con tools de solo lectura,
   describiendo visiblemente que las rutas son relativas a `src/`; reutilizar la misma sesión
   readline, selector, limiter y tracker del menú.
-- Conectar la opción 10 al submenú `items/orchestrate-llms/` mediante
+- Conectar la opción 9 al submenú `items/orchestrate-llms/` mediante
   `OrchestrateLlmCliInteraction`, que adapta los tres puertos internos y reutiliza
   el selector, readline, limiter, tracker, el presentador común de Guardrails y
   `writeLlmUsage`. Cada selección anuncia explícitamente el rol; las respuestas
   de comparación se transmiten secuencialmente y las sesiones aceptan `/usage`,
   `/exit` y `/salida`.
-- Conectar la opción 11 a `items/dev-assistant/runDevAssistantMenu`, sobre la
+- Conectar la opción 10 a `items/dev-assistant/runDevAssistantMenu`, sobre la
   sesión compartida de readline, selector, salida, limiter y tracker. La
   configuración RAG, selección de embeddings y apertura del índice se difieren
   hasta entrar a esta opción; se reutilizan el índice y la ingesta de la opción 8.
@@ -144,7 +143,7 @@ cabeceras, colores, consumo, conversaciones, Guardrails y RAG, están en `utils/
   está vacío, mantiene deshabilitados los escenarios hasta completar una ingesta.
   La presentación usa encabezados amarillos, números verdes, `yo:` verde y
   `agente:` rojo únicamente en TTY.
-- Mantener el mantenimiento del catálogo de `items/llm-catalog/` en la opción 12,
+- Mantener el mantenimiento del catálogo de `items/llm-catalog/` en la opción 11,
   con separadores antes y después de esa entrada; conservar las opciones 1–10 y
   la salida `0`.
 - Renderizar los números de las opciones del submenú Orchestrate en verde solo
@@ -174,9 +173,8 @@ cabeceras, colores, consumo, conversaciones, Guardrails y RAG, están en `utils/
 - No contiene reglas de negocio.
 - No accede directamente a SDKs LLM ni a bases de datos.
 - El menú conecta Chat, Agentic Loop con tools y RAG, Orchestrate LLMs, Dev
-  Assistant, Simple Call, System Prompt, Streaming Response y Read File; la opción
-  9 sigue siendo provisional y el mantenimiento del catálogo tiene una opción
-  separada. `0`, Ctrl+C, EOF o el
+  Assistant, Simple Call, System Prompt, Streaming Response y Read File. El
+  mantenimiento del catálogo tiene una opción separada. `0`, Ctrl+C, EOF o el
   cierre de `readline` terminan la sesión limpiamente.
 - El menú limpia la salida solo después de validar una opción principal. Las
   opciones inválidas, la salida, el retorno al menú y los submenús no provocan una

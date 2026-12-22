@@ -8,8 +8,8 @@ arquitectura separa contratos neutrales, casos de uso, adaptadores y presentaci�
 
 ## 📌 Estado funcional
 
-El menú actual contiene diez flujos interactivos implementados, una opción
-provisional y una opción de mantenimiento del catálogo. Chat y RAG mantienen sus
+El menú actual contiene diez flujos interactivos implementados y una opción de
+mantenimiento del catálogo. Chat y RAG mantienen sus
 conversaciones en memoria; las tools filesystem son de solo lectura y se limitan
 a `src/`. Dev Assistant añade búsqueda RAG y creación de issues locales con
 confirmación explícita. Las respuestas de los proveedores pueden variar.
@@ -158,7 +158,7 @@ de forma atómica. Los modelos omitidos del CSV se desactivan, no se borran
 físicamente; por eso, conserva en el archivo todas las filas que quieras mantener.
 Una fila inválida o duplicada rechaza la importación completa.
 
-La configuración RAG se valida al seleccionar las opciones 8 u 11 o ejecutar
+La configuración RAG se valida al seleccionar las opciones 8 o 10 o ejecutar
 `npm run ingest`; no bloquea los demás casos. El corpus solo incluye Markdown de
 nivel superior en `data/rag/sample_docs/`. Una ingesta vacía o fallida conserva el
 índice anterior.
@@ -374,10 +374,9 @@ y las guías de los [clientes LLM](src/infrastructure/adapters/llm/README.md):
 | 6 | [Chat](src/application/use-cases/chat/README.md) | Conversación técnica en memoria con comandos de sesión. |
 | 7 | [Agentic Loop with tools](src/application/use-cases/agentic-loop/README.md) | Conversación con cuatro tools de lectura confinadas a `src/`. |
 | 8 | [Agentic Loop with RAG](src/application/use-cases/agentic-loop-rag/README.md) | Consulta documentación local y presenta fuentes. |
-| 9 | Agentic Loop | Opción provisional; funcionalidad pendiente. |
-| 10 | [Orchestrate LLMs](src/application/use-cases/orchestrate-llms/README.md) | Compara modelos, evalúa respuestas y selecciona dinámicamente. |
-| 11 | [Dev Assistant](src/application/use-cases/dev-assistant/README.md) | Explora código, busca documentación y propone issues con confirmación. |
-| 12 | [Mantenimiento del catálogo LLM](src/presentation/cli/items/README.md) | Previsualiza e importa snapshots CSV del catálogo. |
+| 9 | [Orchestrate LLMs](src/application/use-cases/orchestrate-llms/README.md) | Compara modelos, evalúa respuestas y selecciona dinámicamente. |
+| 10 | [Dev Assistant](src/application/use-cases/dev-assistant/README.md) | Explora código, busca documentación y propone issues con confirmación. |
+| 11 | [Mantenimiento del catálogo LLM](src/presentation/cli/items/README.md) | Previsualiza e importa snapshots CSV del catálogo. |
 
 La ingesta RAG es una operación auxiliar y reutilizable, no una opción de menú:
 consulta la [guía de ingesta](src/application/use-cases/ingest-rag/README.md).

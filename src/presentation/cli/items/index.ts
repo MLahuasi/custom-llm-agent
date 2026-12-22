@@ -14,8 +14,6 @@ export { runAgenticLoopToolsItem } from './agentic-loop-tools/index.js';
 export type { AgenticLoopToolsItemDependencies } from './agentic-loop-tools/index.js';
 export { runAgenticLoopRagItem } from './agentic-loop-rag/index.js';
 export type { AgenticLoopRagItemDependencies } from './agentic-loop-rag/index.js';
-export { runAgenticLoopItem } from './agentic-loop/index.js';
-export type { AgenticLoopItemDependencies } from './agentic-loop/index.js';
 export { runOrchestrateLlmItem } from './orchestrate-llms/index.js';
 export type { OrchestrateLlmItemDependencies } from './orchestrate-llms/index.js';
 export { runDevAssistantItem } from './dev-assistant/index.js';

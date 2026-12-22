@@ -126,6 +126,13 @@ architecture, dependency, provider behavior, or configuration convention.
   because it obscures ordering, dependencies, and close behavior. Details:
   [use cases](src/application/use-cases/README.md) and
   [CLI items](src/presentation/cli/items/README.md).
+- **Remove the unimplemented Agentic Loop placeholder:** omit the provisional
+  option rather than keeping a menu entry with no use case; its intended
+  development-assistant capabilities are covered by Dev Assistant and the
+  implemented conversational cases. Renumber Orchestrate LLMs to option 9,
+  Dev Assistant to 10, and catalog maintenance to 11. Keeping a nonfunctional
+  placeholder was rejected because it suggested an available capability that
+  users could not run. This was explicitly requested by the project stakeholder.
 - **LLM-facing tools:** distinguish model-registered tools from internal
   capabilities; keep the generic executor in application and filesystem
   implementations in infrastructure. Compose exactly four read-only filesystem

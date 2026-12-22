@@ -10,8 +10,8 @@
 Transcript de una sesión de conversación con Bilbo en la que una respuesta es
 aceptada y otra recibe una corrección única. Los modelos y resultados pueden variar.
 
-> **Transcripción histórica:** se conserva la salida observada; no garantiza los
-> mismos textos o métricas en otra ejecución.
+La salida de una versión anterior se conserva tal como se capturó; no garantiza
+los mismos textos o métricas en otra ejecución.
 
 ## Cómo funciona
 
@@ -42,9 +42,9 @@ flowchart TD
     P --> U
 ```
 
-## Transcript
+## ▶️ Ejemplo de ejecución
 
-```text
+```txt
 __________________________________________________
 ╔══════════════════════════╗
 ║ 2. Evaluación automática ║

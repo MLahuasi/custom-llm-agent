@@ -1,11 +1,13 @@
 # Security - Guardrails
 
+## 🎯 Objetivo
+
 La opción `1. Security - Guardrails` presenta el submenú `Ejemplos`, `Validar
 Prompt` y `Volver`. Permite inspeccionar sanitización de caracteres, detección
 heurística de prompt injection, entradas legítimas y rate limit. Guardrails no es
 una política de seguridad completa ni llama a un proveedor LLM.
 
-## Cómo funciona
+## 📝 Descripción y flujo
 
 Este caso demuestra una política de protección local, previa a cualquier caso que
 procese prompts. La interacción CLI entrega el texto al servicio Guardrails; el
@@ -25,9 +27,9 @@ flowchart TD
     L --> U
 ```
 
-## Ejemplo: menú y validación
+## ▶️ Ejemplo de ejecución
 
-```text
+```txt
 ╔═══════════════════════╗
 ║ Security - Guardrails ║
 ╚═══════════════════════╝
@@ -148,6 +150,13 @@ en 600 segundos.
 
 > Los patrones y resultados son heurísticos y corresponden a una ejecución de
 > ejemplo; no garantizan detectar todas las instrucciones maliciosas.
+
+## ⚙️ Decisiones técnicas
+
+- Tratar Guardrails como defensa heurística, no como una política de seguridad
+  completa.
+- Mantener el flujo de demostración local, sin invocar un proveedor LLM.
+- Presentar rechazos mediante mensajes seguros y no exponer prompts internos.
 
 ## 🧭 Navegación
 

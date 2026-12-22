@@ -6,12 +6,8 @@
 [README principal](../../../../../README.md) ·
 [Siguiente: búsqueda en documentación →](documentation-search.md#caso-busqueda-documentacion)
 
-Transcript de una exploración de código usando Gemini
-`gemini-3.1-flash-lite`. La pregunta busca dónde se valida
-`GUARDRAIL_MAX_INPUT_LENGTH`; las respuestas y métricas pueden variar entre modelos.
-
-> **Transcripción histórica:** se conserva la salida de esa ejecución; no representa
-> una ejecución actual ni garantiza los mismos textos o métricas.
+Transcripción de la opción **1. Exploración de código**, ejecutada con OpenAI
+`gpt-6-luna`. La pregunta pide localizar `colors.ts` y mostrar su contenido.
 
 ## Cómo funciona
 
@@ -37,34 +33,110 @@ flowchart TD
 Las rutas de filesystem se expresan relativas a `src/`; por ejemplo,
 `shared/config/environment.ts`.
 
-## Transcript
-```text
-yo: Busca GUARDRAIL_MAX_INPUT_LENGTH en shared/config/environment.ts. Indica cómo se valida, en 3 puntos.
-there are non-text parts functionCall in the response, returning concatenation of all text parts. Please refer to the non text parts for a full response from model.
-there are non-text parts functionCall in the response, returning concatenation of all text parts. Please refer to the non text parts for a full response from model.
-there are non-text parts functionCall in the response, returning concatenation of all text parts. Please refer to the non text parts for a full response from model.
-agente: En el archivo `shared/config/environment.ts`, la variable `GUARDRAIL_MAX_INPUT_LENGTH` se valida mediante la función `readNumber` dentro de `createEnvironmentConfig`. Aquí tienes los 3 puntos clave de su validación:
+## ▶️ Ejemplo de ejecución
+````txt
+--------------------------------------------------
+╔═══════════════╗
+║ Dev Assistant ║
+╚═══════════════╝
 
-1.  **Uso de un valor por defecto:** Si la variable de entorno no está definida, se utiliza el valor `DEFAULT_GUARDRAIL_MAX_INPUT_LENGTH`, que es `8_000`.
-2.  **Validación de tipo y valor:** La función verifica que el valor proporcionado sea un número entero (`Number.isInteger(value)`) y que sea mayor o igual a 1 (`value >= 1`).
-3.  **Manejo de errores:** Si la validación falla (es decir, el valor no cumple con ser un entero positivo), se lanza una excepción utilizando `invalidGuardrailConfigurationError("GUARDRAIL_MAX_INPUT_LENGTH")`.
-Herramientas utilizadas: read_file
+
+🧰 Asistente de desarrollo con exploración de código, documentación e issues locales.
+
+Selecciona un proveedor (embedding):
+
+1. openai
+0. Cancelar
+
+Opción: 1
+
+Selecciona un modelo (embedding):
+
+1. text-embedding-3-small — entrada: $0.020000/M tokens, salida: $0.000000/M tokens, tool_calling=no
+2. text-embedding-3-large — entrada: $0.130000/M tokens, salida: $0.000000/M tokens, tool_calling=no
+0. Cancelar
+
+Opción: 1
+
+Dev Assistant
+────────────────────────────────────────
+1. Exploración de código
+2. Búsqueda en documentación
+3. Tarea multi-tool
+4. Registro de issues
+5. Ingestar documentación
+6. Volver
+Selecciona una opción: 1
+
+╔══════════════════════════╗
+║ 1. Exploración de código ║
+╚══════════════════════════╝
+Explora las fuentes de la aplicación con herramientas de solo lectura.
+
+Selecciona un proveedor:
+
+1. anthropic
+2. gemini
+3. groq
+4. ollama
+5. openai
+0. Cancelar
+
+Opción: 5
+
+Selecciona un modelo:
+
+1. gpt-6-luna — entrada: $0.100000/M tokens, salida: $0.500000/M tokens, tool_calling=yes
+2. gpt-5.6-luna — entrada: $0.200000/M tokens, salida: $1.200000/M tokens, tool_calling=yes
+0. Cancelar
+
+Opción: 1
+yo: busca el archivo colors.ts y muestra su codigo
+agente: El archivo está en `presentation/cli/utils/colors.ts`:
+
+```ts
+/** ANSI color sequences used by the CLI presentation layer. */
+export const CLI_COLORS = Object.freeze({
+  reset: '\u001B[0m',
+  black: '\u001B[30m',
+  red: '\u001B[31m',
+  green: '\u001B[32m',
+  yellow: '\u001B[33m',
+  blue: '\u001B[34m',
+  purple: '\u001B[35m',
+  cyan: '\u001B[36m',
+  gray: '\u001B[90m',
+  orange: '\u001B[38;5;208m',
+});
+
+/** Applies an ANSI color only when the output supports terminal styling.
+ *
+ * @param value Text to present.
+ * @param color ANSI color sequence from `CLI_COLORS`.
+ * @param isTTY Whether the destination is an interactive terminal.
+ * @returns Colored text for TTY output, or plain text otherwise.
+ */
+export function colorize(value: string, color: string, isTTY: boolean): string {
+  return isTTY ? `${color}${value}${CLI_COLORS.reset}` : value;
+}
+````
+Herramientas utilizadas: find_file, read_file
 
 📊 Estadísticas de la conversación
    • Turnos: 1
-   • Requests físicos: 2
-   • Tokens entrada: 5485
-   • Tokens salida: 226
-   • Contexto estimado: 416 tokens
-   • Tools último turno: 1
-   • Nombres de tools: read_file
+   • Requests físicos: 3
+   • Tokens entrada: 2372
+   • Tokens salida: 303
+   • Contexto estimado: 421 tokens
+   • Tools último turno: 2
+   • Nombres de tools: find_file, read_file
 
 --------------------------------------------------
-🧾 Tokens Entrada: 5485
-🧾 Tokens Salida: 226
-🏢 Proveedor: gemini
-🤖 Modelo: gemini-3.1-flash-lite
-📡 Requests físicos: 2
+🧾 Tokens Entrada: 2372
+🧾 Tokens Salida: 303
+🏢 Proveedor: openai
+🤖 Modelo: gpt-6-luna
+📡 Requests físicos: 3
 --------------------------------------------------
 ```
 

@@ -10,8 +10,8 @@ Transcript con una pregunta general, una consulta de código y una petición de
 razonamiento. El router elige la categoría y solo se llama al respondedor elegido.
 Las salidas pueden variar según los modelos seleccionados.
 
-> **Transcripción histórica:** se conserva la salida observada; no garantiza los
-> mismos textos o métricas en otra ejecución.
+La salida de una versión anterior se conserva tal como se capturó; no garantiza
+los mismos textos o métricas en otra ejecución.
 
 ## Cómo funciona
 
@@ -40,9 +40,9 @@ flowchart TD
     O -->|categoría, modelo y respuesta| U
 ```
 
-## Transcript
+## ▶️ Ejemplo de ejecución
 
-```text
+```txt
 __________________________________________________
 ╔══════════════════════════════════╗
 ║ 3. Selección dinámica de modelos ║

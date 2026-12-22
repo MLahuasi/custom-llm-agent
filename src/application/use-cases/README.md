@@ -17,10 +17,9 @@ auxiliares aparecen al final, después de los casos de uso interactivos:
 6. [Chat](chat/README.md)
 7. [Agentic Loop with tools](agentic-loop/README.md)
 8. [Agentic Loop with RAG](agentic-loop-rag/README.md)
-9. [Agentic Loop — provisional](#agentic-loop-provisional)
-10. [Orchestrate LLMs](orchestrate-llms/README.md)
-11. [Dev Assistant](dev-assistant/README.md)
-12. Mantenimiento: catálogo LLM (documentado en la guía de [presentación CLI](../../presentation/cli/README.md))
+9. [Orchestrate LLMs](orchestrate-llms/README.md)
+10. [Dev Assistant](dev-assistant/README.md)
+11. Mantenimiento: catálogo LLM (documentado en la guía de [presentación CLI](../../presentation/cli/README.md))
 
 La ingesta RAG es una operación auxiliar reutilizada por `/ingest` y `npm run
 ingest`; no ocupa una opción propia del menú.
@@ -128,16 +127,11 @@ opción 8 y se cierra al terminar la sesión. El caso no envía tools ni executo
 Consulta [`agentic-loop-rag/README.md`](agentic-loop-rag/README.md) para el flujo,
 configuración y ejemplo ilustrativo.
 
-## Agentic Loop provisional
-
-La opción 9 es provisional: solo ofrece regresar al menú y no implementa todavía
-un agente.
-
 ## Orchestrate LLMs
 
-### Opción 10
+### Opción 9
 
-La opción 10 agrupa tres casos de uso independientes documentados en
+La opción 9 agrupa tres casos de uso independientes documentados en
 [`orchestrate-llms/README.md`](orchestrate-llms/README.md): comparación de modelos,
 evaluación automática y selección dinámica. Cada rol selecciona un modelo y crea
 un cliente independiente mediante `LlmClientFactory`; los casos reciben el
@@ -153,7 +147,7 @@ historial ni persistencia.
 
 ## Dev Assistant
 
-### Opción 11
+### Opción 10
 
 `DevAssistantUseCase` coordina cuatro escenarios independientes conectados a la
 opción 11. Cada escenario selecciona su modelo de chat, valida una pregunta libre
@@ -189,7 +183,7 @@ el índice previo. El CLI y `/ingest` reutilizan este caso. Consulta
 - Depende de abstracciones declaradas en `application/ports`.
 - No contiene lógica específica de la consola.
 
-El mantenimiento del catálogo de la opción 12 se describe junto a su adaptador de
+El mantenimiento del catálogo de la opción 11 se describe junto a su adaptador de
 presentación.
 
 ## 🧭 Navegación

@@ -1,5 +1,7 @@
 # Read File and call LLM
 
+## 🎯 Objetivo
+
 La opción `5. Read file and call LLM` lee el archivo fijo
 `data/code-review/rest-api.service.cs`. Muestra `Analiza el siguiente archivo:`
 en verde, el código completo con números de línea y los chunks bajo `agente:` en
@@ -7,7 +9,7 @@ rojo (los colores se usan solo en TTY). La numeración es solo visual; el modelo
 recibe el contenido íntegro, `CODE_REVIEWER_PROMPT` y `maxTokens: 4096`, sin tools
 ni historial.
 
-## Cómo funciona
+## 📝 Descripción y flujo
 
 El usuario selecciona proveedor/modelo. La aplicación lee el archivo fijo y arma
 el prompt con el contenido completo; Guardrails valida el prompt antes de crear
@@ -30,84 +32,124 @@ flowchart TD
     I -->|respuesta y métricas| U
 ```
 
-## Ejecución y respuesta observada
+## ▶️ Ejemplo de ejecución
 
-Entrada: `Analiza el siguiente archivo: data/code-review/rest-api.service.cs`.
-La CLI imprime las **354 líneas completas** del archivo fijo con números de línea;
-el contenido íntegro está disponible en
+La siguiente captura real conserva la cabecera, las opciones seleccionadas y el
+resultado. La CLI imprime el archivo fijo completo (354 líneas numeradas); su
+contenido está disponible en
 [`data/code-review/rest-api.service.cs`](../../../../data/code-review/rest-api.service.cs).
-La salida observada de la ejecución es:
 
-**Agente:**
+````txt
+╔════════════════════════╗
+║ Read file and call LLM ║
+╚════════════════════════╝
 
-**Resumen:** El cliente cubre las operaciones REST y propaga cancelaciones, pero
-hay riesgo de enviar credenciales entre instancias y una diferencia de
-serialización que puede causar fallos según la API.
 
-✅ **Bien hecho**
+📄 Code review sénior del archivo: busca bugs, riesgos de seguridad y mejoras relevantes, con respuesta en streaming. El resultado depende del LLM y modelo seleccionados.
 
-- Se inyecta `HttpClient` y se liberan las solicitudes y respuestas.
-- Los métodos aceptan `CancellationToken`.
+Selecciona un proveedor:
 
-⚠️ **Sugerencias**
+1. anthropic
+2. gemini
+3. groq
+4. ollama
+5. openai
+0. Cancelar
 
-- [Media] `UpdateItemAsync` lee y almacena el cuerpo de respuesta aunque no lo usa.
-  Elimínalo o léelo solo cuando necesites incluirlo en un error.
+Opción: 3
 
-🐛 **Bugs**
+Selecciona un modelo:
 
-- [Media] `CreateItemAsync` serializa con las opciones predeterminadas, mientras
-  `UpdateItemAsync` usa `JsonContent.Create`, que aplica valores web (por ejemplo,
-  nombres camelCase). Si la API distingue mayúsculas, las operaciones enviarán
-  formatos distintos.
+1. openai/gpt-oss-20b — entrada: $0.170000/M tokens, salida: $0.360000/M tokens, tool_calling=yes
+2. openai/gpt-oss-safeguard-20b — entrada: $0.170000/M tokens, salida: $0.360000/M tokens, tool_calling=yes
+3. openai/gpt-oss-120b — entrada: $0.330000/M tokens, salida: $0.710000/M tokens, tool_calling=yes
+4. qwen/qwen3.8-27b — entrada: $0.800000/M tokens, salida: $4.000000/M tokens, tool_calling=yes
+0. Cancelar
 
-🔒 **Seguridad**
+Opción: 1
 
-- [Alta] El constructor modifica `DefaultRequestHeaders.Authorization` de un
-  `HttpClient` compartido. Una instancia sin token puede enviar el token que dejó
-  otra instancia, y el cambio también afecta a otros consumidores. Configura la
-  autorización únicamente en cada solicitud.
+Analiza el siguiente archivo: data/code-review/rest-api.service.cs
 
-💡 **Código sugerido**
+agente:
+**Resumen**
+El servicio funciona, pero presenta duplicaciones y código muerto que dificultan su mantenimiento.
 
+✅ Bien hecho
+- Uso correcto de `async/await` y soporte para `CancellationToken`.
+- Encapsulamiento de la lógica de construcción de URL.
+
+⚠️ Sugerencias
+- [Alta] Centralizar la configuración de la cabecera de autorización.
+- [Media] Eliminar campos y variables no utilizados (`_unusedRetryCount`, `x`, `totalItems`, `resultUrl`, `ConfigureHeaders`).
+- [Alta] Unificar el manejo de errores: lanzar excepciones en `UpdateItemAsync` y en `DeleteItemAsync` en lugar de devolver `false`/escribir en consola.
+- [Media] Mejorar `BuildUrl` para validar `endpoint` y eliminar código redundante.
+- [Media] Usar `HttpClientExtensions` (`PostAsJsonAsync`, `PutAsJsonAsync`) en lugar de serializar manualmente.
+
+🐛 Bugs
+- `GetItemByIdAsync` acepta cualquier `id`, incluso valores negativos.
+
+🔒 Seguridad
+- No hay riesgos directos; la token se envía en cada solicitud.
+
+💡 Código sugerido
 ```csharp
-// Eliminar del constructor la asignación a DefaultRequestHeaders.Authorization.
-
-// Aplicar el token por solicitud solo cuando exista.
-if (!string.IsNullOrWhiteSpace(_token))
+private void AddAuthHeader(HttpRequestMessage request)
 {
-    request.Headers.Authorization =
-        new AuthenticationHeaderValue("Bearer", _token);
+    if (!string.IsNullOrWhiteSpace(_token))
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
 }
 
-// Usar las mismas opciones de serialización que en UpdateItemAsync.
-using var request = new HttpRequestMessage(HttpMethod.Post, url)
+public async Task<bool> UpdateItemAsync(
+    string endpoint, int id, UpdateApiItemRequest input, CancellationToken cancellationToken = default)
 {
-    Content = JsonContent.Create(input)
-};
+    var uri = BuildUrl($"{endpoint}/{id}");
+    var request = new HttpRequestMessage(HttpMethod.Put, uri) { Content = JsonContent.Create(input) };
+    AddAuthHeader(request);
+
+    var response = await _httpClient.SendAsync(request, cancellationToken);
+    if (!response.IsSuccessStatusCode)
+        throw new HttpRequestException($"Error actualizando el elemento: {await response.Content.ReadAsStringAsync(cancellationToken)}");
+    return true;
+}
+
+private string BuildUrl(string endpoint)
+{
+    if (string.IsNullOrWhiteSpace(endpoint))
+        throw new ArgumentException("Endpoint cannot be empty.", nameof(endpoint));
+
+    return $"{_url.TrimEnd('/')}/{endpoint.TrimStart('/')}";
+}
 ```
 
-⭐ **Puntuación:** 6/10
+⭐ Puntuación
+8/10
 
-🚀 **Comentario:** La estructura es clara; centralizar la autenticación por
-solicitud y unificar la serialización evitará los riesgos principales.
+🚀 Comentario
+Con unas pequeñas refactorizaciones, el servicio quedará limpio, seguro y consistente. ¡Buen trabajo!
 
 ────────────────────────────────────────
-
-```text
 Archivo: data/code-review/rest-api.service.cs
 Líneas: 354
 Caracteres: 10052
-Tokens Entrada: 2270
-Tokens Salida: 1517
-Proveedor: openai
-Modelo: gpt-6-luna
-Requests físicos: 1
-```
+--------------------------------------------------
+🧾 Tokens Entrada: 2333
+🧾 Tokens Salida: 1043
+🏢 Proveedor: groq
+🤖 Modelo: openai/gpt-oss-20b
+📡 Requests físicos: 1
+--------------------------------------------------
+````
 
 La respuesta y la puntuación son salida del modelo, no una revisión validada.
 El presupuesto de 4096 tokens es específico de este caso de uso y no cambia los
 valores predeterminados de otros flujos.
+
+## ⚙️ Decisiones técnicas
+
+- Leer únicamente el archivo fijo mediante `FixedSourceFileReader`.
+- Validar el prompt completo y rechazar el exceso de longitud sin truncarlo.
+- Numerar líneas solo para presentación y ejecutar una llamada `stream()` sin
+  tools ni historial.
 
 ## 🧭 Navegación
 

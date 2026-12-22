@@ -1,5 +1,10 @@
 # Orchestrate LLMs
 
+## 🎯 Objetivo
+
+Coordinar tres flujos separados de comparación, evaluación y selección dinámica
+de modelos, con políticas compartidas y sin historial persistente.
+
 <a id="indice-de-casos"></a>
 
 ## Índice de casos de uso
@@ -13,7 +18,7 @@ Recorre los ejemplos en orden: [comparación](examples/comparison.md) →
 
 ---
 
-Orchestrate LLMs agrupa tres flujos interactivos detrás de la opción 10 del menú:
+Orchestrate LLMs agrupa tres flujos interactivos detrás de la opción 9 del menú:
 comparación de modelos, evaluación automática y selección dinámica. La aplicación
 los implementa como casos de uso separados dentro de este módulo y reutiliza los
 puertos y servicios neutrales existentes. No agrega historial, persistencia,
@@ -32,9 +37,9 @@ flowchart TD
     Dynamic --> Present
 ```
 
-## Entrada al submenú
+## ▶️ Ejemplo de ejecución
 
-```text
+```txt
 ╔══════════════════╗
 ║ Orchestrate Llms ║
 ╚══════════════════╝
@@ -49,6 +54,13 @@ Orchestrate LLMs
 4. Volver
 Selecciona una opción:
 ```
+
+Esta es la salida observada del submenú. Las salidas completas reales están
+enlazadas por escenario: [comparación](examples/comparison.md),
+[evaluación automática](examples/evaluation.md) y
+[selección dinámica](examples/dynamic-selection.md). Proporciona una captura
+real si quieres añadir un ejemplo actualizado; las respuestas y métricas no se
+inventan.
 
 ## Comparación de modelos
 
@@ -104,9 +116,17 @@ las entradas vacías se ignoran y los comandos se reconocen antes de Guardrails.
 La guía de presentación está en
 [`src/presentation/cli/README.md`](../../../presentation/cli/README.md).
 
-Los transcripts son ejemplos observados. Los proveedores, modelos, textos,
+Las salidas enlazadas son ejecuciones observadas. Los proveedores, modelos, textos,
 tokens y costos disponibles pueden cambiar; la longitud o contenido de las
 respuestas también varía entre ejecuciones.
+
+## ⚙️ Decisiones técnicas
+
+- Mantener comparación, evaluación y selección dinámica como casos de uso
+  independientes.
+- Inyectar la fábrica neutral y Guardrails; no añadir historial ni persistencia.
+- No reparar automáticamente salidas inválidas ni reinterpretar fallos del
+  proveedor como rechazos de evaluación.
 
 [↑ Volver al índice de casos](#indice-de-casos)
 

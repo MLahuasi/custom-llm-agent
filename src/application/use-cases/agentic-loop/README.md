@@ -1,5 +1,7 @@
 # Agentic Loop with tools
 
+## 🎯 Objetivo
+
 La opción `7. Agentic Loop with tools` abre una conversación técnica en memoria
 con respuestas en streaming y cuatro herramientas de solo lectura. El proveedor y
 el modelo se eligen una vez por sesión. Las herramientas solo pueden explorar y
@@ -73,13 +75,14 @@ Los comandos deben escribirse en minúsculas exactas después de quitar espacios
 No pasan por Guardrails ni se envían al modelo. Las líneas vacías se ignoran y
 los comandos desconocidos muestran ayuda.
 
-## Ejemplo completo
+## ▶️ Ejemplo de ejecución
 
-La salida depende del proveedor y modelo seleccionados. El siguiente transcript
-documenta una ejecución observada; las respuestas del agente pueden variar y la
-salida del menú puede diferir de la versión vigente.
+La salida depende del proveedor y modelo seleccionados. La siguiente captura de
+una versión anterior se conserva tal como se capturó; el menú puede diferir del
+vigente y las respuestas del agente pueden variar. Si necesitas una captura
+actual, proporciona una ejecución real para reemplazarla.
 
-```text
+```txt
 --------------------------------------------------
 ╔═════════════════════════╗
 ║ Agentic Loop with tools ║
@@ -274,6 +277,14 @@ Resumen de la conversación
 > El historial no muestra el prompt de sistema ni resultados internos de las
 > herramientas. Las respuestas y métricas del transcript pertenecen a una
 > ejecución concreta y no son resultados garantizados.
+
+## ⚙️ Decisiones técnicas
+
+- Exponer únicamente las cuatro tools filesystem de lectura registradas para
+  este caso.
+- Confinar rutas a `src/`, aplicar límites de seguridad y tratar los resultados
+  como datos no confiables.
+- Confirmar solo turnos completados; `/clear` no reinicia el consumo global.
 
 ## 🧭 Navegación
 

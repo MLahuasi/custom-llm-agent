@@ -21,10 +21,9 @@ interfaz `readline` prestada.
 | 6 | [`chat/`](chat/) | [Chat](../../../application/use-cases/chat/README.md) |
 | 7 | [`agentic-loop-tools/`](agentic-loop-tools/) | [Agentic Loop with tools](../../../application/use-cases/agentic-loop/README.md) |
 | 8 | [`agentic-loop-rag/`](agentic-loop-rag/) | [Agentic Loop with RAG](../../../application/use-cases/agentic-loop-rag/README.md) |
-| 9 | [`agentic-loop/`](agentic-loop/) | Opción provisional, sin caso funcional implementado |
-| 10 | [`orchestrate-llms/`](orchestrate-llms/) | [Orchestrate LLMs](../../../application/use-cases/orchestrate-llms/README.md) |
-| 11 | [`dev-assistant/`](dev-assistant/) | [Dev Assistant](../../../application/use-cases/dev-assistant/README.md) |
-| 12 | [`llm-catalog/`](llm-catalog/) | Mantenimiento del catálogo LLM |
+| 9 | [`orchestrate-llms/`](orchestrate-llms/) | [Orchestrate LLMs](../../../application/use-cases/orchestrate-llms/README.md) |
+| 10 | [`dev-assistant/`](dev-assistant/) | [Dev Assistant](../../../application/use-cases/dev-assistant/README.md) |
+| 11 | [`llm-catalog/`](llm-catalog/) | Mantenimiento del catálogo LLM |
 
 ## 🔄 Despacho
 
@@ -43,8 +42,8 @@ flowchart TD
 - Mantener la navegación y el despacho explícito de opciones en `menu.ts`.
 - Reutilizar la sesión compartida de `readline` y no cerrarla desde un item.
 - Delegar la lógica funcional en casos de uso de aplicación.
-- Mantener la opción 9 como provisional y el mantenimiento del catálogo en la
-  opción 12.
+- Mantener las opciones numeradas en `menu.ts`, con mantenimiento del catálogo
+  en la opción 11.
 
 ## 🧭 Navegación
 

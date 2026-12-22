@@ -9,8 +9,8 @@
 Transcript de una ejecución con dos competidores. Las respuestas y métricas son
 observadas y pueden variar según los modelos seleccionados.
 
-> **Transcripción histórica:** se conserva la salida observada; no garantiza los
-> mismos textos, participantes o métricas en otra ejecución.
+La salida de una versión anterior se conserva tal como se capturó; no garantiza
+los mismos textos, participantes o métricas en otra ejecución.
 
 ## Cómo funciona
 
@@ -41,9 +41,9 @@ flowchart TD
     O -->|ranking y métricas| U
 ```
 
-## Transcript
+## ▶️ Ejemplo de ejecución
 
-```text
+```txt
 __________________________________________________
 ╔═══════════════════════════╗
 ║ 1. Comparación de modelos ║

@@ -44,7 +44,6 @@ import {
   runChatItem,
   runAgenticLoopToolsItem,
   runAgenticLoopRagItem,
-  runAgenticLoopItem,
   runOrchestrateLlmItem,
   runDevAssistantItem,
   runLlmCatalogItem,
@@ -52,14 +51,14 @@ import {
 import type { DevAssistantMenuRunner } from './items/dev-assistant/index.js';
 import type { LlmCatalogMaintenanceDependencies } from './items/llm-catalog/index.js';
 
-/** A selectable entry in the provisional application menu. */
+/** A selectable entry in the application menu. */
 export interface MenuOption {
   readonly value: string;
   readonly label: string;
   readonly description: string;
 }
 
-/** The immutable list of provisional LLM examples shown by the CLI. */
+/** The immutable list of use cases shown by the CLI. */
 export const MENU_OPTIONS: readonly MenuOption[] = Object.freeze([
   {
     value: '1',
@@ -110,22 +109,17 @@ export const MENU_OPTIONS: readonly MenuOption[] = Object.freeze([
   },
   {
     value: '9',
-    label: 'Agentic Loop',
-    description: '🚧 Opción provisional; funcionalidad pendiente de implementación.',
-  },
-  {
-    value: '10',
     label: 'Orchestrate Llms',
     description:
       '🧭 Compara modelos, evalúa respuestas automáticamente y enruta solicitudes por categoría.',
   },
   {
-    value: '11',
+    value: '10',
     label: 'Dev Assistant',
     description: '🧰 Asistente de desarrollo con exploración de código, documentación e issues locales.',
   },
   {
-    value: '12',
+    value: '11',
     label: 'Mantenimiento: catálogo LLM',
     description: '📦 Previsualizar e importar el catálogo LLM desde CSV.',
   },
@@ -156,7 +150,7 @@ export interface MenuDependencies {
   readonly catalogMaintenance?: LlmCatalogMaintenanceDependencies;
 }
 
-/** Runs the provisional interactive menu using one shared readline interface.
+/** Runs the interactive menu using one shared readline interface.
  *
  * @param dependencies Optional input, output, or readline dependencies.
  * @returns A promise resolved when the menu session finishes.
@@ -172,7 +166,7 @@ export async function runMenu(
   const closeWatcher = watchReadlineClose(readline);
 
   try {
-    // Keep the main menu and every provisional sub-menu on the same interface.
+    // Keep the main menu and every sub-menu on the same interface.
     while (true) {
       writeMainMenu(output);
       let selection: string | null;
@@ -212,7 +206,7 @@ export async function runMenu(
         (output as TerminalOutput).isTTY === true,
       );
 
-      if (selection === '11') {
+      if (selection === '10') {
         const result = await runDevAssistantItem({
           run: dependencies.runDevAssistant,
           selector: dependencies.selector,
@@ -226,7 +220,7 @@ export async function runMenu(
         continue;
       }
 
-      if (selection === '12') {
+      if (selection === '11') {
         await runLlmCatalogItem({
           maintenance: dependencies.catalogMaintenance,
           ask: (prompt) => readlineQuestion(readline, closeWatcher.closedPromise, prompt),
@@ -350,23 +344,6 @@ export async function runMenu(
       }
 
       if (selection === '9') {
-        const closed = await runAgenticLoopItem({
-          label: option.label,
-          askToReturn: () =>
-            readlineQuestion(
-              readline,
-              closeWatcher.closedPromise,
-              'Presiona Enter para regresar al menú principal.',
-            ),
-          isClosed: closeWatcher.isClosed,
-          write: (message) => output.write(message),
-          printSessionUsage: () => printSessionUsage(dependencies, output),
-        });
-        if (closed) return;
-        continue;
-      }
-
-      if (selection === '10') {
         const closed = await runOrchestrateLlmItem({
           comparisonUseCase: dependencies.comparisonUseCase,
           evaluationUseCase: dependencies.evaluationUseCase,
@@ -382,7 +359,7 @@ export async function runMenu(
         continue;
       }
 
-      // The selected use cases remain provisional until their future specs.
+      // Keep recoverable input failures inside the menu session.
       output.write(`\nCaso seleccionado: ${option.label}\n`);
 
       try {
@@ -444,7 +421,7 @@ function writeMainMenu(output: Writable): void {
   output.write(`${colorize('╚══════════════════════════╝', CLI_COLORS.cyan, isTTY)}\n`);
   output.write(`\n${colorize('Seleccione un caso de uso:', CLI_COLORS.orange, isTTY)}\n\n`);
   for (const option of MENU_OPTIONS) {
-    if (option.value === '12') {
+    if (option.value === '11') {
       output.write(`${colorize('────────────────────────────────────────', CLI_COLORS.gray, isTTY)}\n`);
     }
     output.write(`${colorize(option.value, CLI_COLORS.green, isTTY)}. ${option.label}\n`);

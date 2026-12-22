@@ -106,13 +106,11 @@ export {
   runChatItem,
   runAgenticLoopToolsItem,
   runAgenticLoopRagItem,
-  runAgenticLoopItem,
 } from './items/index.js';
 export type {
   ChatItemDependencies,
   AgenticLoopToolsItemDependencies,
   AgenticLoopRagItemDependencies,
-  AgenticLoopItemDependencies,
 } from './items/index.js';
 export {
   OrchestrateLlmCliInteraction,
