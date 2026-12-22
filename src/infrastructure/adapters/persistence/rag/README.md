@@ -1,4 +1,18 @@
-# Persistencia SQLite del índice RAG
+# 🗄️ Persistencia SQLite del índice RAG
+
+## 🎯 Objetivo
+
+Usa este adaptador para almacenar y consultar el índice vectorial RAG local
+mediante SQLite.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    UseCase["Casos de uso RAG"] --> Port["Puerto RagIndex"]
+    Adapter["SqliteRagIndex"] --> Port
+    Adapter --> DB["SQLite + sqlite-vec"]
+```
 
 `SqliteRagIndex` implementa el puerto neutral `RagIndex`. Es el único módulo RAG
 que abre conexiones SQLite, carga `sqlite-vec`, ejecuta SQL, extrae filas o traduce
@@ -51,3 +65,9 @@ La búsqueda no añade umbrales, ranking adicional ni filtros de relevancia.
 - Los errores técnicos se traducen mediante `src/shared/errors/rag-errors.ts`.
 - Los tests usan una base temporal SQLite real y vectores simulados; no requieren
   API key ni red.
+
+## 🧭 Navegación
+
+- [← Persistencia](../README.md)
+- [↑ README principal](../../../../../README.md)
+- Anterior: [Catálogo LLM](../llm-catalog/README.md)

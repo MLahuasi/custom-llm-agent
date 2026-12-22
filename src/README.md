@@ -34,11 +34,11 @@ flowchart TD
 
 ## ⚙️ Decisiones técnicas
 
-- Mantén las reglas de negocio en aplicación o dominio, no en la presentación.
-- Implementa los puertos de aplicación en infraestructura.
-- Mantén los SDK de proveedores y las tecnologías de persistencia dentro de
+- Mantener las reglas de negocio en aplicación o dominio, no en la presentación.
+- Implementar los puertos de aplicación en infraestructura.
+- Mantener los SDK de proveedores y las tecnologías de persistencia dentro de
   infraestructura.
-- Usa `src/main.ts` para la composición del menú y `src/scripts/` para los
+- Usar `src/main.ts` para la composición del menú y `src/scripts/` para los
   comandos operativos.
 
 ## 📚 Secciones

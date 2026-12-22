@@ -25,11 +25,11 @@ flowchart LR
 
 ## ⚙️ Decisiones técnicas
 
-- Inyecta puertos y servicios; no construyas dependencias de infraestructura
+- Inyectar puertos y servicios; no construir dependencias de infraestructura
   dentro de un caso de uso.
-- Mantén contratos neutrales respecto a proveedores, CLI y persistencia.
-- Representa los nuevos ejemplos de agentes, RAG y tools como casos de uso.
-- Consulta las guías de cada módulo para sus límites y reglas específicas.
+- Mantener contratos neutrales respecto a proveedores, CLI y persistencia.
+- Representar los nuevos ejemplos de agentes, RAG y tools como casos de uso.
+- Consultar las guías de cada módulo para sus límites y reglas específicas.
 
 ## 📚 Secciones
 

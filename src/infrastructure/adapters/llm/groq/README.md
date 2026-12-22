@@ -1,4 +1,17 @@
-# Adaptador Groq
+# ⚡ Adaptador Groq
+
+## 🎯 Objetivo
+
+Consulta esta guía para conocer la implementación Groq del contrato LLM neutral.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    Factory["LlmClientFactory"] --> Client["GroqClient"]
+    Client --> SDK["SDK Groq"]
+    Client --> Policy["Ejecución, limiter y tracker compartidos"]
+```
 
 `GroqClient` implementa `LlmClient` mediante una instancia configurada de
 `Groq` inyectada por constructor:
@@ -36,3 +49,9 @@ internos. Los códigos y factories neutrales se mantienen en
 [`src/shared/errors/`](../../../../shared/errors/README.md).
 
 Las pruebas usan un SDK simulado y no realizan llamadas de red.
+
+## 🧭 Navegación
+
+- [← Adaptadores LLM](../README.md)
+- [↑ README principal](../../../../../README.md)
+- Siguiente: [Ollama](../ollama/README.md)

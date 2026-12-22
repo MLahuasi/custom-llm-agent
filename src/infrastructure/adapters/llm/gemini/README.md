@@ -1,4 +1,17 @@
-# Adaptador Gemini
+# ✨ Adaptador Gemini
+
+## 🎯 Objetivo
+
+Usa esta guía para entender la implementación Gemini del contrato LLM neutral.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    Factory["LlmClientFactory"] --> Client["GeminiClient"]
+    Client --> SDK["SDK Google GenAI"]
+    Client --> Policy["Ejecución, limiter y tracker compartidos"]
+```
 
 `GeminiClient` implementa `LlmClient` mediante una instancia configurada de
 `GoogleGenAI` inyectada por constructor:
@@ -35,3 +48,9 @@ credenciales ni detalles internos. La clasificación y los mensajes seguros
 reutilizan [`src/shared/errors/`](../../../../shared/errors/README.md).
 
 Las pruebas usan un SDK simulado y no realizan llamadas de red.
+
+## 🧭 Navegación
+
+- [← Adaptadores LLM](../README.md)
+- [↑ README principal](../../../../../README.md)
+- Siguiente: [Groq](../groq/README.md)

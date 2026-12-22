@@ -1,4 +1,18 @@
-# Adaptador Ollama
+# 🦙 Adaptador Ollama
+
+## 🎯 Objetivo
+
+Usa esta guía para entender la conexión configurable con un host Ollama y su
+adaptación al contrato LLM neutral.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    Factory["LlmClientFactory"] --> Client["OllamaClient"]
+    Client --> Host["Host Ollama configurado"]
+    Client --> Policy["Ejecución, limiter y tracker compartidos"]
+```
 
 `OllamaClient` implementa `LlmClient` usando el cliente oficial `ollama` y un
 host configurable:
@@ -47,3 +61,9 @@ resúmenes seguros; consulta
 El servidor Ollama debe estar iniciado y el modelo debe existir en el host
 configurado. Las pruebas inyectan un `fetch` simulado y no requieren un servidor
 Ollama real.
+
+## 🧭 Navegación
+
+- [← Adaptadores LLM](../README.md)
+- [↑ README principal](../../../../../README.md)
+- Siguiente: [OpenAI](../openai/README.md)

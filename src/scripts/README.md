@@ -27,9 +27,9 @@ flowchart LR
 
 ## ⚙️ Decisiones técnicas
 
-- Reutiliza los casos de uso existentes; no dupliques sus flujos en los scripts.
-- Carga la configuración mediante el módulo compartido de entorno.
-- Conserva el ciclo de vida y cierre explícito de los recursos abiertos por la
+- Reutilizar los casos de uso existentes; no duplicar sus flujos en los scripts.
+- Cargar la configuración mediante el módulo compartido de entorno.
+- Conservar el ciclo de vida y cierre explícito de los recursos abiertos por la
   operación.
 
 ## 📚 Comandos
@@ -38,6 +38,11 @@ flowchart LR
 | --- | --- | --- |
 | `npm run catalog:import -- <ruta-csv>` | `llm-catalog/import.ts` | Validar y aplicar un snapshot CSV del catálogo LLM. |
 | `npm run ingest` | `rag/ingest.cli.ts` | Ejecutar la ingesta RAG mediante el caso de uso compartido. |
+
+## 📚 Guías de comandos
+
+- [Importación del catálogo LLM](llm-catalog/README.md)
+- [Ingesta RAG](rag/README.md)
 
 ## 🧭 Navegación
 

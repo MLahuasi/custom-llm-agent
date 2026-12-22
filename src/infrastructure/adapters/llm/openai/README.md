@@ -1,4 +1,19 @@
-# Adaptador OpenAI
+# 🔷 Adaptador OpenAI
+
+## 🎯 Objetivo
+
+Consulta esta guía para conocer el adaptador de chat y embeddings OpenAI y sus
+contratos neutrales.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    Factory["LlmClientFactory"] --> Chat["OpenAiClient"]
+    EmbeddingFactory["createOpenAiEmbeddingClient()"] --> Embeddings["EmbeddingClient"]
+    Chat --> SDK["SDK OpenAI"]
+    Embeddings --> SDK
+```
 
 `OpenAiClient` implementa `LlmClient` y `EmbeddingClient` mediante una instancia
 configurada de `OpenAI` inyectada por constructor:
@@ -18,10 +33,11 @@ sobrescribir el límite de chat por operación y `maxTokensTools` controla las
 iteraciones con function calls. El quinto argumento permite inyectar limiter y
 tracker.
 
-Composition roots that need embeddings without chat use
-`createOpenAiEmbeddingClient({ apiKey, embeddingModel, dependencies })`. This
-infrastructure factory constructs the SDK and returns only the neutral
-`EmbeddingClient` port, so application entrypoints do not import `openai`.
+Los puntos de composición que necesitan embeddings sin chat usan
+`createOpenAiEmbeddingClient({ apiKey, embeddingModel, dependencies })`. Esta
+fábrica de infraestructura construye el SDK y devuelve únicamente el puerto
+neutral `EmbeddingClient`, por lo que los puntos de entrada de aplicación no
+importan `openai`.
 
 ## Chat
 
@@ -62,3 +78,9 @@ con la excepción original y el último evento Responses recibido. Fuera de ese
 ambiente no se imprime esta traza.
 
 Las pruebas usan un SDK simulado y no realizan llamadas de red.
+
+## 🧭 Navegación
+
+- [← Adaptadores LLM](../README.md)
+- [↑ README principal](../../../../../README.md)
+- Anterior: [Ollama](../ollama/README.md)

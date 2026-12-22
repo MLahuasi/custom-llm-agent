@@ -1,4 +1,19 @@
-# Adaptadores LLM
+# 🤖 Adaptadores LLM
+
+## 🎯 Objetivo
+
+Usa esta guía para comprender cómo los proveedores implementan el contrato LLM
+neutral y qué políticas deben compartir.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    Factory["LlmClientFactory"] --> Provider["Adaptador de proveedor"]
+    Provider --> Contract["LlmClient neutral"]
+    Provider --> Execution["Política de ejecución compartida"]
+    Provider --> Usage["Limiter y tracker"]
+```
 
 Esta carpeta contiene implementaciones de los puertos LLM definidos en
 `src/application/ports/llm/`. Cada proveedor debe permanecer aislado en su propio
@@ -59,3 +74,9 @@ que un caso de uso puede pedir varios clientes mediante llamadas individuales.
 Los códigos `LLM_PROVIDER_NOT_ENABLED`, `LLM_MODEL_NOT_AVAILABLE`,
 `LLM_INVALID_MODEL_TYPE` y `LLM_INCOMPLETE_CONFIGURATION` son estables y sus
 errores no contienen valores de credenciales.
+
+## 🧭 Navegación
+
+- [← Adaptadores](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Anthropic](anthropic/README.md)

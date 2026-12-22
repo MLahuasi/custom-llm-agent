@@ -27,10 +27,10 @@ flowchart LR
 
 ## ⚙️ Decisiones técnicas
 
-- Mantén una sola sesión de readline compartida durante el menú.
+- Mantener una sola sesión de readline compartida durante el menú.
 - Agrupa cada opción, sus adaptadores CLI y su presentación en el módulo del item.
-- Delega la lógica funcional en casos de uso.
-- Presenta errores mediante resúmenes seguros y aplica colores solo en terminal.
+- Delegar la lógica funcional en casos de uso.
+- Presenta errores mediante resúmenes seguros y aplicar colores solo en terminal.
 
 ## 📚 Secciones
 

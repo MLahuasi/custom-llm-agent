@@ -1,4 +1,18 @@
-# Tools disponibles para LLMs
+# 🧰 Tools disponibles para LLMs
+
+## 🎯 Objetivo
+
+Consulta esta guía para entender cómo se componen las tools de infraestructura
+que cada caso de uso expone explícitamente al modelo.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    Catalog["Compositor de catálogo"] --> Definitions["Definiciones y bindings"]
+    Catalog --> Actions["Acciones"]
+    Definitions --> Executor["Executor neutral de aplicación"]
+```
 
 Esta carpeta organiza explícitamente las capacidades que se pueden registrar
 ante un modelo:
@@ -23,3 +37,22 @@ Los resultados de error serializables usan códigos centrales de
 `custom-tool-errors.ts`; no incluyen stacks, mensajes de excepción, rutas
 absolutas ni detalles internos. Consulta
 [`src/shared/errors/README.md`](../../../shared/errors/README.md).
+
+## ⚙️ Decisiones técnicas
+
+- Componer los catálogos explícitamente para cada consumidor.
+- Mantener el executor genérico en aplicación y las acciones que acceden al disco
+  en infraestructura.
+- No exponer capacidades internas como tools sin registrarlas de forma explícita.
+
+## 📚 Guías de módulos
+
+- [Acciones](actions/README.md)
+- [Definiciones](definitions/README.md)
+- [Composición de catálogos](executor/README.md)
+
+## 🧭 Navegación
+
+- [← Adaptadores](../README.md)
+- [↑ README principal](../../../../README.md)
+- Siguiente: [Acciones filesystem](actions/filesystem/README.md)

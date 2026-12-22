@@ -25,11 +25,11 @@ flowchart LR
 
 ## ⚙️ Decisiones técnicas
 
-- Mantén los SDK y detalles de persistencia dentro de adaptadores.
-- Implementa contratos de aplicación sin filtrar tipos del proveedor hacia
+- Mantener los SDK y detalles de persistencia dentro de adaptadores.
+- Implementar contratos de aplicación sin filtrar tipos del proveedor hacia
   dominio o casos de uso.
-- Cierra explícitamente los recursos persistentes.
-- Expón tools al modelo solo mediante catálogos compuestos para el caso de uso
+- Cerrar explícitamente los recursos persistentes.
+- Exponer tools al modelo solo mediante catálogos compuestos para el caso de uso
   correspondiente.
 
 ## 📚 Secciones

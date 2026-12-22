@@ -1,4 +1,19 @@
-# Servicios de aplicación
+# 🧩 Servicios de aplicación
+
+## 🎯 Objetivo
+
+Usa esta guía para localizar políticas neutrales reutilizables por casos de uso,
+sin acoplarlas a proveedores concretos.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart TD
+    UseCases["Casos de uso"] --> Services["Servicios de aplicación"]
+    Services --> Ports["Puertos neutrales"]
+    Services --> Security["Guardrails y políticas"]
+    Services --> Tools["Acciones, definiciones y ejecución de tools"]
+```
 
 Esta carpeta contiene políticas neutrales que pueden ser reutilizadas por los
 casos de uso y por los adaptadores sin depender de SDKs de proveedores.
@@ -99,3 +114,18 @@ documentos, convierte la pregunta en un vector y solicita hasta `topK` resultado
 al puerto `RagIndex`. `buildRagContext()` conserva el orden de recuperación y
 presenta cada fragmento con su archivo y sección; las distancias coseno originales
 permanecen en los resultados y no se convierten en scores ni umbrales.
+
+## 📚 Guías de módulos
+
+- [Conversaciones](conversation/README.md)
+- [Servicios LLM](llm/README.md)
+- [Servicios RAG](rag/README.md)
+- [Guardrails](security/README.md)
+- [Tools de aplicación](tools/README.md)
+
+## 🧭 Navegación
+
+- [← Aplicación](../README.md)
+- [↑ README principal](../../../README.md)
+- Anterior: [Puertos](../ports/README.md)
+- Siguiente: [Casos de uso](../use-cases/README.md)

@@ -1,4 +1,19 @@
-# Presentación CLI
+# 🖥️ Presentación CLI
+
+## 🎯 Objetivo
+
+Usa esta guía para comprender cómo la CLI organiza la navegación, adapta los
+puertos y presenta los resultados de los casos de uso.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart TD
+    Menu["menu.ts"] --> Item["items/<caso>/"]
+    Item --> Adapter["Adaptador CLI"]
+    Adapter --> Port["Puerto de aplicación"]
+    Utils["utils/"] -. "reutiliza" .-> Item
+```
 
 Esta capa contiene la interfaz de consola de la aplicación.
 
@@ -169,3 +184,9 @@ cabeceras, colores, consumo, conversaciones, Guardrails y RAG, están en `utils/
 - `runLlmSelector` recibe el servicio de selección y las dependencias de entrada
   y salida por inyección. Devuelve una selección neutral o `null` al cancelar con
   `0`, Ctrl+C, EOF o cierre de `readline`.
+
+## 🧭 Navegación
+
+- [← Presentación](../README.md)
+- [↑ README principal](../../../README.md)
+- Siguiente: [Utilidades CLI](utils/README.md)

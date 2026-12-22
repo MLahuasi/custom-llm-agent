@@ -1,4 +1,18 @@
-# Adaptador Anthropic
+# 🟣 Adaptador Anthropic
+
+## 🎯 Objetivo
+
+Consulta esta guía para entender la implementación Anthropic del contrato LLM
+neutral.
+
+## 🏗️ Arquitectura
+
+```mermaid
+flowchart LR
+    Factory["LlmClientFactory"] --> Client["AnthropicClient"]
+    Client --> SDK["SDK Anthropic"]
+    Client --> Policy["Ejecución, limiter y tracker compartidos"]
+```
 
 `AnthropicClient` implementa `LlmClient` mediante inyección por constructor:
 
@@ -33,3 +47,9 @@ no se exponen al modelo ni al consumidor. La normalización reutiliza
 [`src/shared/errors/`](../../../../shared/errors/README.md).
 
 Las pruebas del adaptador usan un SDK simulado y no realizan llamadas de red.
+
+## 🧭 Navegación
+
+- [← Adaptadores LLM](../README.md)
+- [↑ README principal](../../../../../README.md)
+- Siguiente: [Gemini](../gemini/README.md)
