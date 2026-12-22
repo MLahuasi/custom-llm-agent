@@ -28,20 +28,38 @@ Shared code contains cross-cutting technical concerns and must not become a
 shortcut for feature-specific business logic.
 
 ```mermaid
-flowchart LR
-    Presentation[Presentation / CLI] --> UseCases[Application use cases]
-    UseCases --> Ports[Application ports]
-    UseCases --> Domain[Domain]
-    Infrastructure[Infrastructure adapters] --> Ports
-    Shared[Shared technical concerns] -.-> Presentation
-    Shared -.-> UseCases
-    Shared -.-> Infrastructure
+flowchart TB
+    User[Persona usuaria] --> CLI[Presentación CLI]
+    CLI --> Menu[Menú y item explícito]
+    Menu --> UC[Casos de uso de aplicación]
+    UC --> Services[Servicios de aplicación<br/>Guardrails, conversación, tools, RAG]
+    UC --> Domain[Dominio<br/>reglas y modelo]
+    UC --> Ports[Puertos neutrales<br/>LLM, embeddings, persistencia, interacción]
+    Composition[Composición en main.ts] --> Menu
+    Composition --> Factory[Fábricas y registros explícitos]
+    Scripts[Scripts operativos] --> UC
+    Factory --> Adapters[Adaptadores de infraestructura]
+    Adapters --> Ports
+    Adapters --> Providers[Proveedores LLM / embeddings]
+    Adapters --> Persistence[SQLite, filesystem y servicios externos]
+    CatalogSource[CSV versionado del catálogo] --> Persistence
+    Corpus[Corpus Markdown RAG fijo] --> Adapters
+    Services --> Ports
+    Shared[Shared<br/>configuración, errores y utilidades] -.-> CLI
+    Shared -.-> UC
+    Shared -.-> Adapters
 ```
 
 Provider SDK types, database details, filesystem access, and terminal formatting
 must remain in their owning infrastructure or presentation modules. Application
 contracts remain provider-neutral. See the [application ports](src/application/ports/README.md)
 and [infrastructure adapters](src/infrastructure/adapters/README.md) guides.
+
+At runtime, an LLM tool call follows a separate interaction flow: the provider
+client maps it to the neutral contract, the application execution policy checks
+limits and dispatches only to the injected registry, and the result returns to
+the model. The LLM does not execute local code itself. See the complete
+[LLM-facing tools flow](src/infrastructure/adapters/tools/README.md).
 
 ## Runtime and module conventions
 

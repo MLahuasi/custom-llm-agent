@@ -7,10 +7,29 @@ Usa esta guía para entender la implementación Gemini del contrato LLM neutral.
 ## 🏗️ Arquitectura
 
 ```mermaid
-flowchart LR
-    Factory["LlmClientFactory"] --> Client["GeminiClient"]
-    Client --> SDK["SDK Google GenAI"]
-    Client --> Policy["Ejecución, limiter y tracker compartidos"]
+sequenceDiagram
+    participant UC as Caso de uso
+    participant Client as GeminiClient
+    participant Limiter as Limiter y tracker
+    participant SDK as Google GenAI
+    participant Policy as executeToolCalls
+    participant Tool as Executor inyectado
+    UC->>Client: ask(request) o stream(request)
+    Client->>Client: Mapear historial a Content[] y systemInstruction
+    Client->>Limiter: Consumir presupuesto antes de llamada física
+    Client->>SDK: generateContent o generateContentStream
+    SDK-->>Client: Texto / function calls
+    loop Mientras existan function calls y los límites lo permitan
+        Client->>Policy: Calls y definitions neutrales
+        Policy->>Tool: Despachar llamadas válidas
+        Tool-->>Policy: Resultados en orden original
+        Policy-->>Client: functionResponse
+        Client->>Limiter: Consumir presupuesto de la siguiente solicitud
+        Client->>SDK: Continuar con historial model/user
+        SDK-->>Client: Siguiente respuesta
+    end
+    Client->>Limiter: Registrar requests y tokens agregados
+    Client-->>UC: LlmResponse; stream emite deltas por onChunk
 ```
 
 `GeminiClient` implementa `LlmClient` mediante una instancia configurada de

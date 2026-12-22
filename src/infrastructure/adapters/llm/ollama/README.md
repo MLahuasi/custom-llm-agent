@@ -8,10 +8,30 @@ adaptación al contrato LLM neutral.
 ## 🏗️ Arquitectura
 
 ```mermaid
-flowchart LR
-    Factory["LlmClientFactory"] --> Client["OllamaClient"]
-    Client --> Host["Host Ollama configurado"]
-    Client --> Policy["Ejecución, limiter y tracker compartidos"]
+sequenceDiagram
+    participant UC as Caso de uso
+    participant Client as OllamaClient
+    participant Limiter as Limiter y tracker
+    participant Host as Host Ollama configurado
+    participant Policy as executeToolCalls
+    participant Tool as Executor inyectado
+    UC->>Client: ask(request) o stream(request)
+    Client->>Client: Mapear historial y opciones de generación
+    Client->>Limiter: Consumir presupuesto antes de chat
+    Client->>Host: ollama.chat; Authorization opcional
+    Host-->>Client: Texto / tool calls
+    loop Mientras existan tool calls y los límites lo permitan
+        Client->>Client: Acumular argumentos por posición en streaming
+        Client->>Policy: Calls y definitions neutrales
+        Policy->>Tool: Despachar llamadas válidas
+        Tool-->>Policy: Resultados en orden original
+        Policy-->>Client: Resultados como mensajes tool
+        Client->>Limiter: Consumir presupuesto del siguiente chat
+        Client->>Host: Continuar con historial assistant/tool
+        Host-->>Client: Siguiente respuesta
+    end
+    Client->>Limiter: Registrar uso agregado de tokens si termina
+    Client-->>UC: LlmResponse; stream emite chunks por onChunk
 ```
 
 `OllamaClient` implementa `LlmClient` usando el cliente oficial `ollama` y un

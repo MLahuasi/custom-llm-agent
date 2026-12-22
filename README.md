@@ -103,10 +103,194 @@ su estado solo durante la ejecución del proceso.
 | `RAG_TARGET_CHUNK_SIZE` | `2000` | Tamaño objetivo de fragmentos, en caracteres. |
 | `RAG_CHUNK_SIZE_TOLERANCE` | `0.1` | Tolerancia fraccionaria del tamaño objetivo, entre `0` y `1`. |
 
+#### Agregar modelos LLM al catálogo
+
+El snapshot versionado [`data/llm-model-catalog.csv`](data/llm-model-catalog.csv)
+es la fuente de verdad del catálogo. Usa
+[`data/llm-model-catalog.template.csv`](data/llm-model-catalog.template.csv)
+como referencia de encabezados y formato: contiene solo la fila de columnas,
+por lo que no se debe copiar encima del CSV vigente ni importar como snapshot
+vacío. Edita `data/llm-model-catalog.csv` y conserva las filas de modelos que
+deben seguir activos; cada importación representa el catálogo completo.
+
+Añade una fila por modelo con estas seis columnas, en este orden exacto:
+
+| Columna | Valor |
+| --- | --- |
+| `provider` | Proveedor admitido: `anthropic`, `openai`, `gemini`, `groq` u `ollama`. |
+| `model` | Identificador exacto que espera el proveedor. |
+| `type` | `chat` o `embedding`. |
+| `input_price_per_million` | Precio numérico por millón de tokens de entrada; dejar vacío si se desconoce. |
+| `output_price_per_million` | Precio numérico por millón de tokens de salida; dejar vacío si se desconoce. |
+| `tool_calling` | `yes` o `no`, según la capacidad del modelo. |
+
+Ejemplo de fila (sustituye el identificador y precios por datos comprobados del
+proveedor):
+
+```csv
+openai,mi-modelo-chat,chat,0.2,0.8,yes
+```
+
+No repitas la misma combinación de proveedor, modelo y tipo. Los precios se
+expresan por millón y no incluyen símbolos de moneda. Si el tipo es `embedding`,
+marca `tool_calling` como `no`.
+
+Puedes importar el snapshot de dos formas:
+
+**Con el comando**, después de guardar el CSV:
+
+```bash
+npm run catalog:import -- data/llm-model-catalog.csv
+```
+
+El comando valida el archivo completo, muestra el número de altas, cambios y
+desactivaciones y aplica la importación automáticamente. Si se importa otro
+archivo, reemplaza la ruta por su ubicación.
+
+**Desde el menú**, ejecuta `npm run dev` (o `npm run start` si ya compilaste),
+selecciona la opción **12 — Mantenimiento: catálogo LLM**, acepta la ruta
+predeterminada `data/llm-model-catalog.csv` con Enter o introduce otra ruta.
+Revisa la vista previa y confirma con `s` para aplicar; cualquier otra respuesta
+cancela sin modificar el catálogo.
+
+Ambos caminos validan el snapshot completo antes de escribirlo y aplican cambios
+de forma atómica. Los modelos omitidos del CSV se desactivan, no se borran
+físicamente; por eso, conserva en el archivo todas las filas que quieras mantener.
+Una fila inválida o duplicada rechaza la importación completa.
+
 La configuración RAG se valida al seleccionar las opciones 8 u 11 o ejecutar
 `npm run ingest`; no bloquea los demás casos. El corpus solo incluye Markdown de
 nivel superior en `data/rag/sample_docs/`. Una ingesta vacía o fallida conserva el
 índice anterior.
+
+### Crear una tool para un LLM
+
+En esta aplicación, una **tool para LLM** es una operación que el modelo puede
+solicitar durante una llamada. El LLM no ejecuta código directamente: el cliente
+valida la solicitud, la aplicación despacha una acción registrada y el resultado
+se devuelve al modelo. No confundir estas tools con utilidades internas que no se
+exponen al modelo.
+
+Para añadir, por ejemplo, `send_email`:
+
+1. **Definir la acción en aplicación** bajo
+   `src/application/services/tools/actions/email/`. La acción implementa
+   `ToolAction<Arguments, Result>`, recibe dependencias mediante un puerto
+   neutral y aplica reglas de negocio. Si enviar el correo requiere un SDK o
+   servicio externo, definir el puerto en aplicación e implementar su adaptador
+   en `src/infrastructure/adapters/`; no importar el SDK en la acción.
+2. **Definir el contrato LLM** en
+   `src/application/services/tools/definitions/email/`: un `LlmToolDefinition`
+   neutral con nombre, descripción y JSON Schema. Crear además el binding para
+   validar argumentos no confiables, invocar la acción inyectada y serializar un
+   resultado seguro.
+3. **Registrar la tool explícitamente** en un compositor de catálogo de
+   infraestructura apropiado, junto con su acción y binding. Mantenerla fuera de
+   los demás catálogos, salvo que cada consumidor la necesite explícitamente.
+4. **Inyectar el registro al caso de uso** que debe ofrecerla y pasar sus
+   `definitions` y `executor` en la solicitud LLM. El cliente convierte el
+   contrato neutral al formato del proveedor y gestiona el ciclo de tool calls.
+
+Esquema ilustrativo (los puertos, tipos y dependencias concretos dependen de la
+operación; este fragmento no registra ni implementa `send_email` en la aplicación):
+
+- `SendEmailArgs` define los datos validados que cruzan la acción y el puerto;
+  `SendEmailResult` expresa el resultado neutral que vuelve al caso de uso.
+- `EmailSenderPort` describe la capacidad externa que necesita aplicación.
+  `ProviderEmailSender` implementa ese contrato en infraestructura y traduce la
+  respuesta del proveedor a `SendEmailResult`.
+- `EmailConfirmationPort` permite confirmar la operación antes de llamar al
+  proveedor; aplicación depende de la interfaz, no de una interacción CLI concreta.
+
+```ts
+// application/ports/email-sender/contracts.ts
+export interface SendEmailArgs {
+  readonly to: string;
+  readonly subject: string;
+  readonly body: string;
+}
+
+export interface SendEmailResult {
+  readonly status: "sent";
+  readonly messageId: string;
+}
+
+// Puerto saliente neutral: no expone tipos de un SDK de correo.
+export interface EmailSenderPort {
+  send(message: SendEmailArgs): Promise<SendEmailResult>;
+}
+
+export interface EmailConfirmationPort {
+  confirm(message: SendEmailArgs): Promise<void>;
+}
+
+// application/services/tools/actions/email/send-email.action.ts
+class SendEmailAction implements ToolAction<SendEmailArgs, SendEmailResult> {
+  constructor(
+    private readonly mailer: EmailSenderPort,
+    private readonly confirmation: EmailConfirmationPort
+  ) {}
+
+  async execute(args: SendEmailArgs): Promise<SendEmailResult> {
+    // La confirmación explícita ocurre antes de invocar el servicio externo.
+    await this.confirmation.confirm(args);
+    return this.mailer.send(args);
+  }
+}
+
+// infrastructure/adapters/email/: implementa EmailSenderPort con el SDK elegido.
+// EmailProviderClient representa el cliente concreto del proveedor externo.
+class ProviderEmailSender implements EmailSenderPort {
+  constructor(private readonly provider: EmailProviderClient) {}
+
+  async send(message: SendEmailArgs): Promise<SendEmailResult> {
+    const receipt = await this.provider.send(message);
+    return { status: "sent", messageId: receipt.id };
+  }
+}
+
+// application/services/tools/definitions/email/send-email.binding.ts
+const SEND_EMAIL_DEFINITION: LlmToolDefinition = {
+  name: "send_email",
+  description: "Enviar un correo tras validar y confirmar su contenido.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      to: { type: "string" },
+      subject: { type: "string" },
+      body: { type: "string" }
+    },
+    required: ["to", "subject", "body"],
+    additionalProperties: false
+  }
+};
+
+const sendEmailBinding: ToolBinding<SendEmailArgs, SendEmailResult> = {
+  definition: SEND_EMAIL_DEFINITION,
+  action: sendEmailAction, // inyectada al componer el catálogo
+  parse: parseAndValidateEmailArgs,
+  invalidArguments: () => safeInvalidArgumentsResult(),
+  serialize: (result) => JSON.stringify(result)
+};
+
+// infraestructura: componer solo el catálogo que necesite esta tool
+const registry = new CustomToolRegistryService([
+  createToolBinding(sendEmailBinding)
+]);
+
+// caso de uso: ofrecer definitions y executor en esta llamada
+await client.ask({
+  prompt,
+  tools: registry.definitions,
+  toolExecutor: registry.executor
+});
+```
+
+Un correo es un efecto externo: exigir autorización y confirmación explícitas
+antes de enviarlo, validar destinatarios y contenido en el servidor y evitar
+reenviar la operación al reintentar. La descripción o el schema por sí solos no
+son controles de seguridad. Consulta el diseño, composición y límites actuales en
+[Tools disponibles para LLMs](src/infrastructure/adapters/tools/README.md).
 
 ## ⚖️ Decisiones técnicas
 
@@ -143,6 +327,40 @@ explora las guías de [`src/`](src/README.md). La arquitectura local se detalla 
 los README de [Aplicación](src/application/README.md),
 [Infraestructura](src/infrastructure/README.md) y
 [Presentación](src/presentation/README.md).
+
+### Tools utilizadas por los LLMs
+
+Los casos de uso ofrecen al cliente un catálogo explícito de definiciones y un
+executor. El modelo puede pedir una tool, pero la ejecución queda en el proceso
+de la aplicación y solo alcanza acciones registradas.
+
+```mermaid
+sequenceDiagram
+    participant UC as Caso de uso
+    participant C as Cliente LLM
+    participant M as Modelo
+    participant E as Executor y binding
+    participant A as Acción registrada
+    UC->>C: Prompt + tools permitidas
+    C->>M: Solicitud adaptada al proveedor
+    M-->>C: Respuesta o solicitud de tool
+    C->>E: Tool call neutral
+    E->>E: Validar argumentos y límites
+    E->>A: Ejecutar acción tipada
+    A-->>E: Resultado tipado
+    E-->>C: Resultado serializado
+    C->>M: Continuar con resultado de tool
+    M-->>C: Respuesta final o siguiente tool call
+    C-->>UC: Respuesta neutral / chunks
+```
+
+Consulta [Tools disponibles para LLMs](src/infrastructure/adapters/tools/README.md)
+y las guías de los [clientes LLM](src/infrastructure/adapters/llm/README.md):
+[Anthropic](src/infrastructure/adapters/llm/anthropic/README.md),
+[Gemini](src/infrastructure/adapters/llm/gemini/README.md),
+[Groq](src/infrastructure/adapters/llm/groq/README.md),
+[Ollama](src/infrastructure/adapters/llm/ollama/README.md) y
+[OpenAI](src/infrastructure/adapters/llm/openai/README.md).
 
 ## 🧭 Casos de uso y menú
 

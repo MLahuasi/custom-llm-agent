@@ -7,10 +7,30 @@ Consulta esta guía para conocer la implementación Groq del contrato LLM neutra
 ## 🏗️ Arquitectura
 
 ```mermaid
-flowchart LR
-    Factory["LlmClientFactory"] --> Client["GroqClient"]
-    Client --> SDK["SDK Groq"]
-    Client --> Policy["Ejecución, limiter y tracker compartidos"]
+sequenceDiagram
+    participant UC as Caso de uso
+    participant Client as GroqClient
+    participant Limiter as Limiter y tracker
+    participant SDK as Groq Chat Completions
+    participant Policy as executeToolCalls
+    participant Tool as Executor inyectado
+    UC->>Client: ask(request) o stream(request)
+    Client->>Client: Mapear historial a mensajes del proveedor
+    Client->>Limiter: Consumir presupuesto antes de completion
+    Client->>SDK: Crear completion o stream
+    SDK-->>Client: Texto / tool calls; en stream pueden llegar fragmentados
+    loop Mientras existan tool calls y los límites lo permitan
+        Client->>Client: Acumular por índice y parsear argumentos completos
+        Client->>Policy: Calls y definitions neutrales
+        Policy->>Tool: Despachar llamadas válidas
+        Tool-->>Policy: Resultados en orden original
+        Policy-->>Client: Mensajes tool
+        Client->>Limiter: Consumir presupuesto de la siguiente completion
+        Client->>SDK: Continuar con mensajes assistant/tool
+        SDK-->>Client: Siguiente respuesta
+    end
+    Client->>Limiter: Registrar uso agregado, incluido x_groq.usage si existe
+    Client-->>UC: LlmResponse; stream emite deltas por onChunk
 ```
 
 `GroqClient` implementa `LlmClient` mediante una instancia configurada de

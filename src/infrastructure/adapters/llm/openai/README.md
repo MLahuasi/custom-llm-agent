@@ -8,11 +8,29 @@ contratos neutrales.
 ## 🏗️ Arquitectura
 
 ```mermaid
-flowchart LR
-    Factory["LlmClientFactory"] --> Chat["OpenAiClient"]
-    EmbeddingFactory["createOpenAiEmbeddingClient()"] --> Embeddings["EmbeddingClient"]
-    Chat --> SDK["SDK OpenAI"]
-    Embeddings --> SDK
+sequenceDiagram
+    participant UC as Caso de uso
+    participant Client as OpenAiClient
+    participant Limiter as Limiter y tracker
+    participant SDK as SDK OpenAI
+    participant Policy as executeToolCalls
+    participant Tool as Executor inyectado
+    UC->>Client: ask(request) o stream(request)
+    Client->>Client: Mapear historial a ResponseInput e instructions
+    Client->>Limiter: Consumir presupuesto antes de llamada física
+    Client->>SDK: Responses API
+    SDK-->>Client: Texto / function calls
+    loop Mientras existan function calls y los límites lo permitan
+        Client->>Policy: Calls y definitions neutrales
+        Policy->>Tool: Despachar llamadas válidas
+        Tool-->>Policy: Resultados en orden original
+        Policy-->>Client: Resultados asociados por call_id
+        Client->>Limiter: Consumir presupuesto de la siguiente request
+        Client->>SDK: Continuar con output items y resultados
+        SDK-->>Client: Siguiente respuesta
+    end
+    Client->>Limiter: Registrar uso agregado al finalizar
+    Client-->>UC: LlmResponse; stream emite response.output_text.delta
 ```
 
 `OpenAiClient` implementa `LlmClient` y `EmbeddingClient` mediante una instancia
@@ -53,6 +71,26 @@ importan `openai`.
   métrica agregada en el tracker.
 
 ## Embeddings
+
+El flujo de embeddings es independiente del ciclo de chat/tools:
+
+```mermaid
+sequenceDiagram
+    participant UseCase as Caso de uso
+    participant Factory as Fábrica de embeddings
+    participant Client as EmbeddingClient
+    participant Limiter as Limiter y tracker
+    participant SDK as SDK OpenAI
+    UseCase->>Factory: Configuración y dependencias
+    Factory-->>UseCase: Puerto neutral EmbeddingClient
+    UseCase->>Client: generateEmbedding(s)(textos)
+    Client->>Client: Validar textos y modelo configurado
+    Client->>Limiter: Consumir una request
+    Client->>SDK: Solicitar embeddings
+    SDK-->>Client: Vectores y uso de tokens
+    Client->>Limiter: Registrar tokens de entrada
+    Client-->>UseCase: number[] / number[][]
+```
 
 - `generateEmbedding` genera un vector para un texto.
 - `generateEmbeddings` conserva el orden original mediante el índice devuelto por
