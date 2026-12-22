@@ -187,12 +187,3 @@ Cada paso debe dejar la documentación navegable y la aplicación sin cambios fu
 - Cambios en prompts, corpus RAG, issues, skills o specs históricas.
 
 ---
-
-Plan de implementación
-
-1. Inventariar módulos, documentación y enlaces; contrastar afirmaciones con el código y .env.template, identificando información vigente, obsoleta y transcripciones históricas.
-2. Crear o actualizar los READMEs de entrada y sus índices, manteniendo válidos los enlaces incorporados.
-3. Homogeneizar las guías de capas, puertos, servicios, adaptadores, utilidades y scripts; conservar reglas y decisiones vigentes.
-4. Actualizar las guías funcionales, items CLI y ejemplos, respetando el orden del menú y la integridad de las capturas.
-5. Reorganizar el README raíz con instalación, configuración completa, arquitectura resumida y catálogo de casos de uso.
-6. Simplificar ARCHITECTURE.md mediante enlaces a detalles locales y alinear AGENTS.md, preservando las instrucciones normativas.
